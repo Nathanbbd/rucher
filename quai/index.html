@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Quai 33</title>
 <meta name="claude:search" content="Un jeu de gestion idle et tycoon sur un entrepôt logistique 3PL. On reçoit des camions aux portes de quai, on décharge les palettes en racks, on prépare les commandes et on charge les camions d'expédition, on signe de nouveaux contrats clients et on suit ses KPI (taux de service, attente des camions, pénalités). Ambiance quai de chargement, gris bitume et jaune sécurité, onglets et camions dessinés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f3f3ef,#15171a);--ink:light-dark(#1d2125,#eef0ec);--card:light-dark(#fff,#22262b);--line:light-dark(#dcdcd4,#363b42);--asph:#2b2f33;--yel:#ffc400;--acc:#ff5a1f;--ok:#2e9d5b;--mute:light-dark(#6b7076,#a6acb2);--trl:light-dark(#fff,#e9ebe6);--pal:#b07a3c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body{touch-action:pan-y;-webkit-text-size-adjust:100%}button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h2{font:800 30px/1.05 "Barlow Condensed",system-ui,sans-serif;margin:0 0 4px}
 h3{margin:0;font:800 20px/1.1 "Barlow Condensed",system-ui,sans-serif}
@@ -397,6 +398,9 @@ setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-last)/1000
 setInterval(save,3000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const a=Math.min(8*3600,(Date.now()-S.t)/1000);if(a>5)catchUp(a,'De retour : +');last=performance.now();update()}});
 window.addEventListener('pagehide',save);
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
 }
 </script>
 </body>
