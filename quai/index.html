@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quai 33</title>
+<meta name="claude:search" content="Un jeu de gestion idle et tycoon sur un entrepôt logistique 3PL. On reçoit des camions aux portes de quai, on décharge les palettes en racks, on prépare les commandes et on charge les camions d'expédition, on signe de nouveaux contrats clients et on suit ses KPI (taux de service, attente des camions, pénalités). Ambiance quai de chargement, gris bitume et jaune sécurité, onglets et camions dessinés.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3ef,#15171a);--ink:light-dark(#1d2125,#eef0ec);--card:light-dark(#fff,#22262b);--line:light-dark(#dcdcd4,#363b42);--asph:#2b2f33;--yel:#ffc400;--acc:#ff5a1f;--ok:#2e9d5b;--mute:light-dark(#6b7076,#a6acb2);--trl:light-dark(#fff,#e9ebe6);--pal:#b07a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h2{font:800 30px/1.05 "Barlow Condensed",system-ui,sans-serif;margin:0 0 4px}
+h3{margin:0;font:800 20px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+button{font:700 14px/1.2 Barlow,system-ui,sans-serif;min-height:44px;border:0;border-radius:10px;padding:8px 12px;background:var(--yel);color:#1d2125;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+button:disabled{opacity:.42;cursor:default}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button .p{font-size:13px;font-weight:800}
+button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.big{font-size:17px;min-height:60px;background:var(--asph);color:var(--yel)}
+.bar{position:relative;height:22px;border-radius:6px;background:light-dark(#dcdcd4,#8c939a);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--yel);transition:width .2s}
+.bar.full i{background:var(--acc)}
+.bar span{position:relative;display:block;text-align:center;font-size:13px;font-weight:700;line-height:22px;color:#1d2125}
+.small{font-size:13px;color:var(--mute)}
+.bad{color:var(--acc);font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
+.tab[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--asph);color:#fff;border-bottom:6px solid transparent;border-image:repeating-linear-gradient(-45deg,var(--yel) 0 12px,#1d2125 12px 24px) 6}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+header h1{font:800 26px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color:var(--yel)}
+.money{font:800 30px/1 "Barlow Condensed",system-ui,sans-serif;text-align:end}
+.money.neg{color:var(--acc)}
+.inc{font-size:13px;font-weight:700;text-align:end;color:#cfd3d6}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mute);border-radius:8px;font-size:12px;padding:4px 2px;position:relative}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{background:var(--asph);color:var(--yel)}
+nav .dot{position:absolute;top:4px;right:calc(50% - 18px);width:10px;height:10px;border-radius:50%;background:var(--acc);display:none}
+nav .dot.on{display:block}
+</style>
+<header><div class="wrap"><h1>Quai 33</h1><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div></header>
+
+<div class="wrap">
+
+<style>
+.docks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.dock{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}
+.dock .tr{height:64px;display:flex;align-items:center}
+.dock .tr svg{width:100%;height:64px}
+.dhead{display:flex;justify-content:space-between;font-weight:700}
+.yard{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
+.chip{background:var(--line);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700}
+.chip.late{background:var(--acc);color:#fff}
+.block{margin-bottom:20px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btnrow button{flex:1 1 200px}
+</style>
+<section class="tab" id="t-quais">
+<h2>Les quais</h2>
+<p class="sub">Les camions attendent au parking, se mettent à quai dès qu'une porte se libère et sont déchargés palette par palette. Au-delà de 2 minutes d'attente, tu paies des frais d'immobilisation.</p>
+<div class="card block">
+<div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
+<div class="yard" id="yard"></div>
+<div class="small" data-t="yardinfo"></div>
+</div>
+<div class="block">
+<div class="dhead" style="margin-bottom:8px"><h3>Réception</h3><span class="small" data-t="cirate"></span></div>
+<div class="docks" id="din"></div>
+<div class="btnrow"><button class="big" data-a="unload">Décharger une palette</button></div>
+</div>
+<div class="block">
+<div class="dhead" style="margin-bottom:8px"><h3>Expédition</h3><span class="small" data-t="corate"></span></div>
+<div class="docks" id="dout"></div>
+<div class="btnrow"><button class="big" data-a="load">Charger une palette</button></div>
+<p class="small">Un camion d'expédition part quand il est plein (26 palettes), et c'est à ce moment-là que tu es payé.</p>
+</div>
+</section>
+
+<section class="tab" id="t-ent" hidden>
+<h2>L'entrepôt</h2>
+<p class="sub">Les palettes reçues vont en racks. Les commandes clients s'accumulent et la préparation les sort du stock vers la zone d'expédition. Si les commandes en attente débordent, elles sont perdues.</p>
+<div class="grid2">
+<div class="card">
+<h3>Racks</h3>
+<div class="bar" data-b="rk"><i data-w="rk"></i><span data-t="rk"></span></div>
+<div class="small" data-t="rkinfo"></div>
+</div>
+<div class="card">
+<h3>Commandes en attente</h3>
+<div class="bar" data-b="bk"><i data-w="bk"></i><span data-t="bk"></span></div>
+<div class="small" data-t="bkinfo"></div>
+</div>
+<div class="card">
+<h3>Zone de préparation</h3>
+<div class="bar" data-b="zp"><i data-w="zp"></i><span data-t="zp"></span></div>
+<button class="big" data-a="prep">Préparer une palette</button>
+<div class="small" data-t="prinfo"></div>
+</div>
+</div>
+</section>
+
+<style>
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.up button{min-width:110px}
+.lv{font-size:13px;color:light-dark(#9a6b00,var(--yel));font-weight:800}
+</style>
+<section class="tab" id="t-up" hidden>
+<h2>Les améliorations</h2>
+<p class="sub">Chaque amélioration montre ce que tu as maintenant et ce que tu auras au niveau suivant.</p>
+<div class="grid2" id="ups"></div>
+</section>
+
+<style>
+.ct{display:grid;gap:8px}
+.ct .flux{display:flex;flex-wrap:wrap;gap:6px}
+.ok{color:var(--ok);font-weight:800}
+</style>
+<section class="tab" id="t-cli" hidden>
+<h2>Les clients</h2>
+<p class="sub">Chaque contrat ajoute des camions à recevoir et des commandes à expédier. Les plus gros clients demandent un bon taux de service.</p>
+<div class="grid2" id="cts"></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font:800 28px/1.05 "Barlow Condensed",system-ui,sans-serif}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}
+.chart i{flex:1;background:var(--yel);border-radius:3px 3px 0 0;min-height:2px}
+.chart i.n{background:var(--acc)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}
+.st span:nth-child(even){font-weight:800;text-align:end}
+.reset{margin-top:16px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:12px 18px;border-radius:12px;font-weight:700;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+#toast.show{opacity:1}
+</style>
+<section class="tab" id="t-stats" hidden>
+<h2>Les KPI</h2>
+<p class="sub">Depuis l'ouverture de l'entrepôt, absences comprises.</p>
+<div class="kpis">
+<div class="kpi"><b data-t="k-svc"></b><span class="small">taux de service</span></div>
+<div class="kpi"><b data-t="k-wait"></b><span class="small">attente moyenne camion</span></div>
+<div class="kpi"><b data-t="k-ca"></b><span class="small">chiffre d'affaires</span></div>
+<div class="kpi"><b data-t="k-pen"></b><span class="small">pénalités payées</span></div>
+</div>
+<div class="grid2">
+<div class="card">
+<h3>Résultat net, dernières 20 minutes</h3>
+<div class="chart" id="chart"></div>
+<div class="small">Une barre toutes les 30 secondes. En orange : les périodes à perte.</div>
+</div>
+<div class="card"><h3>Flux</h3><div class="st" id="st1"></div></div>
+<div class="card"><h3>Chiffre d'affaires</h3><div class="st" id="st2"></div></div>
+<div class="card"><h3>Qualité</h3><div class="st" id="st3"></div></div>
+</div>
+<button class="alt reset" data-a="reset" data-t="resetl">Recommencer à zéro</button>
+</section>
+
+</div>
+
+<nav>
+<button data-tab="quais" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 6h13v10H1zM14 9h5l4 4v3h-9zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Quais<span class="dot" id="d-quais"></span></button>
+<button data-tab="ent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21V9l10-6 10 6v12h-3v-9H5v9zm5-7h4v3H7zm6 0h4v3h-4zm-6 4h4v3H7zm6 0h4v3h-4z"/></svg>Entrepôt<span class="dot" id="d-ent"></span></button>
+<button data-tab="up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 5 11h4v6h6v-6h4zM5 19h14v2H5z"/></svg>Améliorer<span class="dot" id="d-up"></span></button>
+<button data-tab="cli"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v4H4zm0 6h7v10H4zm9 0h7v4h-7zm0 6h7v4h-7z"/></svg>Clients<span class="dot" id="d-cli"></span></button>
+<button data-tab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></svg>KPI</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+{
+const C=[
+ {n:'Épicerie régionale',d:'Produits secs, petits camions réguliers.',pal:12,every:60,dem:12,cost:0,svc:0},
+ {n:'Brasserie artisanale',d:'Fûts et bouteilles, gros camions.',pal:26,every:90,dem:17,cost:2500,svc:85},
+ {n:'Boutique en ligne',d:'Gros volumes, commandes en continu.',pal:33,every:100,dem:20,cost:12000,svc:90},
+ {n:'Enseigne de bricolage',d:'Palettes lourdes, flux soutenu.',pal:33,every:70,dem:28,cost:60000,svc:92},
+ {n:'Centrale d\'achat',d:'Grande distribution en flux tendu.',pal:33,every:40,dem:50,cost:300000,svc:95}
+];
+const OUT=26,WAITMAX=120;
+const KEY='quai33-v1';
+const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,pen:0,penWait:0,penRef:0,penLost:0,best:0,play:0,inPal:0,outPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,hist:[]});
+const fresh=()=>({money:300,c:[1,0,0,0,0],ct:[50,0,0,0,0],yard:[],din:[null],dout:[0],stock:0,ready:0,back:0,lv:{ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0},st:st0(),t:Date.now()});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.lv)S=fresh();
+
+const wmsM=()=>1.2**S.lv.wms;
+const negM=()=>1.15**S.lv.neg;
+const rate=l=>l?.15*1.35**(l-1)*wmsM():0;
+const ciR=(l=S.lv.ci)=>rate(l);
+const coR=(l=S.lv.co)=>rate(l);
+const prR=(l=S.lv.pr)=>l?.2*1.35**(l-1)*wmsM():0;
+const capR=(l=S.lv.rk)=>Math.round(80*1.6**l);
+const capZ=(l=S.lv.zp)=>Math.round(20*1.6**l);
+const capY=(l=S.lv.pk)=>4+2*l;
+const dem=()=>C.reduce((a,c,i)=>a+(S.c[i]?c.dem:0),0);
+const backMax=()=>Math.max(40,Math.round(dem()*3));
+const FEE={in:2,out:5,sto:.01};
+const svc=()=>{const t=S.st.outPal+S.st.lost;return t<1?100:S.st.outPal/t*100};
+
+const cost={
+ din:()=>S.din.length<8?400*2.4**(S.din.length-1):Infinity,
+ dout:()=>S.dout.length<8?400*2.4**(S.dout.length-1):Infinity,
+ ci:()=>80*1.7**S.lv.ci, pr:()=>80*1.7**S.lv.pr, co:()=>80*1.7**S.lv.co,
+ rk:()=>150*1.9**S.lv.rk, zp:()=>100*1.9**S.lv.zp,
+ pk:()=>S.lv.pk<4?200*2**S.lv.pk:Infinity,
+ neg:()=>1000*2.6**S.lv.neg, wms:()=>5000*3**S.lv.wms
+};
+
+function fmt(n,d){if(!isFinite(n))return '—';const s=n<0?'-':'';n=Math.abs(n);if(n<10&&d!==0)return s+n.toFixed(d??1).replace('.',',');if(n<1e3)return s+Math.floor(n);const u=['k','M','Md','T'];let i=-1;while(n>=1e3&&i<3){n/=1e3;i++}return s+n.toFixed(n<10?2:n<100?1:0).replace('.',',')+' '+u[i]}
+function dur(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m?m+' min '+String(s%60).padStart(2,'0'):s+' s'}
+
+let earned=0,quiet=false;
+function gain(x,k){S.money+=x;earned+=x;S.st.ca+=x;S.st[k]+=x}
+function pen(x,k){if(quiet)return;S.money-=x;earned-=x;S.st.pen+=x;S.st[k]+=x}
+
+function unload(d,n){n=Math.min(n,d.p,capR()-S.stock);if(n<=0)return 0;d.p-=n;S.stock+=n;S.st.inPal+=n;gain(n*FEE.in*negM(),'caIn');return n}
+function loadOut(k,n){n=Math.min(n,S.ready,OUT-S.dout[k]);if(n<=0)return 0;S.ready-=n;S.dout[k]+=n;S.st.outPal+=n;if(S.dout[k]>=OUT-1e-6){S.dout[k]=0;S.st.tOut++;gain(OUT*FEE.out*negM(),'caOut')}return n}
+function prep(n){n=Math.min(n,S.stock,S.back,capZ()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;return n}
+
+function step(dt){
+ S.st.play+=dt;
+ C.forEach((c,i)=>{if(!S.c[i])return;S.ct[i]+=dt;while(S.ct[i]>=c.every){S.ct[i]-=c.every;
+  if(S.yard.length<capY())S.yard.push({p:c.pal,tot:c.pal,w:0,c:i});else if(!quiet){S.st.refused++;pen(80,'penRef')}}
+  S.back+=c.dem/60*dt});
+ S.din.forEach((d,k)=>{if(!d&&S.yard.length){const y=S.yard.shift();S.st.waitSum+=y.w;S.st.waitN++;S.din[k]={p:y.p,tot:y.tot,c:y.c}}});
+ for(const y of S.yard){y.w+=dt;if(y.w>WAITMAX)pen(.3*dt,'penWait')}
+ S.din.forEach((d,k)=>{if(!d)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
+ if(S.stock>0)gain(S.stock*FEE.sto*negM()*dt,'caSto');
+ prep(prR()*dt);
+ const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(!quiet){S.st.lost+=l;pen(4*l,'penLost')}}
+ S.dout.forEach((_,k)=>loadOut(k,coR()*dt));
+}
+
+function truckSVG(fill,tot,cab){
+ const cols=13,n=Math.round(fill/tot*cols);
+ let s=`<svg viewBox="0 0 170 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Camion ${Math.round(fill)} palettes sur ${tot}">`;
+ s+=`<rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><rect x="6" y="6" width="116" height="40" rx="2" fill="var(--trl)" stroke="var(--asph)" stroke-width="2"/>`;
+ for(let k=0;k<cols;k++)if(k<n)s+=`<rect x="${10+k*8.6}" y="${24}" width="7" height="18" rx="1" fill="var(--pal)"/><rect x="${10+k*8.6}" y="${20}" width="7" height="4" fill="#8a5a28"/>`;
+ s+=`<rect x="124" y="14" width="34" height="32" rx="4" fill="${cab}"/><rect x="146" y="18" width="10" height="11" rx="2" fill="#bfe3ff"/><rect x="122" y="44" width="40" height="5" fill="var(--asph)"/>`;
+ for(const x of [26,44,136,152])s+=`<circle cx="${x}" cy="52" r="6" fill="#1d2125"/><circle cx="${x}" cy="52" r="2.5" fill="#9aa0a6"/>`;
+ return s+'</svg>';
+}
+const EMPTY=`<svg viewBox="0 0 170 64" role="img" aria-label="Porte libre"><rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><path d="M14 58h150" stroke="var(--line)" stroke-width="3" stroke-dasharray="10 8"/></svg>`;
+
+function buildDocks(){
+ document.getElementById('din').innerHTML=S.din.map((_,k)=>`<div class="dock"><div class="dhead"><span>Porte R${k+1}</span><span class="small" data-t="dinc${k}"></span></div><div class="tr" data-s="din${k}"></div><div class="bar"><i data-w="din${k}"></i><span data-t="din${k}"></span></div></div>`).join('');
+ document.getElementById('dout').innerHTML=S.dout.map((_,k)=>`<div class="dock"><div class="dhead"><span>Porte E${k+1}</span><span class="small">vers clients</span></div><div class="tr" data-s="dout${k}"></div><div class="bar"><i data-w="dout${k}"></i><span data-t="dout${k}"></span></div></div>`).join('');
+}
+const UPS=[
+ {a:'din',n:'Porte de quai réception'},
+ {a:'dout',n:'Porte de quai expédition'},
+ {a:'ci',n:'Caristes réception'},
+ {a:'pr',n:'Préparateurs de commandes'},
+ {a:'co',n:'Caristes expédition'},
+ {a:'rk',n:'Racks de stockage'},
+ {a:'zp',n:'Zone de préparation'},
+ {a:'pk',n:'Parking poids lourds'},
+ {a:'neg',n:'Négociation tarifaire'},
+ {a:'wms',n:'WMS et scanners'}
+];
+function buildStatic(){
+ document.getElementById('ups').innerHTML=UPS.map(u=>`<div class="card up"><div><h3>${u.n}</h3><div class="lv" data-t="ul-${u.a}"></div><div class="small" data-t="ud-${u.a}"></div></div><button data-a="${u.a}"><span data-t="ub-${u.a}"></span><span class="p"></span></button></div>`).join('');
+ document.getElementById('cts').innerHTML=C.map((c,i)=>`<div class="card ct"><h3>${c.n}</h3><div class="small">${c.d}</div>
+<div class="flux"><span class="chip">1 camion de ${c.pal} pal. / ${c.every} s</span><span class="chip">${c.dem} pal./min à expédier</span></div>
+<div class="small" data-t="cs${i}"></div>
+<button data-a="sign" data-k="${i}"><span data-t="cb${i}"></span><span class="p"></span></button></div>`).join('');
+}
+
+function costOf(a,k){
+ if(cost[a])return cost[a]();
+ if(a==='sign')return S.c[k]?Infinity:C[k].cost;
+ return null;
+}
+let resetArm=0;
+function pay(c){if(S.money<c)return false;S.money-=c;return true}
+function act(a,k){
+ switch(a){
+  case 'unload':{const d=S.din.find(x=>x&&x.p>0);if(d){unload(d,1);const i=S.din.indexOf(d);if(d.p<=1e-6){S.din[i]=null;S.st.tIn++}}break}
+  case 'prep':prep(1);break;
+  case 'load':{let k=0,b=-1;S.dout.forEach((v,j)=>{if(v>b){b=v;k=j}});loadOut(k,1);break}
+  case 'din':if(pay(cost.din())){S.din.push(null);buildDocks()}break;
+  case 'dout':if(pay(cost.dout())){S.dout.push(0);buildDocks()}break;
+  case 'ci':case 'pr':case 'co':case 'rk':case 'zp':case 'pk':case 'neg':case 'wms':if(pay(cost[a]()))S.lv[a]++;break;
+  case 'sign':{const i=+k;if(!S.c[i]&&svc()>=C[i].svc&&pay(C[i].cost)){S.c[i]=1;S.ct[i]=C[i].every*.8;toast('Contrat signé : '+C[i].n)}break}
+  case 'reset':if(resetArm>Date.now()){S=fresh();resetArm=0;buildDocks();showTab('quais');toast('Nouvel entrepôt !')}else resetArm=Date.now()+3000;break;
+ }
+ update();save();
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button[data-tab]');if(t){showTab(t.dataset.tab);return}
+ const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.k)});
+
+let tab='quais';
+function showTab(n){
+ tab=n;
+ document.querySelectorAll('.tab').forEach(s=>s.hidden=s.id!=='t-'+n);
+ document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.tab===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ try{localStorage.setItem(KEY+'-tab',n)}catch(e){}
+ window.scrollTo(0,0);update();
+}
+
+const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');if(el.innerHTML!==h)el.innerHTML=h};
+const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
+let inc=0;
+function update(){
+ const T={},W={},F={},SV={};
+ T.money=fmt(S.money,0)+' €';T.inc=(inc>=0?'+':'')+fmt(inc)+' €/s';
+ document.getElementById('money').classList.toggle('neg',S.money<0);
+ // quais
+ const late=S.yard.filter(y=>y.w>WAITMAX).length;
+ T.yardn=S.yard.length+' / '+capY()+' places';
+ setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}">${y.tot} pal. · ${dur(y.w)}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
+ T.yardinfo=late?late+' camion'+(late>1?'s':'')+' en surestarie : '+fmt(.3*late*60)+' €/min de pénalités':S.yard.length>=capY()?'Parking plein : le prochain camion sera refusé (80 € de pénalité)':'Prochain camion dans '+Math.ceil(Math.min(...C.map((c,i)=>S.c[i]?c.every-S.ct[i]:1e9)))+' s';
+ T.cirate=S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'Déchargement à la main';
+ T.corate=S.lv.co?fmt(coR()*60)+' pal./min par porte':'Chargement à la main';
+ S.din.forEach((d,k)=>{if(d){const done=d.tot-d.p;SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)');T['din'+k]=Math.ceil(d.p)+' pal. à décharger';W['din'+k]=done/d.tot;T['dinc'+k]=C[d.c].n}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
+ S.dout.forEach((v,k)=>{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' palettes';W['dout'+k]=v/OUT});
+ // entrepôt
+ T.rk=fmt(S.stock,0)+' / '+capR()+' palettes';W.rk=S.stock/capR();F.rk=S.stock>=capR();
+ T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*3600,0)+' € par palette et par heure.';
+ T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
+ T.bkinfo='Les clients commandent '+dem()+' palettes par minute.'+(F.bk?' Ça déborde : commandes perdues !':'');
+ T.zp=fmt(S.ready,0)+' / '+capZ()+' palettes prêtes';W.zp=S.ready/capZ();F.zp=S.ready>=capZ();
+ T.prinfo=S.lv.pr?'Préparation auto : '+fmt(prR()*60)+' palettes/min':'Préparation à la main. Embauche des préparateurs pour automatiser.';
+ // améliorations
+ const U=(a,lv,now,next,btn)=>{T['ul-'+a]=lv;T['ud-'+a]=now+(next?' → '+next:'');T['ub-'+a]=btn};
+ U('din',S.din.length+' porte'+(S.din.length>1?'s':''),S.din.length+' camion(s) déchargés en même temps',S.din.length<8?(S.din.length+1)+'':'',S.din.length<8?'Construire':'Maximum');
+ U('dout',S.dout.length+' porte'+(S.dout.length>1?'s':''),S.dout.length+' camion(s) chargés en même temps',S.dout.length<8?(S.dout.length+1)+'':'',S.dout.length<8?'Construire':'Maximum');
+ U('ci',S.lv.ci?'Niveau '+S.lv.ci:'Personne',S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'À la main',fmt(ciR(S.lv.ci+1)*60)+' pal./min',S.lv.ci?'Former':'Embaucher');
+ U('pr',S.lv.pr?'Niveau '+S.lv.pr:'Personne',S.lv.pr?fmt(prR()*60)+' pal./min':'À la main',fmt(prR(S.lv.pr+1)*60)+' pal./min',S.lv.pr?'Former':'Embaucher');
+ U('co',S.lv.co?'Niveau '+S.lv.co:'Personne',S.lv.co?fmt(coR()*60)+' pal./min par porte':'À la main',fmt(coR(S.lv.co+1)*60)+' pal./min',S.lv.co?'Former':'Embaucher');
+ U('rk','Niveau '+(S.lv.rk+1),capR()+' emplacements',capR(S.lv.rk+1)+'','Agrandir');
+ U('zp','Niveau '+(S.lv.zp+1),capZ()+' palettes',capZ(S.lv.zp+1)+'','Agrandir');
+ U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<4?capY(S.lv.pk+1)+'':'',S.lv.pk<4?'Agrandir':'Maximum');
+ U('neg','Niveau '+S.lv.neg,'Tarifs ×'+fmt(negM(),2),'×'+fmt(1.15**(S.lv.neg+1),2),'Négocier');
+ U('wms','Niveau '+S.lv.wms,'Toutes les équipes ×'+fmt(wmsM(),2),'×'+fmt(1.2**(S.lv.wms+1),2),'Déployer');
+ // clients
+ const sv=svc();
+ C.forEach((c,i)=>{T['cs'+i]=S.c[i]?'Sous contrat':c.svc&&sv<c.svc?'Exige un taux de service de '+c.svc+' % (toi : '+fmt(sv,1)+' %)':c.svc?'Exige '+c.svc+' % de taux de service : tu y es':'';T['cb'+i]=S.c[i]?'Client actif ✓':'Signer le contrat'});
+ // stats
+ T['k-svc']=fmt(sv,1)+' %';T['k-wait']=S.st.waitN?dur(S.st.waitSum/S.st.waitN):'—';T['k-ca']=fmt(S.st.ca,0)+' €';T['k-pen']=fmt(S.st.pen,0)+' €';
+ T.resetl=resetArm>Date.now()?'Touche encore pour confirmer':'Recommencer à zéro';
+ document.querySelectorAll('[data-t]').forEach(el=>{const v=T[el.dataset.t];if(v!==undefined&&el.textContent!==v)el.textContent=v});
+ document.querySelectorAll('[data-w]').forEach(el=>{const v=W[el.dataset.w];if(v!==undefined)el.style.width=Math.min(100,v*100)+'%'});
+ document.querySelectorAll('[data-b]').forEach(el=>el.classList.toggle('full',!!F[el.dataset.b]));
+ document.querySelectorAll('[data-s]').forEach(el=>{const v=SV[el.dataset.s];if(v)setH(el,v)});
+ let afford=0,sign=0;
+ document.querySelectorAll('button[data-a]').forEach(b=>{
+  const a=b.dataset.a,c=costOf(a,b.dataset.k);if(c===null)return;
+  let ok=S.money>=c;if(a==='sign'){ok=ok&&sv>=C[+b.dataset.k].svc;if(ok)sign=1}else if(ok)afford=1;
+  b.disabled=!ok;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?(c?fmt(c,0)+' €':'Offert'):'';
+ });
+ document.querySelector('[data-a=unload]').disabled=!S.din.some(d=>d&&d.p>0)||S.stock>=capR();
+ document.querySelector('[data-a=prep]').disabled=S.stock<1||S.back<1||S.ready>=capZ();
+ document.querySelector('[data-a=load]').disabled=S.ready<1;
+ document.getElementById('d-quais').classList.toggle('on',(late>0||S.yard.length>=capY())&&tab!=='quais');
+ document.getElementById('d-ent').classList.toggle('on',(F.rk||F.bk||F.zp)&&tab!=='ent');
+ document.getElementById('d-up').classList.toggle('on',!!afford&&tab!=='up');
+ document.getElementById('d-cli').classList.toggle('on',!!sign&&tab!=='cli');
+ if(tab==='stats'){
+  kv(document.getElementById('st1'),[['Camions reçus',fmt(S.st.tIn,0)],['Palettes reçues',fmt(S.st.inPal,0)],['Palettes expédiées',fmt(S.st.outPal,0)],['Camions expédiés',fmt(S.st.tOut,0)],['Temps d\'activité',dur(S.st.play)],['Meilleur résultat',fmt(S.st.best)+' €/s']]);
+  kv(document.getElementById('st2'),[['Réception',fmt(S.st.caIn,0)+' €'],['Stockage',fmt(S.st.caSto,0)+' €'],['Expédition',fmt(S.st.caOut,0)+' €'],['Pénalités',fmt(-S.st.pen,0)+' €'],['Résultat',fmt(S.st.ca-S.st.pen,0)+' €']]);
+  kv(document.getElementById('st3'),[['Commandes perdues',fmt(S.st.lost,0)+' pal.'],['Camions refusés',fmt(S.st.refused,0)],['Surestaries',fmt(S.st.penWait,0)+' €'],['Refus de camions',fmt(S.st.penRef,0)+' €'],['Commandes perdues',fmt(S.st.penLost,0)+' €']]);
+  const hs=S.st.hist,mx=Math.max(1,...hs.map(Math.abs));
+  setH(document.getElementById('chart'),hs.length?hs.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%"></i>`).join(''):'<span class="small">Les premières barres arrivent dans 30 secondes.</span>');
+ }
+}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let tt;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500)}
+function catchUp(a,msg){const m0=S.money;quiet=true;for(let k=0;k<a;k++)step(1);quiet=false;earned=0;toast(msg+fmt(S.money-m0,0)+' € (l\'équipe de nuit a évité les pénalités)')}
+
+buildStatic();buildDocks();
+let t0='quais';try{t0=localStorage.getItem(KEY+'-tab')||'quais'}catch(e){}
+if(!document.getElementById('t-'+t0))t0='quais';
+const away=Math.min(8*3600,Math.max(0,(Date.now()-(S.t||Date.now()))/1000));
+if(away>30)catchUp(away,'Pendant ton absence : +');
+else if(S.st.tIn===0)toast('Un camion arrive : décharge-le à la main, puis prépare et charge les commandes !');
+showTab(t0);
+
+let last=performance.now(),acc=0,hA=0,hT=0;
+setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-last)/1000);last=now;step(dt);acc+=dt;
+ if(acc>=1){inc=inc*.7+(earned/acc)*.3;hA+=earned;hT+=acc;earned=0;acc=0;if(inc>S.st.best)S.st.best=inc}
+ if(hT>=30){S.st.hist.push(hA/hT);if(S.st.hist.length>40)S.st.hist.shift();hA=0;hT=0}
+ update()},150);
+setInterval(save,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const a=Math.min(8*3600,(Date.now()-S.t)/1000);if(a>5)catchUp(a,'De retour : +');last=performance.now();update()}});
+window.addEventListener('pagehide',save);
+}
+</script>
+</body>
+</html>

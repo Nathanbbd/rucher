@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Rucher</title>
+<meta name="claude:search" content="Un jeu de gestion idle et tycoon sur l'apiculture, organisé en onglets : rucher, production, améliorations, vente et statistiques. On agrandit son rucher, on améliore chaque ruche (colonie, hausses, reine, pollen), on extrait les cadres puis on transforme le miel et la cire en pots, bougies et hydromel. Couleurs miel et ambre, ruches dessinées, graphique des revenus, progression qui continue hors-ligne.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#1a1206);--ink:light-dark(#3a2405,#fbeccb);--card:light-dark(#fff,#2a1c09);--line:light-dark(#f0dfb4,#4a3412);--amber:#f5a800;--deep:light-dark(#8a4b00,#ffc94a);--acc:#d81b60;--box:light-dark(#f7c948,#d89a14);--roof:light-dark(#9c5a10,#7a440a);--edge:light-dark(#8a5a00,#3a2405);--mute:light-dark(#7a6340,#c9b38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h2{font:800 26px/1.1 "Baloo 2",system-ui,sans-serif;margin:0 0 4px}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+button{font:700 14px/1.2 Nunito,system-ui,sans-serif;min-height:44px;border:0;border-radius:12px;padding:8px 12px;background:var(--amber);color:#3a2405;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button .p{font-size:13px;font-weight:800}
+button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button.tg.on{background:var(--acc);color:#fff}
+.bar{position:relative;height:22px;border-radius:11px;background:var(--line);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--amber);border-radius:11px;transition:width .2s}
+.bar.full i{background:var(--acc)}
+.bar span{position:relative;display:block;text-align:center;font-size:13px;font-weight:700;line-height:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.small{font-size:13px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start}
+.card h3{margin:0;font:800 19px/1.1 "Baloo 2",system-ui,sans-serif}
+.tab[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--amber);color:#3a2405}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+header h1{font:800 22px/1 "Baloo 2",system-ui,sans-serif;margin:0}
+.money{font:800 30px/1 "Baloo 2",system-ui,sans-serif;text-align:end}
+.inc{font-size:13px;font-weight:700;text-align:end}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mute);border-radius:10px;font-size:12px;padding:4px 2px;position:relative}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{background:var(--amber);color:#3a2405}
+nav .dot{position:absolute;top:4px;right:calc(50% - 18px);width:10px;height:10px;border-radius:50%;background:var(--acc);display:none}
+nav .dot.on{display:block}
+</style>
+<header><div class="wrap"><h1>Le Rucher</h1><div><div class="money" data-t="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div></header>
+
+<div class="wrap">
+
+<style>
+.hives{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:12px}
+.hive{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px}
+.pic{display:flex;justify-content:center;height:110px;align-items:flex-end}
+.hn{font:800 18px/1 "Baloo 2",system-ui,sans-serif}
+.hb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bee{animation:fly 2.4s ease-in-out infinite alternate}
+.bee.b2{animation-duration:3.1s}
+@keyframes fly{to{transform:translate(6px,-8px)}}
+.pollen{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin-top:12px}
+</style>
+<section class="tab" id="t-rucher">
+<h2>Le rucher</h2>
+<p class="sub">Chaque ruche remplit des cadres jusqu'à sa capacité. Les hausses augmentent le stockage, le pollen accélère la production.</p>
+<div class="hives" id="hives"></div>
+<div class="row">
+<button data-a="collect" style="flex:1 1 200px">Récolter les cadres<span class="p" data-t="ready"></span></button>
+<button data-a="hive" class="alt" style="flex:1 1 200px">Nouvelle ruche<span class="p"></span></button>
+</div>
+<div class="pollen">
+<div><b>Réserve de pollen</b> : <span data-t="pollen"></span><div class="small" data-t="poluse"></div></div>
+<button data-a="bag">Sac de pollen (+100)<span class="p"></span></button>
+</div>
+</section>
+
+<style>
+.crank{font-size:17px;min-height:64px;background:var(--deep);color:var(--bg)}
+.prod{margin-top:12px}
+</style>
+<section class="tab" id="t-prod" hidden>
+<h2>La production</h2>
+<p class="sub">Un cadre extrait donne 2 kg de miel et 0,15 kg de cire. Quand un stock est plein, tout ce qui le remplit s'arrête.</p>
+<div class="grid2">
+<div class="card">
+<h3>Miellerie</h3>
+<div class="bar" data-b="fr"><i data-w="fr"></i><span data-t="fr"></span></div>
+<button class="crank" data-a="crank">Tourner l'extracteur à la main</button>
+<div class="small" data-t="extinfo"></div>
+</div>
+<div class="card">
+<h3>Fûts</h3>
+<div class="bar" data-b="hon"><i data-w="hon"></i><span data-t="hon"></span></div>
+<div class="bar" data-b="wax"><i data-w="wax"></i><span data-t="wax"></span></div>
+<div class="small">Agrandis les fûts dans les améliorations.</div>
+</div>
+</div>
+<div class="grid2 prod" id="wsp"></div>
+</section>
+
+<style>
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.up button{min-width:110px}
+.up .lv{font-size:13px;color:var(--deep);font-weight:800}
+</style>
+<section class="tab" id="t-up" hidden>
+<h2>Les améliorations</h2>
+<p class="sub">Les améliorations de chaque ruche restent sur sa fiche, dans le rucher.</p>
+<div class="grid2" id="ups"></div>
+</section>
+
+<style>
+.sell{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sell b{display:block}
+</style>
+<section class="tab" id="t-vente" hidden>
+<h2>La vente</h2>
+<p class="sub">La camionnette vend toute seule ce que tu coches, en commençant par le plus cher.</p>
+<div class="card">
+<div class="small" data-t="vanst"></div>
+<div id="sell"></div>
+</div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px}
+.kpi b{display:block;font:800 26px/1.1 "Baloo 2",system-ui,sans-serif;color:var(--deep)}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}
+.chart i{flex:1;background:var(--amber);border-radius:4px 4px 0 0;min-height:2px}
+.chart i:last-child{background:var(--acc)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}
+.st span:nth-child(even){font-weight:800;text-align:end}
+.reset{margin-top:16px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--deep);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+#toast.show{opacity:1}
+</style>
+<section class="tab" id="t-stats" hidden>
+<h2>Les stats</h2>
+<p class="sub">Depuis le début de ce rucher, absences comprises.</p>
+<div class="kpis">
+<div class="kpi"><b data-t="k-earn"></b><span class="small">gagnés au total</span></div>
+<div class="kpi"><b data-t="k-best"></b><span class="small">meilleur revenu</span></div>
+<div class="kpi"><b data-t="k-time"></b><span class="small">de jeu</span></div>
+<div class="kpi"><b data-t="k-hives"></b><span class="small">ruches</span></div>
+</div>
+<div class="grid2">
+<div class="card">
+<h3>Revenus, dernières 20 minutes</h3>
+<div class="chart" id="chart"></div>
+<div class="small">Une barre toutes les 30 secondes, la rose est la plus récente.</div>
+</div>
+<div class="card">
+<h3>Production</h3>
+<div class="st" id="st1"></div>
+</div>
+<div class="card">
+<h3>Ventes</h3>
+<div class="st" id="st2"></div>
+</div>
+<div class="card">
+<h3>Cadence actuelle</h3>
+<div class="st" id="st3"></div>
+</div>
+</div>
+<button class="alt reset" data-a="reset" data-t="resetl">Recommencer à zéro</button>
+</section>
+
+</div>
+
+<nav id="nav">
+<button data-tab="rucher" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9 12 3l8 6v1H4zM5 11h14v4H5zM5 16h14v4H5z"/></svg>Rucher<span class="dot" id="d-rucher"></span></button>
+<button data-tab="prod"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 3h8v3l2 2v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8l2-2zm0 8v7h8v-7z"/></svg>Production<span class="dot" id="d-prod"></span></button>
+<button data-tab="up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 5 11h4v6h6v-6h4zM5 19h14v2H5z"/></svg>Améliorer<span class="dot" id="d-up"></span></button>
+<button data-tab="vente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 6h12v9H2zM14 9h4l3 3v3h-7zM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Vente</button>
+<button data-tab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></svg>Stats</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+{
+const PR={honey:4,wax:6,pots:11,bougies:9,hydromel:34};
+const NM={honey:'Miel en vrac',wax:'Cire',pots:'Pots de miel',bougies:'Bougies',hydromel:'Hydromel'};
+const UN={honey:'kg',wax:'kg',pots:'pots',bougies:'bougies',hydromel:'bouteilles'};
+const WS=[
+ {id:'pots',name:'Mise en pot',in:'honey',need:1,rate:.5,unlock:200,txt:'1 kg de miel → 1 pot (11 €)'},
+ {id:'bougies',name:'Atelier bougies',in:'wax',need:.2,rate:.2,unlock:1500,txt:'0,2 kg de cire → 1 bougie (9 €)'},
+ {id:'hydromel',name:'Cave à hydromel',in:'honey',need:3,rate:.1,unlock:12000,txt:'3 kg de miel → 1 bouteille (34 €)'}
+];
+const KEY='rucher-v1';
+const stats0=()=>({earn:0,best:0,play:0,frames:0,honey:0,wax:0,made:{pots:0,bougies:0,hydromel:0},sold:{honey:0,wax:0,pots:0,bougies:0,hydromel:0},hist:[]});
+const fresh=()=>({money:40,hives:[{lvl:1,h:0,q:0,p:0,f:0}],frames:0,mc:0,honey:0,wax:0,fc:0,pollen:0,ext:0,helper:0,ws:{pots:0,bougies:0,hydromel:0},g:{pots:0,bougies:0,hydromel:0},gc:0,van:0,auto:{honey:false,wax:false,pots:true,bougies:true,hydromel:true},st:stats0(),t:Date.now()});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.hives)S=fresh();
+if(!S.st)S.st=stats0();
+
+const hCap=h=>4+4*h.h;
+const hRate=(h,pol)=>.08*h.lvl*(h.q?2:1)*(h.p&&pol?1.6:1);
+const cost={
+ hive:()=>60*2.2**(S.hives.length-1),
+ lvl:h=>25*1.35**(h.lvl-1),
+ hausse:h=>40*2**h.h,
+ ext:()=>150*1.9**S.ext,
+ helper:()=>120*2**S.helper,
+ mc:()=>50*1.8**S.mc,
+ fc:()=>60*1.9**S.fc,
+ gc:()=>100*1.9**S.gc,
+ van:()=>80*1.8**S.van,
+ ws:w=>S.ws[w.id]?w.unlock*.45*1.22**(S.ws[w.id]-1):w.unlock
+};
+const capF=(l=S.mc)=>Math.round(20*1.6**l);
+const capH=(l=S.fc)=>Math.round(40*1.8**l);
+const capW=(l=S.fc)=>Math.round(50*1.8**l)/10;
+const capG=(l=S.gc)=>Math.round(30*1.7**l);
+const extR=(l=S.ext)=>l?.5*1.5**(l-1):0;
+const helpR=(l=S.helper)=>l?.3*1.6**(l-1):0;
+const vanR=(l=S.van)=>l?1.5**(l-1):0;
+const getQ=k=>k==='honey'||k==='wax'?S[k]:S.g[k];
+const setQ=(k,v)=>{if(k==='honey'||k==='wax')S[k]=v;else S.g[k]=v};
+
+function fmt(n,d){if(!isFinite(n))return '—';const a=Math.abs(n);if(a<10&&d!==0)return n.toFixed(d??1).replace('.',',');if(a<1e3)return Math.floor(n)+'';const u=['k','M','Md','T'];let i=-1;while(n>=1e3&&i<3){n/=1e3;i++}return n.toFixed(n<10?2:n<100?1:0).replace('.',',')+' '+u[i]}
+function dur(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m?m+' min':s+' s'}
+
+let earned=0;
+function gain(k,n){S.money+=n*PR[k];earned+=n*PR[k];S.st.earn+=n*PR[k];S.st.sold[k]+=n}
+function extract(n){
+ n=Math.min(n,S.frames,(capH()-S.honey)/2);
+ if(n<=0)return 0;
+ const w=Math.min(capW()-S.wax,.15*n);
+ S.frames-=n;S.honey+=2*n;S.wax+=Math.max(0,w);
+ S.st.frames+=n;S.st.honey+=2*n;S.st.wax+=Math.max(0,w);return n;
+}
+function step(dt){
+ S.st.play+=dt;
+ const pol=S.pollen>0;let use=0;
+ for(const h of S.hives){const c=hCap(h);if(h.f<c)h.f=Math.min(c,h.f+hRate(h,pol)*dt);if(h.p&&pol)use+=.05*h.lvl*dt}
+ S.pollen=Math.max(0,S.pollen-use);
+ let hr=helpR()*dt;
+ for(const h of S.hives){if(hr<=0)break;const m=Math.min(hr,h.f,capF()-S.frames);if(m>0){h.f-=m;S.frames+=m;hr-=m}}
+ extract(extR()*dt);
+ for(const w of WS){const l=S.ws[w.id];if(!l)continue;const n=Math.min(w.rate*l*dt,getQ(w.in)/w.need,capG()-S.g[w.id]);if(n>0){setQ(w.in,getQ(w.in)-n*w.need);S.g[w.id]+=n;S.st.made[w.id]+=n}}
+ let v=vanR()*dt;
+ for(const k of Object.keys(PR).sort((a,b)=>PR[b]-PR[a])){if(v<=0)break;if(!S.auto[k])continue;const n=Math.min(v,getQ(k));if(n>0){setQ(k,getQ(k)-n);gain(k,n);v-=n}}
+}
+function collect(){let room=capF()-S.frames;for(const h of S.hives){const m=Math.min(Math.floor(h.f),room);h.f-=m;S.frames+=m;room-=m}}
+function sell(k){const q=Math.floor(getQ(k)*10)/10;if(q<=0)return;setQ(k,getQ(k)-q);gain(k,q)}
+
+function hiveSVG(h,i){
+ const n=1+h.h,bh=14,H=24+n*bh+8;
+ let s=`<svg viewBox="0 0 110 ${H}" height="${Math.min(110,H)}" role="img" aria-label="Ruche ${i+1}">`;
+ s+=`<path d="M14 18 L55 4 L96 18 Z" fill="var(--roof)"/><rect x="12" y="16" width="86" height="6" rx="2" fill="var(--roof)"/>`;
+ for(let k=0;k<n;k++){const y=22+k*bh;s+=`<rect x="18" y="${y}" width="74" height="${bh-1}" rx="1.5" fill="var(--box)" stroke="var(--edge)"/><path d="M26 ${y+bh/2}h58" stroke="var(--edge)" stroke-opacity=".3"/>`}
+ const yb=22+n*bh;
+ s+=`<rect x="44" y="${yb-5}" width="22" height="4" rx="2" fill="#3a2405"/><rect x="10" y="${yb}" width="90" height="5" rx="2" fill="var(--roof)"/>`;
+ if(h.q)s+=`<path d="M47 3 l4 5 4-6 4 6 4-5 -2 9h-12z" fill="var(--acc)"/>`;
+ if(h.p)s+=`<circle cx="36" cy="${yb-3}" r="3" fill="#ff8f00"/><circle cx="30" cy="${yb-2}" r="2.4" fill="#ffb300"/><circle cx="76" cy="${yb-3}" r="2.6" fill="#ff8f00"/>`;
+ const bee=(x,y,c)=>`<g class="bee ${c}"><ellipse cx="${x}" cy="${y}" rx="5" ry="3.6" fill="#ffd21f" stroke="#3a2405"/><path d="M${x-1} ${y-3.4}v6.8M${x+2} ${y-3}v6" stroke="#3a2405" stroke-width="1.5"/><ellipse cx="${x-1}" cy="${y-5}" rx="3" ry="2" fill="#fff" opacity=".8"/></g>`;
+ s+=bee(100,yb-14,'')+bee(8,30,'b2');
+ return s+'</svg>';
+}
+function buildHives(){
+ document.getElementById('hives').innerHTML=S.hives.map((h,i)=>`<div class="hive">
+<div class="pic">${hiveSVG(h,i)}</div>
+<div class="hn">Ruche ${i+1} · niv. ${h.lvl}</div>
+<div class="bar" data-b="hf${i}"><i data-w="hf${i}"></i><span data-t="hf${i}"></span></div>
+<div class="small" data-t="hr${i}"></div>
+<div class="hb">
+<button data-a="lvl" data-i="${i}">Colonie +1<span class="p"></span></button>
+${h.h<5?`<button data-a="hausse" data-i="${i}" class="alt">Hausse +1<span class="p"></span></button>`:`<button class="alt" disabled>Hausses max</button>`}
+${h.q?`<button class="alt" disabled>Reine ×2 ✓</button>`:`<button data-a="reine" data-i="${i}" class="alt">Reine ×2<span class="p"></span></button>`}
+<button data-a="pol" data-i="${i}" class="tg${h.p?' on':''}">Pollen ${h.p?'activé':'coupé'}</button>
+</div></div>`).join('');
+}
+const UPS=[
+ {a:'ext',name:'Extracteur électrique'},
+ {a:'helper',name:'Apprenti apiculteur'},
+ {a:'mc',name:'Miellerie'},
+ {a:'fc',name:'Fûts de stockage'},
+ {a:'gc',name:'Entrepôt'},
+ {a:'van',name:'Camionnette'},
+ ...WS.map(w=>({a:'ws',k:w.id,name:w.name}))
+];
+function buildStatic(){
+ document.getElementById('wsp').innerHTML=WS.map(w=>`<div class="card">
+<h3>${w.name} <span class="small" data-t="wl-${w.id}"></span></h3>
+<div class="small">${w.txt}</div>
+<div class="bar" data-b="g-${w.id}"><i data-w="g-${w.id}"></i><span data-t="g-${w.id}"></span></div>
+<div class="small" data-t="wst-${w.id}"></div>
+</div>`).join('');
+ document.getElementById('ups').innerHTML=UPS.map(u=>{const id=u.k||u.a;return `<div class="card up">
+<div><h3>${u.name}</h3><div class="lv" data-t="ul-${id}"></div><div class="small" data-t="ud-${id}"></div></div>
+<button data-a="${u.a}"${u.k?` data-k="${u.k}"`:''}><span data-t="ub-${id}"></span><span class="p"></span></button>
+</div>`}).join('');
+ document.getElementById('sell').innerHTML=Object.keys(PR).map(k=>`<div class="sell">
+<div><b>${NM[k]}</b><span class="small" data-t="sq-${k}"></span></div>
+<button data-a="auto" data-k="${k}" class="tg" data-tg="${k}">Camion</button>
+<button data-a="sell" data-k="${k}" class="alt">Vendre<span class="p" data-t="sv-${k}"></span></button>
+</div>`).join('');
+}
+
+function costOf(a,i,k){
+ switch(a){
+  case 'lvl':return cost.lvl(S.hives[i]);
+  case 'hausse':return cost.hausse(S.hives[i]);
+  case 'reine':return 500;
+  case 'hive':return S.hives.length<12?cost.hive():Infinity;
+  case 'bag':return 15;
+  case 'ext':case 'helper':case 'mc':case 'fc':case 'gc':case 'van':return cost[a]();
+  case 'ws':return cost.ws(WS.find(x=>x.id===k));
+ }
+ return null;
+}
+let resetArm=0;
+function pay(c){if(S.money<c)return false;S.money-=c;return true}
+function act(a,i,k){
+ const h=S.hives[i];
+ switch(a){
+  case 'lvl':if(pay(cost.lvl(h)))h.lvl++;break;
+  case 'hausse':if(h.h<5&&pay(cost.hausse(h)))h.h++;break;
+  case 'reine':if(!h.q&&pay(500))h.q=1;break;
+  case 'pol':h.p=h.p?0:1;break;
+  case 'hive':if(S.hives.length<12&&pay(cost.hive()))S.hives.push({lvl:1,h:0,q:0,p:0,f:0});break;
+  case 'collect':collect();break;
+  case 'crank':extract(.5);break;
+  case 'bag':if(pay(15))S.pollen+=100;break;
+  case 'ext':case 'helper':case 'mc':case 'fc':case 'gc':case 'van':if(pay(cost[a]()))S[a]++;break;
+  case 'ws':{const w=WS.find(x=>x.id===k);if(pay(cost.ws(w)))S.ws[k]++;break}
+  case 'sell':sell(k);break;
+  case 'auto':S.auto[k]=!S.auto[k];break;
+  case 'reset':if(resetArm>Date.now()){S=fresh();resetArm=0;buildHives();showTab('rucher');toast('Nouveau rucher !')}else{resetArm=Date.now()+3000}break;
+ }
+ if(['lvl','hausse','reine','pol','hive'].includes(a))buildHives();
+ update();save();
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button[data-tab]');if(t){showTab(t.dataset.tab);return}
+ const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;act(b.dataset.a,+(b.dataset.i||0),b.dataset.k)});
+
+let tab='rucher';
+function showTab(n){
+ tab=n;
+ document.querySelectorAll('.tab').forEach(s=>s.hidden=s.id!=='t-'+n);
+ document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.tab===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ try{localStorage.setItem(KEY+'-tab',n)}catch(e){}
+ window.scrollTo(0,0);update();
+}
+
+const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');if(el.innerHTML!==h)el.innerHTML=h};
+let inc=0;
+function update(){
+ const T={},W={},F={};
+ T.money=fmt(S.money,0)+' €';T.inc='+'+fmt(inc)+' €/s';
+ const pol=S.pollen>0;let ready=0,use=0,anyP=0,full=0,fpm=0;
+ S.hives.forEach((h,i)=>{const c=hCap(h);ready+=Math.floor(h.f);if(h.f>=c)full=1;fpm+=hRate(h,pol)*60;T['hf'+i]=Math.floor(h.f)+' / '+c+' cadres';W['hf'+i]=h.f/c;F['hf'+i]=h.f>=c;
+  T['hr'+i]=h.f>=c?'Ruche pleine, récolte !':fmt(hRate(h,pol)*60)+' cadres/min'+(h.p&&!pol?' · pas de pollen':'');if(h.p){anyP=1;use+=.05*h.lvl}});
+ T.ready=ready+' cadres prêts';
+ T.pollen=fmt(S.pollen,0)+' unités';
+ T.poluse=anyP?(pol?'Consommation : '+fmt(use*60)+'/min · bonus ×1,6':'Réserve vide : le bonus est coupé'):'Active le pollen sur une ruche pour un bonus ×1,6';
+ T.fr=fmt(S.frames,0)+' / '+capF()+' cadres';W.fr=S.frames/capF();F.fr=S.frames>=capF();
+ T.extinfo=S.ext?'Extraction auto : '+fmt(extR()*60)+' cadres/min':'Chaque tour de manivelle extrait un demi-cadre. Achète un extracteur électrique pour automatiser.';
+ T.hon='Miel '+fmt(S.honey)+' / '+capH()+' kg';W.hon=S.honey/capH();F.hon=S.honey>=capH();
+ T.wax='Cire '+fmt(S.wax)+' / '+fmt(capW())+' kg';W.wax=S.wax/capW();F.wax=S.wax>=capW();
+ let wfull=0;
+ for(const w of WS){const l=S.ws[w.id];T['wl-'+w.id]=l?'niv. '+l:'';T['g-'+w.id]=fmt(S.g[w.id],0)+' / '+capG();W['g-'+w.id]=S.g[w.id]/capG();F['g-'+w.id]=S.g[w.id]>=capG();if(l&&S.g[w.id]>=capG())wfull=1;
+  T['wst-'+w.id]=!l?'À construire dans les améliorations ('+fmt(w.unlock,0)+' €)':S.g[w.id]>=capG()?'Entrepôt plein':getQ(w.in)<w.need?'En attente de matière':fmt(w.rate*l*60)+' par minute'}
+ // améliorations
+ const U=(id,lv,now,next,btn)=>{T['ul-'+id]=lv;T['ud-'+id]=now+(next?' → '+next:'');T['ub-'+id]=btn};
+ U('ext',S.ext?'Niveau '+S.ext:'Pas encore acheté',S.ext?fmt(extR()*60)+' cadres/min':'Extraction à la main',fmt(extR(S.ext+1)*60)+' cadres/min',S.ext?'Améliorer':'Acheter');
+ U('helper',S.helper?'Niveau '+S.helper:'Pas encore embauché',S.helper?'Récolte '+fmt(helpR()*60)+' cadres/min':'Récolte à la main',fmt(helpR(S.helper+1)*60)+' cadres/min',S.helper?'Former':'Embaucher');
+ U('mc','Niveau '+(S.mc+1),capF()+' cadres en attente',capF(S.mc+1)+' cadres','Agrandir');
+ U('fc','Niveau '+(S.fc+1),capH()+' kg de miel, '+fmt(capW())+' kg de cire',capH(S.fc+1)+' kg et '+fmt(capW(S.fc+1))+' kg','Agrandir');
+ U('gc','Niveau '+(S.gc+1),capG()+' unités par produit',capG(S.gc+1)+' unités','Agrandir');
+ U('van',S.van?'Niveau '+S.van:'Pas encore achetée',S.van?fmt(vanR()*60)+' unités vendues/min':'Vente à la main',fmt(vanR(S.van+1)*60)+' unités/min',S.van?'Améliorer':'Acheter');
+ for(const w of WS){const l=S.ws[w.id];U(w.id,l?'Niveau '+l:'Pas encore construit',l?fmt(w.rate*l*60)+' par minute':w.txt,l?fmt(w.rate*(l+1)*60)+' par minute':'',l?'Améliorer':'Construire')}
+ // vente
+ T.vanst=S.van?'Camionnette : '+fmt(vanR()*60)+' unités par minute.':'Pas encore de camionnette : achète-la dans les améliorations pour vendre en automatique.';
+ for(const k in PR){const q=getQ(k);T['sq-'+k]=fmt(q)+' '+UN[k]+' · '+PR[k]+' € l\'unité';T['sv-'+k]=fmt(Math.floor(q*10)/10*PR[k],0)+' €'}
+ // stats
+ T['k-earn']=fmt(S.st.earn,0)+' €';T['k-best']=fmt(S.st.best)+' €/s';T['k-time']=dur(S.st.play);T['k-hives']=S.hives.length+' / 12';
+ T.resetl=resetArm>Date.now()?'Touche encore pour confirmer':'Recommencer à zéro';
+ document.querySelectorAll('[data-t]').forEach(el=>{const v=T[el.dataset.t];if(v!==undefined&&el.textContent!==v)el.textContent=v});
+ document.querySelectorAll('[data-w]').forEach(el=>{const v=W[el.dataset.w];if(v!==undefined)el.style.width=Math.min(100,v*100)+'%'});
+ document.querySelectorAll('[data-b]').forEach(el=>el.classList.toggle('full',!!F[el.dataset.b]));
+ let afford=0;
+ document.querySelectorAll('button[data-a]').forEach(b=>{
+  const c=costOf(b.dataset.a,+(b.dataset.i||0),b.dataset.k);
+  if(c!==null){b.disabled=S.money<c;if(b.closest('#ups')&&S.money>=c)afford=1;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?fmt(c,0)+' €':'max'}
+ });
+ document.querySelector('[data-a=collect]').disabled=ready<1||S.frames>=capF();
+ document.querySelector('[data-a=crank]').disabled=S.frames<.01||S.honey>=capH();
+ document.querySelectorAll('[data-tg]').forEach(b=>{const on=!!S.auto[b.dataset.tg];b.classList.toggle('on',on);const tx=on?'Camion ✓':'Camion';if(b.textContent!==tx)b.textContent=tx});
+ document.querySelectorAll('button[data-a=sell]').forEach(b=>b.disabled=getQ(b.dataset.k)<.1);
+ document.getElementById('d-rucher').classList.toggle('on',full&&tab!=='rucher');
+ document.getElementById('d-prod').classList.toggle('on',(F.fr||F.hon||F.wax||wfull)&&tab!=='prod');
+ document.getElementById('d-up').classList.toggle('on',!!afford&&tab!=='up');
+ if(tab==='stats'){
+  kv(document.getElementById('st1'),[['Cadres extraits',fmt(S.st.frames,0)],['Miel récolté',fmt(S.st.honey,0)+' kg'],['Cire récoltée',fmt(S.st.wax)+' kg'],['Pots remplis',fmt(S.st.made.pots,0)],['Bougies coulées',fmt(S.st.made.bougies,0)],['Bouteilles d\'hydromel',fmt(S.st.made.hydromel,0)]]);
+  kv(document.getElementById('st2'),Object.keys(PR).map(k=>[NM[k],fmt(S.st.sold[k],0)+' '+UN[k]+' · '+fmt(S.st.sold[k]*PR[k],0)+' €']));
+  kv(document.getElementById('st3'),[['Cadres produits',fmt(fpm)+'/min'],['Récolte auto',fmt(helpR()*60)+'/min'],['Extraction auto',fmt(extR()*60)+'/min'],['Vente auto',fmt(vanR()*60)+'/min'],['Revenu',fmt(inc*60,0)+' €/min']]);
+  const hs=S.st.hist,mx=Math.max(1,...hs);
+  const ch=hs.length?hs.map(v=>`<i style="height:${Math.max(2,v/mx*100)}%" title="${fmt(v)} €/s"></i>`).join(''):'<span class="small">Les premières barres arrivent dans 30 secondes.</span>';
+  const c=document.getElementById('chart');if(c.dataset.n!==String(hs.length)+mx){c.innerHTML=ch;c.dataset.n=String(hs.length)+mx}
+ }
+}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let tt;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4000)}
+function catchUp(a,msg){const m0=S.money;for(let k=0;k<a;k++)step(1);earned=0;toast(msg+fmt(S.money-m0,0)+' €')}
+
+buildStatic();buildHives();
+let t0='rucher';try{t0=localStorage.getItem(KEY+'-tab')||'rucher'}catch(e){}
+if(!document.getElementById('t-'+t0))t0='rucher';
+const away=Math.min(8*3600,Math.max(0,(Date.now()-(S.t||Date.now()))/1000));
+if(away>30)catchUp(away,'Pendant ton absence : +');
+else if(S.money===40&&S.hives[0].lvl===1)toast('Touche « Récolter », puis tourne l\'extracteur dans Production !');
+showTab(t0);
+
+let last=performance.now(),acc=0,histAcc=0,histT=0;
+setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-last)/1000);last=now;step(dt);acc+=dt;
+ if(acc>=1){inc=inc*.7+(earned/acc)*.3;histAcc+=earned;histT+=acc;earned=0;acc=0;if(inc>S.st.best)S.st.best=inc}
+ if(histT>=30){S.st.hist.push(histAcc/histT);if(S.st.hist.length>40)S.st.hist.shift();histAcc=0;histT=0}
+ update()},150);
+setInterval(save,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const a=Math.min(8*3600,(Date.now()-S.t)/1000);if(a>5)catchUp(a,'De retour : +');last=performance.now();update()}});
+window.addEventListener('pagehide',save);
+}
+</script>
+</body>
+</html>
