@@ -95,13 +95,21 @@ nav .dot.on{display:block}
 </style>
 <section class="tab" id="t-quais">
 <h2>Les quais</h2>
-<p class="sub">Camion à quai en moins d'1 min : prime. Plus de 2 min d'attente : pénalités. Les clients livrent plus que ce qu'ils commandent tant que ton stock est bas.</p>
+<p class="sub">Camion à quai en moins d'1 min : prime. Plus de 2 min d'attente : pénalités. Stock vide ? Appelle un camion express ou programme plus de réceptions.</p>
 <div class="card block flow"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">capacité / besoin, pal./min</span></div><div id="flow"></div><div class="adv" id="adv" data-t="advice"></div></div>
 <div class="card block">
 <div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
 <div class="yard" id="yard"></div>
 <div class="small" data-t="yardinfo"></div>
 <div class="small" data-t="rdvinfo"></div>
+<button data-a="call"><span data-t="calll"></span></button>
+</div>
+<div class="card block">
+<h3>Programmation des réceptions</h3>
+<div class="small">Choisis combien de camions tu acceptes à chaque shift. Fais rentrer du stock la nuit pour attaquer le matin, ou lève le pied quand une équipe est réduite.</div>
+<div id="rps"></div>
+<div class="shift"><b>Stock cible</b><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="tgs"></div></div>
+<div class="small" data-t="tginfo"></div>
 </div>
 <div class="block">
 <div class="dhead" style="margin-bottom:8px"><h3>Réception</h3><span class="small" data-t="cirate"></span></div>
@@ -288,8 +296,8 @@ const EV=[
 const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720;
 const KEY='quai33-v2';
 const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0});
-const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0});
-const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],sv:{o:0,l:0},st:st0()});
+const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0});
+const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},hist:[],best:0,t:Date.now()});
 let G=null;
 try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -336,6 +344,7 @@ const cost={
  ci:()=>80*1.7**S.lv.ci, pr:()=>80*1.7**S.lv.pr, co:()=>80*1.7**S.lv.co,
  rk:()=>150*1.9**S.lv.rk, zp:()=>100*1.9**S.lv.zp,
  pk:()=>S.lv.pk<4?200*2**S.lv.pk:Infinity,
+ nav:()=>S.lv.nav<4?1500*2.5**S.lv.nav:Infinity,
  neg:()=>1000*2.6**S.lv.neg, wms:()=>5000*3**S.lv.wms,
  rdv:()=>S.lv.rdv?Infinity:3000,
  xdz:()=>S.lv.xdz?2000*1.9**S.lv.xdz:5000,
@@ -353,7 +362,11 @@ function cost_(x,k){G.money-=x;earned-=x;S.st[k]+=x}
 function pen(x,k){if(quiet)return;G.money-=x;earned-=x;S.st.pen+=x;S.st[k]+=x}
 
 // Les clients réapprovisionnent plus que ce qu'ils commandent tant que le stock est bas, et lèvent le pied quand les racks se remplissent.
-const inbF=()=>1.35-.6*Math.min(1,S.stock/(capR()*.8));
+const RPM=[.5,1,1.7],RPN=['Peu','Normal','Beaucoup'];
+const TG=[{n:'Bas',v:.3},{n:'Moyen',v:.55},{n:'Haut',v:.85}];
+const inbF=()=>{const t=capR()*TG[S.tg].v;return S.stock<t?1.6-.6*S.stock/t:Math.max(.4,1-.6*(S.stock-t)/Math.max(1,capR()-t))};
+const inbM=()=>SHARR[shift()]*evArr()*RPM[S.rp[shift()]]*inbF();
+const callCd=()=>60*.75**S.lv.nav;
 function nextArr(i){const c=C[i];const j=S.lv.rdv?.9+.2*Math.random():.4+1.2*Math.random();return c.every*j}
 function unload(d,n){
  let a=Math.min(n,d.p);if(a<=0)return 0;
@@ -380,8 +393,9 @@ function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 
 
 function stepSite(dt){
  S.st.play+=dt;
+ if(S.cd>0)S.cd=Math.max(0,S.cd-dt);
  {const kd=Math.exp(-dt/600);S.sv.o*=kd;S.sv.l*=kd}
- C.forEach((c,i)=>{if(!S.c[i])return;S.nx[i]-=dt*SHARR[shift()]*evArr()*1.4**S.cv[i]*inbF();while(S.nx[i]<=0){S.nx[i]+=nextArr(i);
+ C.forEach((c,i)=>{if(!S.c[i])return;S.nx[i]-=dt*inbM()*1.4**S.cv[i];while(S.nx[i]<=0){S.nx[i]+=nextArr(i);
   const x=S.lv.xdz?Math.round(c.pal*c.xd):0;
   if(S.yard.length<capY())S.yard.push({p:c.pal,tot:c.pal,x,w:0,c:i});else if(!quiet){S.st.refused++;pen(80,'penRef')}}
   S.back+=c.dem*1.4**S.cv[i]/60*SHDEM[shift()]*evDem()*dt});
@@ -459,7 +473,7 @@ function buildSites(){
 }
 const UPS=[
  {c:'Équipes',a:'ci',n:'Caristes réception'},{c:'Équipes',a:'pr',n:'Préparateurs de commandes'},{c:'Équipes',a:'co',n:'Caristes expédition'},
- {c:'Quais',a:'din',n:'Porte de quai réception'},{c:'Quais',a:'dout',n:'Porte de quai expédition'},{c:'Quais',a:'rdv',n:'Prise de rendez-vous'},{c:'Quais',a:'pk',n:'Parking poids lourds'},
+ {c:'Quais',a:'din',n:'Porte de quai réception'},{c:'Quais',a:'dout',n:'Porte de quai expédition'},{c:'Quais',a:'rdv',n:'Prise de rendez-vous'},{c:'Quais',a:'pk',n:'Parking poids lourds'},{c:'Quais',a:'nav',n:'Transport dédié'},
  {c:'Stockage',a:'rk',n:'Racks de stockage'},{c:'Stockage',a:'zp',n:'Zone de préparation'},{c:'Stockage',a:'xdz',n:'Zone cross-dock'},
  {c:'Qualité',a:'secu',n:'Formation sécurité'},{c:'Qualité',a:'qa',n:'Agents qualité'},{c:'Qualité',a:'itr',n:'Inventaire tournant'},
  {c:'Direction',a:'neg',n:'Négociation tarifaire'},{c:'Direction',a:'wms',n:'WMS et scanners'}
@@ -469,6 +483,8 @@ function buildStatic(){
  const card=u=>`<div class="card up"><div><h3>${u.n}</h3><div class="lv" data-t="ul-${u.a}"></div><div class="small" data-t="ud-${u.a}"></div></div><button data-a="${u.a}"><span data-t="ub-${u.a}"></span><span class="p"></span></button></div>`;
  document.getElementById('ups').innerHTML=[...new Set(UPS.map(u=>u.c))].map(c=>`<h3 class="cat">${c}</h3><div class="grid2">${UPS.filter(u=>u.c===c).map(card).join('')}</div>`).join('');
  document.getElementById('flow').innerHTML=FLOW.map(f=>`<div class="fr"><span>${f[1]}</span><div class="bar" data-b="f-${f[0]}"><i data-w="f-${f[0]}"></i></div><b data-t="f-${f[0]}"></b></div>`).join('');
+ document.getElementById('rps').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${RPN.map((f,j)=>`<button class="alt" data-a="rp" data-i="${i}" data-k="${j}">${f}</button>`).join('')}</div></div>`).join('');
+ document.getElementById('tgs').innerHTML=TG.map((t,j)=>`<button class="alt" data-a="tg" data-k="${j}">${t.n}</button>`).join('');
  document.getElementById('shifts').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg">${STF.map((f,j)=>`<button class="alt" data-a="staff" data-i="${i}" data-k="${j}">${f.n}</button>`).join('')}</div></div>`).join('');
  document.getElementById('cts').innerHTML=C.map((c,i)=>`<div class="card ct"><h3>${c.n}</h3><div class="small">${c.d}</div>
 <div class="flux"><span class="chip">1 camion de ${c.pal} pal. / ${c.every} s</span><span class="chip">${c.dem} pal./min à expédier</span>${c.xd?`<span class="chip">${Math.round(c.xd*100)} % cross-dock</span>`:''}</div>
@@ -498,6 +514,9 @@ function act(a,k,i){
   case 'din':if(pay(cost.din())){S.din.push(null);buildDocks()}break;
   case 'dout':if(pay(cost.dout())){S.dout.push(0);buildDocks()}break;
   case 'staff':S.staff[+i]=+k;break;
+  case 'rp':S.rp[+i]=+k;break;
+  case 'tg':S.tg=+k;break;
+  case 'call':{if(S.cd>0||S.yard.length>=capY())break;const ids=C.map((c,j)=>j).filter(j=>S.c[j]);const j=ids.reduce((b,x)=>C[x].pal>C[b].pal?x:b,ids[0]);const c=C[j];S.yard.push({p:c.pal,tot:c.pal,x:S.lv.xdz?Math.round(c.pal*c.xd):0,w:0,c:j});S.cd=callCd();toast('Camion express en route : '+c.pal+' palettes de '+c.n);break}
   case 'grow':{const j=+k;if(S.c[j]&&pay(growCost(j))){S.cv[j]++;toast(C[j].n+' : volume ×'+fmt(1.4**S.cv[j],2))}break}
   case 'sign':{const j=+k;if(!S.c[j]&&svc()>=C[j].svc&&pay(C[j].cost)){S.c[j]=1;S.nx[j]=C[j].every*.5;toast('Contrat signé : '+C[j].n)}break}
   case 'site':G.cur=+k;S=G.sites[G.cur];buildDocks();buildSites();break;
@@ -537,7 +556,7 @@ function update(){
  const late=S.yard.filter(y=>y.w>WAITMAX).length;
  T.yardn=S.yard.length+' / '+capY()+' places';
  setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}">${y.tot} pal.${y.x?' ('+y.x+' XD)':''} · ${dur(y.w)} · ${y.w<=RDVWIN?'à l\'heure':y.w<=WAITMAX?'en retard':'surestarie'}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
- const nxt=Math.min(...C.map((c,i)=>S.c[i]?S.nx[i]/(SHARR[sh]*evArr()*1.4**S.cv[i]*inbF()):1e9));
+ const nxt=Math.min(...C.map((c,i)=>S.c[i]?S.nx[i]/(inbM()*1.4**S.cv[i]):1e9));
  T.yardinfo=late?late+' camion'+(late>1?'s':'')+' en surestarie : '+fmt(.3*late*60)+' €/min de pénalités':S.yard.length>=capY()?'Parking plein : le prochain camion sera refusé (80 € de pénalité)':'Prochain camion dans '+Math.ceil(nxt)+' s';
  T.rdvinfo=S.lv.rdv?'Rendez-vous planifiés : arrivées régulières, prime de '+fmt(FEE.rdv*2*negM(),0)+' € par camion à l\'heure.':'Sans prise de rendez-vous, les camions arrivent en vrac. Prime de '+fmt(FEE.rdv*negM(),0)+' € par camion à quai en moins d\'une minute.';
  T.cirate=S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'Déchargement à la main';
@@ -545,7 +564,7 @@ function update(){
  S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=C[d.c].n}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
  S.dout.forEach((v,k)=>{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' palettes';W['dout'+k]=v/OUT});
  document.getElementById('xdcard').hidden=!S.lv.xdz;
- {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*SHARR[sh]*evArr()*inbF();
+ {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
   const cap={rec:ciR()*60*S.din.length,pre:prR()*60,exp:coR()*60*S.dout.length},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
   T['f-arr']=fmt(arr,0);W['f-arr']=1;T['f-cmd']=fmt(cmd,0);W['f-cmd']=1;
@@ -573,6 +592,10 @@ function update(){
  // équipes
  document.querySelectorAll('[data-sh]').forEach(el=>el.classList.toggle('now',+el.dataset.sh===sh));
  document.querySelectorAll('button[data-a=staff]').forEach(b=>b.classList.toggle('on',S.staff[+b.dataset.i]===+b.dataset.k));
+ document.querySelectorAll('button[data-a=rp]').forEach(b=>b.classList.toggle('on',S.rp[+b.dataset.i]===+b.dataset.k));
+ document.querySelectorAll('button[data-a=tg]').forEach(b=>b.classList.toggle('on',S.tg===+b.dataset.k));
+ T.tginfo='Les clients livrent plus tant que ton stock est sous '+Math.round(capR()*TG[S.tg].v)+' palettes, et ralentissent au-delà. Plus de stock = plus de stockage facturé, mais racks pleins plus vite.';
+ T.calll=S.cd>0?'Camion express dans '+Math.ceil(S.cd)+' s':S.yard.length>=capY()?'Parking plein':'Appeler un camion express';
  T.payinfo='Masse salariale en ce moment : '+fmt(payR()*60,0)+' €/min.';
  // améliorations
  const U=(a,lv,now,next,btn)=>{T['ul-'+a]=lv;T['ud-'+a]=now+(next?' → '+next:'');T['ub-'+a]=btn};
@@ -587,6 +610,7 @@ function update(){
  U('xdz',S.lv.xdz?'Niveau '+S.lv.xdz:'Pas construite',S.lv.xdz?capX()+' palettes':'Pas de cross-dock',capX(S.lv.xdz+1)+' palettes',S.lv.xdz?'Agrandir':'Construire');
  U('rk','Niveau '+(S.lv.rk+1),capR()+' emplacements',capR(S.lv.rk+1)+'','Agrandir');
  U('zp','Niveau '+(S.lv.zp+1),capZ()+' palettes',capZ(S.lv.zp+1)+'','Agrandir');
+ U('nav',S.lv.nav?'Niveau '+S.lv.nav:'Pas de contrat','Camion express toutes les '+Math.round(callCd())+' s',S.lv.nav<4?Math.round(60*.75**(S.lv.nav+1))+' s':'',S.lv.nav<4?'Négocier':'Maximum');
  U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<4?capY(S.lv.pk+1)+'':'',S.lv.pk<4?'Agrandir':'Maximum');
  U('secu','Niveau '+S.lv.secu,fmt(brk()*100,1)+' % de casse',S.lv.secu<6?fmt(brk(S.lv.secu+1)*100,1)+' %':'',S.lv.secu<6?'Former':'Maximum');
  U('qa',S.lv.qa?'Niveau '+S.lv.qa:'Personne',S.lv.qa?fmt(qaR()*60)+' litiges/min':'Litiges traités à la main',fmt(qaR(S.lv.qa+1)*60)+' /min',S.lv.qa?'Former':'Embaucher');
@@ -626,6 +650,7 @@ function update(){
  document.querySelector('[data-a=prep]').disabled=S.stock<1||S.back<1||S.ready>=capZ()||S.inv>0;
  document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
  document.querySelector('[data-a=load]').disabled=S.ready<1&&S.xd<1;
+ document.querySelector('[data-a=call]').disabled=S.cd>0||S.yard.length>=capY();
  document.querySelector('[data-a=treat]').disabled=S.lit<1||S.stock>=capR();
  document.querySelector('[data-a=prestige]').disabled=G.runCa<5e5;
  document.getElementById('d-quais').classList.toggle('on',(late>0||S.yard.length>=capY())&&tab!=='quais');
