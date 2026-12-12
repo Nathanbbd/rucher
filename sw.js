@@ -1,5 +1,5 @@
 // Garde les deux jeux en mémoire pour pouvoir jouer sans réseau.
-const CACHE = 'jeux-v1';
+const CACHE = 'jeux-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
