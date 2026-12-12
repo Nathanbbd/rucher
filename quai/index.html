@@ -487,18 +487,18 @@ const EMPTY=`<svg viewBox="0 0 170 64" role="img" aria-label="Porte libre"><rect
 
 function buildPlan(){
  const P=[];const dx=k=>22+k*43;
- // Une remorque vue de dessus : 3 palettes de front, rangée par rangée.
- const slots=(id,x,y,rows,step)=>{let o='';for(let i=0;i<rows*3;i++)o+=`<rect id="${id}-${i}" x="${(x+2.5+(i%3)*7).toFixed(1)}" y="${(y+Math.floor(i/3)*step).toFixed(1)}" width="6" height="${(step-1).toFixed(1)}" rx=".8"/>`;return o};
+ // Une remorque vue de dessus : 2 palettes côte à côte, sur toute la longueur.
+ const slots=(id,x,n)=>{let o='';for(let i=0;i<n;i++)o+=`<rect id="${id}-${i}" x="${x+3+(i%2)*10.5}" y="0" width="9.5" height="1" rx=".8" visibility="hidden"/>`;return o};
  P.push('<rect x="10" y="4" width="360" height="54" rx="4" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="18" y="16" class="m">Parking</text>');
  for(let i=0;i<12;i++){const x=18+(i%6)*58,y=22+Math.floor(i/6)*17;P.push(`<g id="pk${i}"><rect x="${x}" y="${y}" width="52" height="14" rx="2" fill="none" stroke="var(--line)"/><g id="pkt${i}"><rect x="${x+2}" y="${y+2}" width="36" height="10" rx="1" fill="var(--trl)" stroke="var(--asph)"/><rect id="pkc${i}" x="${x+38}" y="${y+2}" width="11" height="10" rx="2"/></g></g>`)}
- for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="in-${k}"><rect x="${x-6}" y="60" width="38" height="90" fill="transparent"/><text id="il${k}" x="${x+13}" y="71" text-anchor="middle"></text><rect id="ic${k}" x="${x-2}" y="74" width="30" height="11" rx="3" fill="var(--yel)"/><rect id="it${k}" x="${x}" y="85" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("ip"+k,x,88,11,4.6)}<rect id="id${k}" x="${x}" y="142" width="26" height="5" rx="1"/></g>`)}
+ for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="in-${k}"><rect x="${x-6}" y="60" width="38" height="90" fill="transparent"/><text id="il${k}" x="${x+13}" y="71" text-anchor="middle"></text><rect id="ic${k}" x="${x-2}" y="74" width="30" height="11" rx="3" fill="var(--yel)"/><rect id="it${k}" x="${x}" y="85" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("ip"+k,x,34)}<rect id="id${k}" x="${x}" y="142" width="26" height="5" rx="1"/></g>`)}
  P.push('<rect x="10" y="147" width="360" height="252" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/>');
  const zone=(id,x,y,w,h,c,t)=>{let z=`<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/><text id="${id}t" x="${x+8}" y="${y+14}"></text>`;for(let i=0;i<12;i++)z+=`<rect id="${id}s${i}" x="${x+8+i*13}" y="${y+21}" width="11" height="11" rx="2" fill="${c}"/>`;return z+'</g>'};
  P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--xd)'));
  for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/>`)}
  P.push('<text id="rkt" x="22" y="326" class="m"></text>');
  P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
- for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("op"+k,x,408,9,5.6)}<rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
+ for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("op"+k,x,26)}<rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
  document.getElementById('plan').innerHTML=P.join('');
 }
 let pick=null;
@@ -512,16 +512,16 @@ function updatePlan(){
   $('il'+k).textContent=own?'R'+(k+1):'';
   vis('ic'+k,own&&!!d);vis('it'+k,!own||!!d||sel);
   A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
-  {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0;
-   for(let i=0;i<33;i++){const e='ip'+k+'-'+i;vis(e,i<tot);if(i<tot)A(e,{fill:i<n-nx?'var(--pal)':i<n?'var(--xd)':'none',stroke:i<n?'none':'var(--line)'})}}
+  {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
+   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
   A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
  }
  for(let k=0;k<8;k++){
   const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<OUT/2;
   vis('oc'+k,own&&!gap);vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
-  {const on=own&&!gap,n=on?Math.floor(v+1e-6):0;
-   for(let i=0;i<27;i++){const r=8-Math.floor(i/3),slot=r*3+i%3,e='op'+k+'-'+slot;vis(e,on&&i<OUT);if(on&&i<OUT)A(e,{fill:i<n?'var(--pal)':'none',stroke:i<n?'none':'var(--line)'})}}
+  {const on=own&&!gap,n=on?Math.floor(v+1e-6):0,st=52/(OUT/2);
+   for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
   A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
   $('om'+k).textContent=!own?'':gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
