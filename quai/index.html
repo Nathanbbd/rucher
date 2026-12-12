@@ -113,7 +113,7 @@ nav .dot.on{display:block}
 
 <section class="tab" id="t-ent" hidden>
 <h2>L'entrepôt</h2>
-<p class="sub">Les palettes reçues vont en racks, sauf la casse, qui part en litige. Plus le stock bouge, plus il s'écarte de la réalité : sans inventaire, la préparation ralentit.</p>
+<p class="sub">Les palettes reçues vont en racks, sauf la casse, qui part en litige. Plus le stock bouge, plus il s'écarte de la réalité : sans inventaire, la préparation ralentit. Une commande qui déborde alors que ton stock est vide est une rupture du client : pas de pénalité.</p>
 <div class="grid2">
 <div class="card">
 <h3>Racks</h3>
@@ -276,7 +276,7 @@ const EV=[
 ];
 const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720;
 const KEY='quai33-v2';
-const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0});
+const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0});
 const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0});
 const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[15,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},hist:[],best:0,t:Date.now()});
@@ -379,7 +379,7 @@ function stepSite(dt){
  treat(qaR()*dt);
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
- const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(!quiet){S.st.lost+=l;pen(4*l,'penLost')}}
+ const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;pen(4*l,'penLost')}}
  S.dout.forEach((_,k)=>loadOut(k,coR()*dt));
  const pay=payR()*dt;if(pay>0)cost_(pay,'wage');
 }
@@ -534,7 +534,7 @@ function update(){
  T.rk=fmt(S.stock,0)+' / '+capR()+' palettes';W.rk=S.stock/capR();F.rk=S.stock>=capR();
  T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*3600,0)+' € par palette et par heure.';
  T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
- T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?' Ça déborde : commandes perdues !':'');
+ T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?(S.stock<1?' Ça déborde, mais ton stock est vide : c\'est une rupture chez le client, sans pénalité pour toi.':' Ça déborde alors que tu as du stock : commandes perdues !'):'');
  T.zp=fmt(S.ready,0)+' / '+capZ()+' palettes prêtes';W.zp=S.ready/capZ();F.zp=S.ready>=capZ();
  T.prinfo=S.inv>0?'Préparation à l\'arrêt pendant l\'inventaire.':S.lv.pr?'Préparation auto : '+fmt(prR()*60)+' palettes/min':'Préparation à la main. Embauche des préparateurs pour automatiser.';
  T.lit=fmt(S.lit,0)+' / '+capL()+' palettes en litige';W.lit=S.lit/capL();F.lit=S.lit>5;
@@ -608,7 +608,7 @@ function update(){
   const s=S.st;
   kv(document.getElementById('st1'),[['Camions reçus',fmt(s.tIn,0)],['Palettes reçues',fmt(s.inPal,0)],['Palettes préparées et expédiées',fmt(s.outPal,0)],['Palettes en cross-dock',fmt(s.xdPal,0)],['Camions expédiés',fmt(s.tOut,0)],['Temps d\'activité',dur(s.play)]]);
   kv(document.getElementById('st2'),[['Réception',fmt(s.caIn,0)+' €'],['Stockage',fmt(s.caSto,0)+' €'],['Expédition',fmt(s.caOut,0)+' €'],['Cross-dock',fmt(s.caXd,0)+' €'],['Primes rendez-vous',fmt(s.caRdv,0)+' €'],['Masse salariale',fmt(-s.wage,0)+' €'],['Inventaires',fmt(-s.inv,0)+' €'],['Pénalités',fmt(-s.pen,0)+' €'],['Résultat',fmt(res,0)+' €']]);
-  kv(document.getElementById('st3'),[['Camions à l\'heure',fmt(s.rdvOk,0)+' / '+fmt(s.waitN,0)],['Commandes perdues',fmt(s.lost,0)+' pal.'],['Camions refusés',fmt(s.refused,0)],['Palettes cassées',fmt(s.lit,0)],['Litiges traités',fmt(s.litT,0)],['Surestaries',fmt(s.penWait,0)+' €'],['Pénalités litiges',fmt(s.penLit,0)+' €'],['Pics maîtrisés (groupe)',G.gs.evWon+' / '+G.gs.evN],['Primes de pics (groupe)',fmt(G.gs.bonus,0)+' €']]);
+  kv(document.getElementById('st3'),[['Camions à l\'heure',fmt(s.rdvOk,0)+' / '+fmt(s.waitN,0)],['Commandes perdues',fmt(s.lost,0)+' pal.'],['Ruptures client (sans pénalité)',fmt(s.rupt,0)+' pal.'],['Camions refusés',fmt(s.refused,0)],['Palettes cassées',fmt(s.lit,0)],['Litiges traités',fmt(s.litT,0)],['Surestaries',fmt(s.penWait,0)+' €'],['Pénalités litiges',fmt(s.penLit,0)+' €'],['Pics maîtrisés (groupe)',G.gs.evWon+' / '+G.gs.evN],['Primes de pics (groupe)',fmt(G.gs.bonus,0)+' €']]);
   const hs=G.hist,mx=Math.max(1,...hs.map(Math.abs));
   setH(document.getElementById('chart'),hs.length?hs.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%"></i>`).join(''):'<span class="small">Les premières barres arrivent dans 30 secondes.</span>');
  }
