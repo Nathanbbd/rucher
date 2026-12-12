@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Quai 33</title>
 <meta name="claude:search" content="Un jeu de gestion idle et tycoon sur un entrepôt logistique 3PL. On reçoit des camions aux portes de quai, on décharge les palettes en racks, on prépare les commandes et on charge les camions d'expédition, on signe de nouveaux contrats clients et on suit ses KPI (taux de service, attente des camions, pénalités). Ambiance quai de chargement, gris bitume et jaune sécurité, onglets et camions dessinés.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#2b2f33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quai 33">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -401,6 +408,7 @@ window.addEventListener('pagehide',save);
 for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 }
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>

@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Le Rucher</title>
 <meta name="claude:search" content="Un jeu de gestion idle et tycoon sur l'apiculture, organisé en onglets : rucher, production, améliorations, vente et statistiques. On agrandit son rucher, on améliore chaque ruche (colonie, hausses, reine, pollen), on extrait les cadres puis on transforme le miel et la cire en pots, bougies et hydromel. Couleurs miel et ambre, ruches dessinées, graphique des revenus, progression qui continue hors-ligne.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#f5a800">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rucher">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -427,6 +434,7 @@ setInterval(save,3000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const a=Math.min(8*3600,(Date.now()-S.t)/1000);if(a>5)catchUp(a,'De retour : +');last=performance.now();update()}});
 window.addEventListener('pagehide',save);
 }
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>
