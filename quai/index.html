@@ -19,7 +19,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
 h2{font:800 30px/1.05 "Barlow Condensed",system-ui,sans-serif;margin:0 0 4px}
 h3{margin:0;font:800 20px/1.1 "Barlow Condensed",system-ui,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:16px}
@@ -58,11 +58,11 @@ header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color
 .sites{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;max-width:1000px;margin:0 auto}
 .sites button{flex:none;min-height:36px;padding:4px 12px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .sites button.on{background:var(--asph);color:var(--yel);border-color:var(--asph)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-nav button{background:none;color:var(--mute);border-radius:8px;font-size:11px;padding:4px 1px;position:relative}
-nav button svg{width:22px;height:22px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mute);border-radius:10px;font-size:13px;padding:6px 1px;min-height:62px;gap:4px;position:relative}
+nav button svg{width:28px;height:28px}
 nav button[aria-current=page]{background:var(--asph);color:var(--yel)}
-nav .dot{position:absolute;top:3px;right:calc(50% - 16px);width:10px;height:10px;border-radius:50%;background:var(--acc);display:none}
+nav .dot{position:absolute;top:4px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--acc);display:none}
 nav .dot.on{display:block}
 </style>
 <header>
@@ -210,7 +210,7 @@ nav .dot.on{display:block}
 .st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}
 .st span:nth-child(even){font-weight:800;text-align:end}
 .reset{margin-top:16px;font-size:13px}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:12px 18px;border-radius:12px;font-weight:700;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:12px 18px;border-radius:12px;font-weight:700;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
 #toast.show{opacity:1}
 </style>
 <section class="tab" id="t-stats" hidden>
