@@ -39,7 +39,8 @@ button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
 .chip{background:var(--line);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700}
 .chip.late{background:var(--acc);color:#fff}
-.tab[hidden]{display:none}
+[hidden]{display:none!important}
+.cat{margin:18px 0 8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -74,11 +75,19 @@ nav .dot.on{display:block}
 <div class="wrap">
 
 <style>
-.docks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
-.dock{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}
-.dock .tr{height:64px;display:flex;align-items:center}
-.dock .tr svg{width:100%;height:64px}
+.docks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
+.dock{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:4px}
+.dock .tr{height:46px;display:flex;align-items:center}
+.dock .tr svg{width:100%;height:46px}
+.dock .dhead{font-size:14px}
+.dock .bar span{font-size:12px}
 .dhead{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.dhead .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flow .fr{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.flow .fr .bar{height:14px}
+.flow .fr b{font-size:14px;white-space:nowrap}
+.adv{font-weight:700;padding:8px 10px;border-radius:8px;background:light-dark(#fff3cc,#3a3416)}
+.adv.ok{background:light-dark(#e3f5ea,#183224)}
 .yard{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
 .block{margin-bottom:20px}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -86,7 +95,8 @@ nav .dot.on{display:block}
 </style>
 <section class="tab" id="t-quais">
 <h2>Les quais</h2>
-<p class="sub">Un camion mis à quai dans sa minute de rendez-vous rapporte une prime. Au-delà de 2 minutes d'attente, tu paies des frais d'immobilisation.</p>
+<p class="sub">Camion à quai en moins d'1 min : prime. Plus de 2 min d'attente : pénalités.</p>
+<div class="card block flow"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">capacité / besoin, pal./min</span></div><div id="flow"></div><div class="adv" id="adv" data-t="advice"></div></div>
 <div class="card block">
 <div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
 <div class="yard" id="yard"></div>
@@ -96,7 +106,6 @@ nav .dot.on{display:block}
 <div class="block">
 <div class="dhead" style="margin-bottom:8px"><h3>Réception</h3><span class="small" data-t="cirate"></span></div>
 <div class="docks" id="din"></div>
-<div class="btnrow"><button class="big" data-a="unload">Décharger une palette</button></div>
 </div>
 <div class="card block" id="xdcard">
 <div class="dhead"><h3>Zone cross-dock</h3><span class="small" data-t="xdn"></span></div>
@@ -106,14 +115,13 @@ nav .dot.on{display:block}
 <div class="block">
 <div class="dhead" style="margin-bottom:8px"><h3>Expédition</h3><span class="small" data-t="corate"></span></div>
 <div class="docks" id="dout"></div>
-<div class="btnrow"><button class="big" data-a="load">Charger une palette</button></div>
-<p class="small">Un camion d'expédition part quand il est plein (26 palettes). Les palettes cross-dock partent en premier.</p>
+<p class="small">Un camion part quand il a 26 palettes. Le cross-dock part en premier.</p>
 </div>
 </section>
 
 <section class="tab" id="t-ent" hidden>
 <h2>L'entrepôt</h2>
-<p class="sub">Les palettes reçues vont en racks, sauf la casse, qui part en litige. Plus le stock bouge, plus il s'écarte de la réalité : sans inventaire, la préparation ralentit. Une commande qui déborde alors que ton stock est vide est une rupture du client : pas de pénalité.</p>
+<p class="sub">La casse part en litige. Le stock qui bouge perd en fiabilité. Une commande qui déborde sans stock est une rupture client, sans pénalité.</p>
 <div class="grid2">
 <div class="card">
 <h3>Racks</h3>
@@ -128,7 +136,6 @@ nav .dot.on{display:block}
 <div class="card">
 <h3>Zone de préparation</h3>
 <div class="bar" data-b="zp"><i data-w="zp"></i><span data-t="zp"></span></div>
-<button class="big" data-a="prep">Préparer une palette</button>
 <div class="small" data-t="prinfo"></div>
 </div>
 <div class="card">
@@ -165,7 +172,7 @@ nav .dot.on{display:block}
 <div id="shifts"></div>
 <div class="small" data-t="payinfo"></div>
 </div>
-<div class="grid2" id="ups"></div>
+<div id="ups"></div>
 </section>
 
 <style>
@@ -210,14 +217,17 @@ nav .dot.on{display:block}
 .st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}
 .st span:nth-child(even){font-weight:800;text-align:end}
 .reset{margin-top:16px;font-size:13px}
-#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:12px 18px;border-radius:12px;font-weight:700;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+#toast{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;max-width:92vw;width:max-content;box-shadow:0 4px 14px #0004;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+.qa{position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 8px;background:var(--bg);border-top:2px solid var(--line)}
+.qa button{min-height:50px;background:var(--asph);color:var(--yel);font-size:15px}
+body.qa-on{padding-bottom:166px}
 #toast.show{opacity:1}
 </style>
 <section class="tab" id="t-stats" hidden>
 <h2>Les KPI</h2>
 <p class="sub" data-t="kpisub"></p>
 <div class="kpis">
-<div class="kpi"><b data-t="k-svc"></b><span class="small">taux de service</span></div>
+<div class="kpi"><b data-t="k-svc"></b><span class="small">taux de service (10 min)</span></div>
 <div class="kpi"><b data-t="k-rdv"></b><span class="small">camions à l'heure</span></div>
 <div class="kpi"><b data-t="k-wait"></b><span class="small">attente moyenne</span></div>
 <div class="kpi"><b data-t="k-res"></b><span class="small">résultat net</span></div>
@@ -245,6 +255,7 @@ nav .dot.on{display:block}
 
 </div>
 
+<div class="qa" id="qa"><button data-a="unload">Décharger</button><button data-a="prep">Préparer</button><button data-a="load">Charger</button></div>
 <nav>
 <button data-tab="quais" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 6h13v10H1zM14 9h5l4 4v3h-9zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Quais<span class="dot" id="d-quais"></span></button>
 <button data-tab="ent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21V9l10-6 10 6v12h-3v-9H5v9zm5-7h4v3H7zm6 0h4v3h-4zm-6 4h4v3H7zm6 0h4v3h-4z"/></svg>Entrepôt<span class="dot" id="d-ent"></span></button>
@@ -278,7 +289,7 @@ const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720;
 const KEY='quai33-v2';
 const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0});
 const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0});
-const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[15,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],st:st0()});
+const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[15,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],sv:{o:0,l:0},st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},hist:[],best:0,t:Date.now()});
 let G=null;
 try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -315,7 +326,7 @@ const dem=()=>C.reduce((a,c,i)=>a+(S.c[i]?c.dem*1.4**S.cv[i]:0),0);
 const growCost=i=>(i?C[i].cost*.5:400)*2.2**S.cv[i];
 const backMax=()=>Math.max(40,Math.round(dem()*3));
 const FEE={in:2,out:5,sto:.01,xd:9,rdv:15};
-const svcOf=s=>{const t=s.st.outPal+s.st.lost;return t<1?100:s.st.outPal/t*100};
+const svcOf=s=>{const t=s.sv.o+s.sv.l;return t<5?100:s.sv.o/t*100};
 const svc=()=>svcOf(S);
 
 const cost={
@@ -357,7 +368,7 @@ function loadOut(k,n){
  const fx=Math.min(n,S.xd,OUT-S.dout[k]);
  if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
  const fr=Math.min(n-fx,S.ready,OUT-S.dout[k]);
- if(fr>0){S.ready-=fr;S.dout[k]+=fr;S.st.outPal+=fr}
+ if(fr>0){S.ready-=fr;S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
  if(S.dout[k]>=OUT-1e-6){S.dout[k]=0;S.st.tOut++;gain(OUT*FEE.out*negM(),'caOut')}
  return fx+fr;
 }
@@ -366,6 +377,7 @@ function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 
 
 function stepSite(dt){
  S.st.play+=dt;
+ {const kd=Math.exp(-dt/600);S.sv.o*=kd;S.sv.l*=kd}
  C.forEach((c,i)=>{if(!S.c[i])return;S.nx[i]-=dt;while(S.nx[i]<=0){S.nx[i]+=nextArr(i);
   const x=S.lv.xdz?Math.round(c.pal*c.xd):0;
   if(S.yard.length<capY())S.yard.push({p:c.pal,tot:c.pal,x,w:0,c:i});else if(!quiet){S.st.refused++;pen(80,'penRef')}}
@@ -379,7 +391,7 @@ function stepSite(dt){
  treat(qaR()*dt);
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
- const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;pen(4*l,'penLost')}}
+ const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;S.sv.l+=l;pen(4*l,'penLost')}}
  S.dout.forEach((_,k)=>loadOut(k,coR()*dt));
  const pay=payR()*dt;if(pay>0)cost_(pay,'wage');
 }
@@ -443,15 +455,17 @@ function buildSites(){
  (n<4?`<div class="card"><h3>${SITES[n]}</h3><div class="small">Un nouvel entrepôt avec 1 porte de chaque côté et l'épicerie régionale comme premier client. Il tourne en même temps que les autres.</div><button data-a="newsite">Ouvrir ce site<span class="p"></span></button></div>`:'');
 }
 const UPS=[
- {a:'din',n:'Porte de quai réception'},{a:'dout',n:'Porte de quai expédition'},
- {a:'ci',n:'Caristes réception'},{a:'pr',n:'Préparateurs de commandes'},{a:'co',n:'Caristes expédition'},
- {a:'rdv',n:'Prise de rendez-vous'},{a:'xdz',n:'Zone cross-dock'},
- {a:'rk',n:'Racks de stockage'},{a:'zp',n:'Zone de préparation'},{a:'pk',n:'Parking poids lourds'},
- {a:'secu',n:'Formation sécurité'},{a:'qa',n:'Agents qualité'},{a:'itr',n:'Inventaire tournant'},
- {a:'neg',n:'Négociation tarifaire'},{a:'wms',n:'WMS et scanners'}
+ {c:'Équipes',a:'ci',n:'Caristes réception'},{c:'Équipes',a:'pr',n:'Préparateurs de commandes'},{c:'Équipes',a:'co',n:'Caristes expédition'},
+ {c:'Quais',a:'din',n:'Porte de quai réception'},{c:'Quais',a:'dout',n:'Porte de quai expédition'},{c:'Quais',a:'rdv',n:'Prise de rendez-vous'},{c:'Quais',a:'pk',n:'Parking poids lourds'},
+ {c:'Stockage',a:'rk',n:'Racks de stockage'},{c:'Stockage',a:'zp',n:'Zone de préparation'},{c:'Stockage',a:'xdz',n:'Zone cross-dock'},
+ {c:'Qualité',a:'secu',n:'Formation sécurité'},{c:'Qualité',a:'qa',n:'Agents qualité'},{c:'Qualité',a:'itr',n:'Inventaire tournant'},
+ {c:'Direction',a:'neg',n:'Négociation tarifaire'},{c:'Direction',a:'wms',n:'WMS et scanners'}
 ];
+const FLOW=[['arr','Camions'],['rec','Réception'],['cmd','Commandes'],['pre','Préparation'],['exp','Expédition']];
 function buildStatic(){
- document.getElementById('ups').innerHTML=UPS.map(u=>`<div class="card up"><div><h3>${u.n}</h3><div class="lv" data-t="ul-${u.a}"></div><div class="small" data-t="ud-${u.a}"></div></div><button data-a="${u.a}"><span data-t="ub-${u.a}"></span><span class="p"></span></button></div>`).join('');
+ const card=u=>`<div class="card up"><div><h3>${u.n}</h3><div class="lv" data-t="ul-${u.a}"></div><div class="small" data-t="ud-${u.a}"></div></div><button data-a="${u.a}"><span data-t="ub-${u.a}"></span><span class="p"></span></button></div>`;
+ document.getElementById('ups').innerHTML=[...new Set(UPS.map(u=>u.c))].map(c=>`<h3 class="cat">${c}</h3><div class="grid2">${UPS.filter(u=>u.c===c).map(card).join('')}</div>`).join('');
+ document.getElementById('flow').innerHTML=FLOW.map(f=>`<div class="fr"><span>${f[1]}</span><div class="bar" data-b="f-${f[0]}"><i data-w="f-${f[0]}"></i></div><b data-t="f-${f[0]}"></b></div>`).join('');
  document.getElementById('shifts').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg">${STF.map((f,j)=>`<button class="alt" data-a="staff" data-i="${i}" data-k="${j}">${f.n}</button>`).join('')}</div></div>`).join('');
  document.getElementById('cts').innerHTML=C.map((c,i)=>`<div class="card ct"><h3>${c.n}</h3><div class="small">${c.d}</div>
 <div class="flux"><span class="chip">1 camion de ${c.pal} pal. / ${c.every} s</span><span class="chip">${c.dem} pal./min à expédier</span>${c.xd?`<span class="chip">${Math.round(c.xd*100)} % cross-dock</span>`:''}</div>
@@ -506,7 +520,7 @@ function showTab(n){
 
 const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');if(el.innerHTML!==h)el.innerHTML=h};
 const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
-let inc=0;
+let inc=0,seenAff=new Set();
 function update(){
  const T={},W={},F={},SV={};
  const sh=shift(),hr=(G.clock/30+6)%24,day=Math.floor((G.clock/30+6)/24)+1;
@@ -519,7 +533,7 @@ function update(){
  // quais
  const late=S.yard.filter(y=>y.w>WAITMAX).length;
  T.yardn=S.yard.length+' / '+capY()+' places';
- setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}">${y.tot} pal.${y.x?' ('+y.x+' XD)':''} · ${y.w<=RDVWIN?'RDV ':''}${dur(y.w)}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
+ setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}">${y.tot} pal.${y.x?' ('+y.x+' XD)':''} · ${dur(y.w)} · ${y.w<=RDVWIN?'à l\'heure':y.w<=WAITMAX?'en retard':'surestarie'}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
  const nxt=Math.min(...C.map((c,i)=>S.c[i]?S.nx[i]:1e9));
  T.yardinfo=late?late+' camion'+(late>1?'s':'')+' en surestarie : '+fmt(.3*late*60)+' €/min de pénalités':S.yard.length>=capY()?'Parking plein : le prochain camion sera refusé (80 € de pénalité)':'Prochain camion dans '+Math.ceil(nxt)+' s';
  T.rdvinfo=S.lv.rdv?'Rendez-vous planifiés : arrivées régulières, prime de '+fmt(FEE.rdv*2*negM(),0)+' € par camion à l\'heure.':'Sans prise de rendez-vous, les camions arrivent en vrac. Prime de '+fmt(FEE.rdv*negM(),0)+' € par camion à quai en moins d\'une minute.';
@@ -528,11 +542,22 @@ function update(){
  S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=C[d.c].n}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
  S.dout.forEach((v,k)=>{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' palettes';W['dout'+k]=v/OUT});
  document.getElementById('xdcard').hidden=!S.lv.xdz;
+ {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*SHARR[sh]*evArr();
+  const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
+  const cap={rec:ciR()*60*S.din.length,pre:prR()*60,exp:coR()*60*S.dout.length},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
+  T['f-arr']=fmt(arr,0);W['f-arr']=1;T['f-cmd']=fmt(cmd,0);W['f-cmd']=1;
+  let worst=null,wr=9;
+  for(const k of ['rec','pre','exp']){const r=need[k]>0?cap[k]/need[k]:9;T['f-'+k]=(cap[k]?fmt(cap[k],0):'main')+' / '+fmt(need[k],0);W['f-'+k]=Math.min(1,r);F['f-'+k]=r<.95;if(r<wr){wr=r;worst=k}}
+  const closed=STF[S.staff[sh]].m===0;
+  const ADV={rec:'Goulot : la réception. Forme des caristes réception ou ajoute une porte.',pre:'Goulot : la préparation. Embauche des préparateurs'+(S.fiab<90?', et fais un inventaire (fiabilité '+fmt(S.fiab,0)+' %)':'')+'.',exp:'Goulot : l\'expédition. Forme des caristes expédition ou ajoute une porte.'};
+  T.advice=closed?'Équipe fermée pendant ce shift : rien n\'avance à part tes tapotements.':wr>=.95?'Ta chaîne suit le rythme. Tu peux signer ou développer un client.':ADV[worst];
+  document.getElementById('adv').classList.toggle('ok',!closed&&wr>=.95);
+ }
  T.xd=fmt(S.xd,0)+' / '+capX()+' palettes';W.xd=S.xd/Math.max(1,capX());F.xd=S.lv.xdz&&S.xd>=capX();T.xdn=fmt(FEE.xd*negM(),0)+' € par palette';
  T.xdinfo=F.xd?'Zone pleine : les palettes cross-dock partent en stock et perdent leur bonus.':'Ces palettes passent directement de la réception à l\'expédition, sans préparation.';
  // entrepôt
  T.rk=fmt(S.stock,0)+' / '+capR()+' palettes';W.rk=S.stock/capR();F.rk=S.stock>=capR();
- T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*3600,0)+' € par palette et par heure.';
+ T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*60,2)+' € par palette et par minute.';
  T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
  T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?(S.stock<1?' Ça déborde, mais ton stock est vide : c\'est une rupture chez le client, sans pénalité pour toi.':' Ça déborde alors que tu as du stock : commandes perdues !'):'');
  T.zp=fmt(S.ready,0)+' / '+capZ()+' palettes prêtes';W.zp=S.ready/capZ();F.zp=S.ready>=capZ();
@@ -549,8 +574,8 @@ function update(){
  // améliorations
  const U=(a,lv,now,next,btn)=>{T['ul-'+a]=lv;T['ud-'+a]=now+(next?' → '+next:'');T['ub-'+a]=btn};
  const nb=(n,w)=>n+' '+w+(n>1?'s':'');
- U('din',nb(S.din.length,'porte'),S.din.length+' camion(s) en même temps',S.din.length<8?S.din.length+1+'':'',S.din.length<8?'Construire':'Maximum');
- U('dout',nb(S.dout.length,'porte'),S.dout.length+' camion(s) en même temps',S.dout.length<8?S.dout.length+1+'':'',S.dout.length<8?'Construire':'Maximum');
+ U('din',nb(S.din.length,'porte'),nb(S.din.length,'camion')+' en même temps',S.din.length<8?S.din.length+1+'':'',S.din.length<8?'Construire':'Maximum');
+ U('dout',nb(S.dout.length,'porte'),nb(S.dout.length,'camion')+' en même temps',S.dout.length<8?S.dout.length+1+'':'',S.dout.length<8?'Construire':'Maximum');
  const rr=(f,l)=>fmt(f(l)*wmsM()*60);
  U('ci',S.lv.ci?'Niveau '+S.lv.ci:'Personne',S.lv.ci?rr(rb,S.lv.ci)+' pal./min par porte':'À la main',rr(rb,S.lv.ci+1)+' pal./min',S.lv.ci?'Former':'Embaucher');
  U('pr',S.lv.pr?'Niveau '+S.lv.pr:'Personne',S.lv.pr?rr(pb,S.lv.pr)+' pal./min':'À la main',rr(pb,S.lv.pr+1)+' pal./min',S.lv.pr?'Former':'Embaucher');
@@ -584,23 +609,25 @@ function update(){
  document.querySelectorAll('[data-w]').forEach(el=>{const v=W[el.dataset.w];if(v!==undefined)el.style.width=Math.min(100,v*100)+'%'});
  document.querySelectorAll('[data-b]').forEach(el=>el.classList.toggle('full',!!F[el.dataset.b]));
  document.querySelectorAll('[data-s]').forEach(el=>{const v=SV[el.dataset.s];if(v)setH(el,v)});
- let afford=0,sign=0;
+ let afford=0,sign=0;const affNow=[];
  document.querySelectorAll('button[data-a]').forEach(b=>{
   const a=b.dataset.a,c=costOf(a,b.dataset.k);if(c===null)return;
   let ok=G.money>=c;
   if(a==='sign'){ok=ok&&sv>=C[+b.dataset.k].svc;if(ok)sign=1}
-  else if(a==='grow'){if(ok)sign=1}
+  else if(a==='grow'){}
   else if(a==='inv')ok=ok&&!S.inv;
-  else if(ok&&b.closest('#ups'))afford=1;
+  else if(ok&&b.closest('#ups')){affNow.push(a);if(!seenAff.has(a))afford=1}
   b.disabled=!ok;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?(c?fmt(c,0)+' €':'Offert'):'';
  });
  document.querySelector('[data-a=unload]').disabled=!S.din.some(d=>d&&d.p>0);
  document.querySelector('[data-a=prep]').disabled=S.stock<1||S.back<1||S.ready>=capZ()||S.inv>0;
+ document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
  document.querySelector('[data-a=load]').disabled=S.ready<1&&S.xd<1;
  document.querySelector('[data-a=treat]').disabled=S.lit<1||S.stock>=capR();
  document.querySelector('[data-a=prestige]').disabled=G.runCa<5e5;
  document.getElementById('d-quais').classList.toggle('on',(late>0||S.yard.length>=capY())&&tab!=='quais');
  document.getElementById('d-ent').classList.toggle('on',(F.rk||F.bk||F.zp||F.lit||F.fiab)&&tab!=='ent');
+ if(tab==='up')seenAff=new Set(affNow);
  document.getElementById('d-up').classList.toggle('on',!!afford&&tab!=='up');
  document.getElementById('d-cli').classList.toggle('on',!!sign&&tab!=='cli');
  document.getElementById('d-grp').classList.toggle('on',(G.runCa>=5e5||(G.sites.length<4&&G.money>=SITECOST[G.sites.length]))&&tab!=='grp');
@@ -614,7 +641,7 @@ function update(){
  }
 }
 function save(){if(importing)return;G.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
-let tt;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500)}
+let tt;function toast(m){const el=document.getElementById('toast');el.style.top=(document.querySelector('header').getBoundingClientRect().bottom+8)+'px';el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500)}
 function catchUp(a,msg){const m0=G.money;quiet=true;for(let k=0;k<a;k++)step(1);quiet=false;earned=0;checkTro();toast(msg+fmt(G.money-m0,0)+' € (l\'équipe a tourné sans toi, sans pénalités)')}
 
 
