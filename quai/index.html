@@ -81,6 +81,9 @@ nav .dot.on{display:block}
 .dock .tr svg{width:100%;height:46px}
 .dock .dhead{font-size:14px}
 .dock .dhead>span:first-child{white-space:nowrap;flex:none}
+.dock.broken{border-color:var(--acc);background:light-dark(#fff1ec,#3a221b)}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--acc)}
+.fix button{min-height:40px;padding:4px 10px;font-size:13px}
 .dock .bar span{font-size:12px}
 .dhead{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .dhead .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -296,9 +299,9 @@ const EV=[
 ];
 const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720,CUT=120,GAP=15,FREIGHT=30;
 const KEY='quai33-v2';
-const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0});
-const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0});
-const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
+const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0,brk:0,repair:0});
+const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0,mnt:0});
+const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],bin:[0],bout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},hist:[],best:0,t:Date.now()});
 let G=null;
 try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -307,7 +310,7 @@ if(!G||!G.sites){
  G=freshG();
  if(old&&old.lv){const s=freshSite(SITES[0]);Object.assign(s,{c:old.c,yard:old.yard||[],din:old.din,dout:old.dout,stock:old.stock,ready:old.ready,back:old.back});Object.assign(s.lv,old.lv);Object.assign(s.st,old.st||{});s.yard.forEach(y=>y.x=y.x||0);s.din=s.din.map(d=>d&&Object.assign({x:0},d));G.sites=[s];G.money=old.money;G.runCa=G.life=(old.st&&old.st.ca)||0;G.t=old.t}
 }
-G.sites=G.sites.map(s=>{const f=freshSite(s.name);const m=Object.assign(f,s);m.lv=Object.assign(lv0(),s.lv);m.st=Object.assign(st0(),s.st);m.dout.forEach((_,k)=>{if(m.dct[k]==null)m.dct[k]=CUT*(k+1)/m.dout.length;if(m.dgap[k]==null)m.dgap[k]=0});return m});
+G.sites=G.sites.map(s=>{const f=freshSite(s.name);const m=Object.assign(f,s);m.lv=Object.assign(lv0(),s.lv);m.st=Object.assign(st0(),s.st);m.dout.forEach((_,k)=>{if(m.dct[k]==null)m.dct[k]=CUT*(k+1)/m.dout.length;if(m.dgap[k]==null)m.dgap[k]=0;if(m.bout[k]==null)m.bout[k]=0});m.din.forEach((_,k)=>{if(m.bin[k]==null)m.bin[k]=0});return m});
 G=Object.assign(freshG(),G);
 let S=G.sites[G.cur]||G.sites[0];
 
@@ -346,6 +349,7 @@ const cost={
  rk:()=>150*1.9**S.lv.rk, zp:()=>100*1.9**S.lv.zp,
  pk:()=>S.lv.pk<4?200*2**S.lv.pk:Infinity,
  nav:()=>S.lv.nav<4?1500*2.5**S.lv.nav:Infinity,
+ mnt:()=>S.lv.mnt<5?800*2.4**S.lv.mnt:Infinity,
  neg:()=>1000*2.6**S.lv.neg, wms:()=>5000*3**S.lv.wms,
  rdv:()=>S.lv.rdv?Infinity:3000,
  xdz:()=>S.lv.xdz?2000*1.9**S.lv.xdz:5000,
@@ -368,6 +372,9 @@ const TG=[{n:'Bas',v:.3},{n:'Moyen',v:.55},{n:'Haut',v:.85}];
 const inbF=()=>{const t=capR()*TG[S.tg].v;return S.stock<t?1.6-.6*S.stock/t:Math.max(.4,1-.6*(S.stock-t)/Math.max(1,capR()-t))};
 const inbM=()=>SHARR[shift()]*evArr()*RPM[S.rp[shift()]]*inbF();
 const callCd=()=>60*.75**S.lv.nav;
+// Pannes de portes : une porte tombe en panne en moyenne toutes les 10 min, moins avec la maintenance préventive.
+const brkP=(l=S.lv.mnt)=>1/600*.6**l, fixT=(l=S.lv.mnt)=>90*.8**l, FIXC=200;
+const okIn=()=>S.bin.filter(b=>b<=0).length, okOut=()=>S.bout.filter(b=>b<=0).length;
 function nextArr(i){const c=C[i];const j=S.lv.rdv?.9+.2*Math.random():.4+1.2*Math.random();return c.every*j}
 function unload(d,n){
  let a=Math.min(n,d.p);if(a<=0)return 0;
@@ -406,9 +413,9 @@ function stepSite(dt){
   const x=S.lv.xdz?Math.round(c.pal*c.xd):0;
   if(S.yard.length<capY())S.yard.push({p:c.pal,tot:c.pal,x,w:0,c:i});else if(!quiet){S.st.refused++;pen(80,'penRef')}}
   S.back+=c.dem*1.4**S.cv[i]/60*SHDEM[shift()]*evDem()*dt});
- S.din.forEach((d,k)=>{if(!d&&S.yard.length){const y=S.yard.shift();S.st.waitSum+=y.w;S.st.waitN++;if(y.w<=RDVWIN){S.st.rdvOk++;gain(FEE.rdv*(S.lv.rdv?2:1)*negM(),'caRdv')}S.din[k]={p:y.p,tot:y.tot,x:y.x||0,c:y.c}}});
+ S.din.forEach((d,k)=>{if(!d&&S.bin[k]<=0&&S.yard.length){const y=S.yard.shift();S.st.waitSum+=y.w;S.st.waitN++;if(y.w<=RDVWIN){S.st.rdvOk++;gain(FEE.rdv*(S.lv.rdv?2:1)*negM(),'caRdv')}S.din[k]={p:y.p,tot:y.tot,x:y.x||0,c:y.c}}});
  for(const y of S.yard){y.w+=dt;if(y.w>WAITMAX)pen(.3*dt,'penWait')}
- S.din.forEach((d,k)=>{if(!d)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
+ S.din.forEach((d,k)=>{if(!d||S.bin[k]>0)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
  if(S.stock>0)gain(S.stock*FEE.sto*negM()*dt,'caSto');
  if(S.inv>0){S.inv-=dt;if(S.inv<=0){S.inv=0;S.fiab=100}}
  prep(prR()*dt);
@@ -416,7 +423,8 @@ function stepSite(dt){
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
  const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;S.sv.l+=l;pen(4*l,'penLost')}}
- S.dout.forEach((_,k)=>{if(S.dgap[k]>0){S.dgap[k]=Math.max(0,S.dgap[k]-dt);return}S.dct[k]-=dt;loadOut(k,coR()*dt);if(S.dgap[k]===0&&S.dct[k]<=0)depart(k)});
+ for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
+ S.dout.forEach((_,k)=>{if(S.dgap[k]>0){S.dgap[k]=Math.max(0,S.dgap[k]-dt);return}S.dct[k]-=dt;if(S.bout[k]<=0)loadOut(k,coR()*dt);if(S.dgap[k]===0&&S.dct[k]<=0)depart(k)});
  const pay=payR()*dt;if(pay>0)cost_(pay,'wage');
 }
 const agg=k=>G.sites.reduce((a,s)=>a+s.st[k],0);
@@ -468,8 +476,9 @@ function truckSVG(fill,tot,cab,xd){
 const EMPTY=`<svg viewBox="0 0 170 64" role="img" aria-label="Porte libre"><rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><path d="M14 58h150" stroke="var(--line)" stroke-width="3" stroke-dasharray="10 8"/></svg>`;
 
 function buildDocks(){
- document.getElementById('din').innerHTML=S.din.map((_,k)=>`<div class="dock"><div class="dhead"><span>Porte R${k+1}</span><span class="small" data-t="dinc${k}"></span></div><div class="tr" data-s="din${k}"></div><div class="bar"><i data-w="din${k}"></i><span data-t="din${k}"></span></div></div>`).join('');
- document.getElementById('dout').innerHTML=S.dout.map((_,k)=>`<div class="dock"><div class="dhead"><span>Porte E${k+1}</span><span class="small" data-t="doc${k}"></span></div><div class="tr" data-s="dout${k}"></div><div class="bar" data-b="dout${k}"><i data-w="dout${k}"></i><span data-t="dout${k}"></span></div></div>`).join('');
+ const fix=(w,k)=>`<div class="fix" data-fx="${w}-${k}" hidden><span data-t="fx-${w}-${k}"></span><button data-a="fix" data-k="${w}-${k}">Technicien<span class="p">${FIXC} €</span></button></div>`;
+ document.getElementById('din').innerHTML=S.din.map((_,k)=>`<div class="dock" data-dk="in-${k}"><div class="dhead"><span>Porte R${k+1}</span><span class="small" data-t="dinc${k}"></span></div><div class="tr" data-s="din${k}"></div><div class="bar"><i data-w="din${k}"></i><span data-t="din${k}"></span></div>${fix('in',k)}</div>`).join('');
+ document.getElementById('dout').innerHTML=S.dout.map((_,k)=>`<div class="dock" data-dk="out-${k}"><div class="dhead"><span>Porte E${k+1}</span><span class="small" data-t="doc${k}"></span></div><div class="tr" data-s="dout${k}"></div><div class="bar" data-b="dout${k}"><i data-w="dout${k}"></i><span data-t="dout${k}"></span></div>${fix('out',k)}</div>`).join('');
 }
 function buildSites(){
  const el=document.getElementById('sites');el.hidden=G.sites.length<2;
@@ -480,7 +489,7 @@ function buildSites(){
 }
 const UPS=[
  {c:'Équipes',a:'ci',n:'Caristes réception'},{c:'Équipes',a:'pr',n:'Préparateurs de commandes'},{c:'Équipes',a:'co',n:'Caristes expédition'},
- {c:'Quais',a:'din',n:'Porte de quai réception'},{c:'Quais',a:'dout',n:'Porte de quai expédition'},{c:'Quais',a:'rdv',n:'Prise de rendez-vous'},{c:'Quais',a:'pk',n:'Parking poids lourds'},{c:'Quais',a:'nav',n:'Transport dédié'},
+ {c:'Quais',a:'din',n:'Porte de quai réception'},{c:'Quais',a:'dout',n:'Porte de quai expédition'},{c:'Quais',a:'rdv',n:'Prise de rendez-vous'},{c:'Quais',a:'pk',n:'Parking poids lourds'},{c:'Quais',a:'nav',n:'Transport dédié'},{c:'Quais',a:'mnt',n:'Maintenance préventive'},
  {c:'Stockage',a:'rk',n:'Racks de stockage'},{c:'Stockage',a:'zp',n:'Zone de préparation'},{c:'Stockage',a:'xdz',n:'Zone cross-dock'},
  {c:'Qualité',a:'secu',n:'Formation sécurité'},{c:'Qualité',a:'qa',n:'Agents qualité'},{c:'Qualité',a:'itr',n:'Inventaire tournant'},
  {c:'Direction',a:'neg',n:'Négociation tarifaire'},{c:'Direction',a:'wms',n:'WMS et scanners'}
@@ -513,13 +522,14 @@ let resetArm=0,presArm=0;
 function pay(c){if(G.money<c)return false;G.money-=c;return true}
 function act(a,k,i){
  switch(a){
-  case 'unload':{const d=S.din.find(x=>x&&x.p>0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
+  case 'unload':{const d=S.din.find((x,j)=>x&&x.p>0&&S.bin[j]<=0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
   case 'prep':prep(S.fiab/100);break;
-  case 'load':{let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
+  case 'load':{let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
   case 'treat':treat(1);break;
   case 'inv':if(!S.inv&&pay(100)){S.inv=20;S.st.inv+=100}break;
-  case 'din':if(pay(cost.din())){S.din.push(null);buildDocks()}break;
-  case 'dout':if(pay(cost.dout())){S.dout.push(0);S.dct.push(CUT);S.dgap.push(GAP);buildDocks()}break;
+  case 'din':if(pay(cost.din())){S.din.push(null);S.bin.push(0);buildDocks()}break;
+  case 'fix':{const [w,j]=k.split('-');const arr=w==='in'?S.bin:S.bout;if(arr[+j]>0&&pay(FIXC)){arr[+j]=0;S.st.repair+=FIXC;toast('Technicien d\'urgence : porte réparée')}break}
+  case 'dout':if(pay(cost.dout())){S.dout.push(0);S.dct.push(CUT);S.dgap.push(GAP);S.bout.push(0);buildDocks()}break;
   case 'staff':S.staff[+i]=+k;break;
   case 'rp':S.rp[+i]=+k;break;
   case 'tg':S.tg=+k;break;
@@ -571,9 +581,11 @@ function update(){
  S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=C[d.c].n}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
  S.dout.forEach((v,k)=>{if(S.dgap[k]>0){SV['dout'+k]=EMPTY;T['dout'+k]='Remorque à quai dans '+Math.ceil(S.dgap[k])+' s';W['dout'+k]=0;T['doc'+k]='';F['dout'+k]=false}else{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' pal.';W['dout'+k]=v/OUT;T['doc'+k]='départ '+dur(Math.max(0,S.dct[k]));F['dout'+k]=S.dct[k]<30&&v<OUT/2}});
  document.getElementById('xdcard').hidden=!S.lv.xdz;
+ let broken=0;
+ document.querySelectorAll('[data-dk]').forEach(el=>{const [w,k]=el.dataset.dk.split('-');const b=(w==='in'?S.bin:S.bout)[+k]||0;if(b>0)broken++;el.classList.toggle('broken',b>0);const fx=el.querySelector('.fix');fx.hidden=!(b>0);T['fx-'+w+'-'+k]='En panne · '+dur(b)});
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
-  const cap={rec:ciR()*60*S.din.length,pre:prR()*60,exp:coR()*60*S.dout.length},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
+  const cap={rec:ciR()*60*okIn(),pre:prR()*60,exp:coR()*60*okOut()},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
   T['f-arr']=fmt(arr,0);W['f-arr']=1;T['f-cmd']=fmt(cmd,0);W['f-cmd']=1;
   let worst=null,wr=9;
   for(const k of ['rec','pre','exp']){const r=need[k]>0?cap[k]/need[k]:9;T['f-'+k]=(cap[k]?fmt(cap[k],0):'main')+' / '+fmt(need[k],0);W['f-'+k]=Math.min(1,r);F['f-'+k]=r<.95;if(r<wr){wr=r;worst=k}}
@@ -617,6 +629,7 @@ function update(){
  U('xdz',S.lv.xdz?'Niveau '+S.lv.xdz:'Pas construite',S.lv.xdz?capX()+' palettes':'Pas de cross-dock',capX(S.lv.xdz+1)+' palettes',S.lv.xdz?'Agrandir':'Construire');
  U('rk','Niveau '+(S.lv.rk+1),capR()+' emplacements',capR(S.lv.rk+1)+'','Agrandir');
  U('zp','Niveau '+(S.lv.zp+1),capZ()+' palettes',capZ(S.lv.zp+1)+'','Agrandir');
+ U('mnt',S.lv.mnt?'Niveau '+S.lv.mnt:'Pas de contrat','1 panne toutes les ~'+Math.round(1/brkP()/60)+' min par porte, réparée seule en '+Math.round(fixT())+' s',S.lv.mnt<5?'~'+Math.round(1/brkP(S.lv.mnt+1)/60)+' min, '+Math.round(fixT(S.lv.mnt+1))+' s':'',S.lv.mnt<5?'Signer':'Maximum');
  U('nav',S.lv.nav?'Niveau '+S.lv.nav:'Pas de contrat','Camion express toutes les '+Math.round(callCd())+' s',S.lv.nav<4?Math.round(60*.75**(S.lv.nav+1))+' s':'',S.lv.nav<4?'Négocier':'Maximum');
  U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<4?capY(S.lv.pk+1)+'':'',S.lv.pk<4?'Agrandir':'Maximum');
  U('secu','Niveau '+S.lv.secu,fmt(brk()*100,1)+' % de casse',S.lv.secu<6?fmt(brk(S.lv.secu+1)*100,1)+' %':'',S.lv.secu<6?'Former':'Maximum');
@@ -637,7 +650,7 @@ function update(){
  // stats
  T.kpisub='KPI de '+S.name+(G.sites.length>1?' (change de site en haut)':'')+', absences comprises.';
  T['k-svc']=fmt(sv,1)+' %';T['k-rdv']=S.st.waitN?fmt(S.st.rdvOk/S.st.waitN*100,0)+' %':'—';T['k-wait']=S.st.waitN?dur(S.st.waitSum/S.st.waitN):'—';
- const res=S.st.ca-S.st.pen-S.st.wage-S.st.inv-S.st.freight;T['k-res']=fmt(res,0)+' €';
+ const res=S.st.ca-S.st.pen-S.st.wage-S.st.inv-S.st.freight-S.st.repair;T['k-res']=fmt(res,0)+' €';
  T.resetl=resetArm>Date.now()?'Touche encore : tout est effacé, trophées compris':'Tout recommencer à zéro';
  document.querySelectorAll('[data-t]').forEach(el=>{const v=T[el.dataset.t];if(v!==undefined&&el.textContent!==v)el.textContent=v});
  document.querySelectorAll('[data-w]').forEach(el=>{const v=W[el.dataset.w];if(v!==undefined)el.style.width=Math.min(100,v*100)+'%'});
@@ -653,14 +666,14 @@ function update(){
   else if(ok&&b.closest('#ups')){affNow.push(a);if(!seenAff.has(a))afford=1}
   b.disabled=!ok;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?(c?fmt(c,0)+' €':'Offert'):'';
  });
- document.querySelector('[data-a=unload]').disabled=!S.din.some(d=>d&&d.p>0);
+ document.querySelector('[data-a=unload]').disabled=!S.din.some((d,j)=>d&&d.p>0&&S.bin[j]<=0);
  document.querySelector('[data-a=prep]').disabled=S.stock<1||S.back<1||S.ready>=capZ()||S.inv>0;
  document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
  document.querySelector('[data-a=load]').disabled=(S.ready<1&&S.xd<1)||S.dgap.every(g=>g>0);
  document.querySelector('[data-a=call]').disabled=S.cd>0||S.yard.length>=capY();
  document.querySelector('[data-a=treat]').disabled=S.lit<1||S.stock>=capR();
  document.querySelector('[data-a=prestige]').disabled=G.runCa<5e5;
- document.getElementById('d-quais').classList.toggle('on',(late>0||S.yard.length>=capY())&&tab!=='quais');
+ document.getElementById('d-quais').classList.toggle('on',(late>0||broken>0||S.yard.length>=capY())&&tab!=='quais');
  document.getElementById('d-ent').classList.toggle('on',(F.rk||F.bk||F.zp||F.lit||F.fiab)&&tab!=='ent');
  if(tab==='up')seenAff=new Set(affNow);
  document.getElementById('d-up').classList.toggle('on',!!afford&&tab!=='up');
@@ -669,8 +682,8 @@ function update(){
  if(tab==='stats'){
   const s=S.st;
   kv(document.getElementById('st1'),[['Camions reçus',fmt(s.tIn,0)],['Palettes reçues',fmt(s.inPal,0)],['Palettes préparées et expédiées',fmt(s.outPal,0)],['Palettes en cross-dock',fmt(s.xdPal,0)],['Camions expédiés',fmt(s.tOut,0)],['Remplissage moyen',s.tOut?fmt(s.fillSum/s.tOut*100,0)+' %':'—'],['Temps d\'activité',dur(s.play)]]);
-  kv(document.getElementById('st2'),[['Réception',fmt(s.caIn,0)+' €'],['Stockage',fmt(s.caSto,0)+' €'],['Expédition',fmt(s.caOut,0)+' €'],['Cross-dock',fmt(s.caXd,0)+' €'],['Primes rendez-vous',fmt(s.caRdv,0)+' €'],['Transport',fmt(-s.freight,0)+' €'],['Masse salariale',fmt(-s.wage,0)+' €'],['Inventaires',fmt(-s.inv,0)+' €'],['Pénalités',fmt(-s.pen,0)+' €'],['Résultat',fmt(res,0)+' €']]);
-  kv(document.getElementById('st3'),[['Camions à l\'heure',fmt(s.rdvOk,0)+' / '+fmt(s.waitN,0)],['Commandes perdues',fmt(s.lost,0)+' pal.'],['Ruptures client (sans pénalité)',fmt(s.rupt,0)+' pal.'],['Camions refusés',fmt(s.refused,0)],['Palettes cassées',fmt(s.lit,0)],['Litiges traités',fmt(s.litT,0)],['Surestaries',fmt(s.penWait,0)+' €'],['Pénalités litiges',fmt(s.penLit,0)+' €'],['Pics maîtrisés (groupe)',G.gs.evWon+' / '+G.gs.evN],['Primes de pics (groupe)',fmt(G.gs.bonus,0)+' €']]);
+  kv(document.getElementById('st2'),[['Réception',fmt(s.caIn,0)+' €'],['Stockage',fmt(s.caSto,0)+' €'],['Expédition',fmt(s.caOut,0)+' €'],['Cross-dock',fmt(s.caXd,0)+' €'],['Primes rendez-vous',fmt(s.caRdv,0)+' €'],['Transport',fmt(-s.freight,0)+' €'],['Réparations',fmt(-s.repair,0)+' €'],['Masse salariale',fmt(-s.wage,0)+' €'],['Inventaires',fmt(-s.inv,0)+' €'],['Pénalités',fmt(-s.pen,0)+' €'],['Résultat',fmt(res,0)+' €']]);
+  kv(document.getElementById('st3'),[['Camions à l\'heure',fmt(s.rdvOk,0)+' / '+fmt(s.waitN,0)],['Commandes perdues',fmt(s.lost,0)+' pal.'],['Ruptures client (sans pénalité)',fmt(s.rupt,0)+' pal.'],['Camions refusés',fmt(s.refused,0)],['Pannes de portes',fmt(s.brk,0)],['Palettes cassées',fmt(s.lit,0)],['Litiges traités',fmt(s.litT,0)],['Surestaries',fmt(s.penWait,0)+' €'],['Pénalités litiges',fmt(s.penLit,0)+' €'],['Pics maîtrisés (groupe)',G.gs.evWon+' / '+G.gs.evN],['Primes de pics (groupe)',fmt(G.gs.bonus,0)+' €']]);
   const hs=G.hist,mx=Math.max(1,...hs.map(Math.abs));
   setH(document.getElementById('chart'),hs.length?hs.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%"></i>`).join(''):'<span class="small">Les premières barres arrivent dans 30 secondes.</span>');
  }
