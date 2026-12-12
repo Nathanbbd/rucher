@@ -88,8 +88,6 @@ nav .dot.on{display:block}
 #plan text.w{fill:#e53935}
 #plan [data-pick]{cursor:pointer}
 #plan .sel{stroke:var(--xd)!important;stroke-width:3!important}
-#plan .fk{transform-box:fill-box;animation:fk var(--d,3s) ease-in-out infinite alternate}
-@keyframes fk{to{transform:translate(var(--tx),var(--ty))}}
 .dockinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 .dock.broken{border-color:var(--acc);background:light-dark(#fff1ec,#3a221b)}
 .fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--acc)}
@@ -498,7 +496,6 @@ function buildPlan(){
  for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/>`)}
  P.push('<text id="rkt" x="22" y="326" class="m"></text>');
  P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
- P.push('<circle class="fk" id="fk0" cx="40" cy="200" r="5" fill="#ff8f00" style="--tx:120px;--ty:0"/><circle class="fk" id="fk1" cx="200" cy="318" r="5" fill="#ff8f00" style="--tx:-150px;--ty:0"/><circle class="fk" id="fk2" cx="210" cy="380" r="5" fill="#ff8f00" style="--tx:130px;--ty:0"/>');
  for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/><rect id="of${k}" x="${x+3}" y="408" width="20" height="0" rx="1" fill="var(--pal)"/><rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
  document.getElementById('plan').innerHTML=P.join('');
 }
@@ -534,8 +531,6 @@ function updatePlan(){
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)})}
  $('rkt').textContent='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes';
- const fk=[[S.lv.ci,ciR()],[S.lv.pr,prR()],[S.lv.co,coR()]];
- fk.forEach(([l,r],i)=>{vis('fk'+i,l>0&&stM()>0);const d=(3/Math.max(.5,stM())).toFixed(1)+'s';const e=$('fk'+i);if(e.style.getPropertyValue('--d')!==d)e.style.setProperty('--d',d)});
  // détail de la porte choisie
  const box=$('dockinfo');box.hidden=!pick;
  if(pick){const [w,ks]=pick.split('-'),k=+ks,inb=w==='in',own=inb?k<S.din.length:k<S.dout.length;let t,d,brk=0;
