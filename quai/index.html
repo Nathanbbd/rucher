@@ -232,6 +232,14 @@ nav .dot.on{display:block}
 <div class="card"><h3>Compte de résultat</h3><div class="st" id="st2"></div></div>
 <div class="card"><h3>Qualité</h3><div class="st" id="st3"></div></div>
 </div>
+<div class="card" style="margin-top:12px">
+<h3>Sauvegarde</h3>
+<div class="small">Exporte un code et garde-le dans tes Notes. Colle-le ici pour retrouver ta partie, même sur un autre appareil.</div>
+<button data-x="export">Exporter ma partie</button>
+<textarea id="savebox" rows="3" placeholder="Colle ici un code de sauvegarde" style="width:100%;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical;word-break:break-all"></textarea>
+<button class="alt" data-x="import" id="impbtn">Importer ce code</button>
+<div class="small" id="savemsg" aria-live="polite"></div>
+</div>
 <button class="alt reset" data-a="reset" data-t="resetl">Tout recommencer à zéro</button>
 </section>
 
@@ -605,10 +613,31 @@ function update(){
   setH(document.getElementById('chart'),hs.length?hs.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%"></i>`).join(''):'<span class="small">Les premières barres arrivent dans 30 secondes.</span>');
  }
 }
-function save(){G.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function save(){if(importing)return;G.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 let tt;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500)}
 function catchUp(a,msg){const m0=G.money;quiet=true;for(let k=0;k<a;k++)step(1);quiet=false;earned=0;checkTro();toast(msg+fmt(G.money-m0,0)+' € (l\'équipe a tourné sans toi, sans pénalités)')}
 
+
+let importing=false,impArm=0;
+const smsg=m=>{document.getElementById('savemsg').textContent=m};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-x]');if(!b)return;
+ const box=document.getElementById('savebox');
+ if(b.dataset.x==='export'){
+  save();const code='QUAI33:'+btoa(unescape(encodeURIComponent(JSON.stringify(G))));
+  box.value=code;box.focus();box.select();
+  const ok=()=>smsg('Code copié ! Colle-le dans tes Notes pour le garder.');
+  try{navigator.clipboard.writeText(code).then(ok,()=>smsg('Le code est dans la case : sélectionne-le et copie-le.'))}catch(err){smsg('Le code est dans la case : sélectionne-le et copie-le.')}
+ }else{
+  const v=box.value.trim();let obj=null;
+  if(!v.startsWith('QUAI33:')){smsg('Ce code ne vient pas de ce jeu.');return}
+  try{obj=JSON.parse(decodeURIComponent(escape(atob(v.slice(7)))))}catch(err){}
+  if(!obj||!(obj.sites)){smsg('Code illisible : vérifie qu\'il est complet.');return}
+  if(impArm<Date.now()){impArm=Date.now()+4000;b.textContent='Touche encore : ta partie actuelle sera remplacée';setTimeout(()=>{b.textContent='Importer ce code'},4000);return}
+  obj.t=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(obj));importing=true;location.reload()}catch(err){smsg('Impossible d\'enregistrer sur cet appareil.')}
+ }
+});
 buildStatic();buildDocks();buildSites();
 let t0='quais';try{t0=localStorage.getItem(KEY+'-tab')||'quais'}catch(e){}
 if(!document.getElementById('t-'+t0))t0='quais';

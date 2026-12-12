@@ -173,6 +173,14 @@ nav .dot.on{display:block}
 <div class="st" id="st3"></div>
 </div>
 </div>
+<div class="card" style="margin-top:12px">
+<h3>Sauvegarde</h3>
+<div class="small">Exporte un code et garde-le dans tes Notes. Colle-le ici pour retrouver ta partie, même sur un autre appareil.</div>
+<button data-x="export">Exporter ma partie</button>
+<textarea id="savebox" rows="3" placeholder="Colle ici un code de sauvegarde" style="width:100%;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical;word-break:break-all"></textarea>
+<button class="alt" data-x="import" id="impbtn">Importer ce code</button>
+<div class="small" id="savemsg" aria-live="polite"></div>
+</div>
 <button class="alt reset" data-a="reset" data-t="resetl">Recommencer à zéro</button>
 </section>
 
@@ -413,10 +421,31 @@ function update(){
   const c=document.getElementById('chart');if(c.dataset.n!==String(hs.length)+mx){c.innerHTML=ch;c.dataset.n=String(hs.length)+mx}
  }
 }
-function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(importing)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let tt;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4000)}
 function catchUp(a,msg){const m0=S.money;for(let k=0;k<a;k++)step(1);earned=0;toast(msg+fmt(S.money-m0,0)+' €')}
 
+
+let importing=false,impArm=0;
+const smsg=m=>{document.getElementById('savemsg').textContent=m};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-x]');if(!b)return;
+ const box=document.getElementById('savebox');
+ if(b.dataset.x==='export'){
+  save();const code='RUCHER1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  box.value=code;box.focus();box.select();
+  const ok=()=>smsg('Code copié ! Colle-le dans tes Notes pour le garder.');
+  try{navigator.clipboard.writeText(code).then(ok,()=>smsg('Le code est dans la case : sélectionne-le et copie-le.'))}catch(err){smsg('Le code est dans la case : sélectionne-le et copie-le.')}
+ }else{
+  const v=box.value.trim();let obj=null;
+  if(!v.startsWith('RUCHER1:')){smsg('Ce code ne vient pas de ce jeu.');return}
+  try{obj=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))))}catch(err){}
+  if(!obj||!(obj.hives)){smsg('Code illisible : vérifie qu\'il est complet.');return}
+  if(impArm<Date.now()){impArm=Date.now()+4000;b.textContent='Touche encore : ta partie actuelle sera remplacée';setTimeout(()=>{b.textContent='Importer ce code'},4000);return}
+  obj.t=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(obj));importing=true;location.reload()}catch(err){smsg('Impossible d\'enregistrer sur cet appareil.')}
+ }
+});
 buildStatic();buildHives();
 let t0='rucher';try{t0=localStorage.getItem(KEY+'-tab')||'rucher'}catch(e){}
 if(!document.getElementById('t-'+t0))t0='rucher';
