@@ -81,6 +81,16 @@ nav .dot.on{display:block}
 .dock .tr svg{width:100%;height:46px}
 .dock .dhead{font-size:14px}
 .dock .dhead>span:first-child{white-space:nowrap;flex:none}
+.plan{padding:8px}
+#plan{width:100%;height:auto;display:block}
+#plan text{font:600 11px Barlow,system-ui,sans-serif;fill:var(--ink)}
+#plan text.m{fill:var(--mute)}
+#plan text.w{fill:#e53935}
+#plan [data-pick]{cursor:pointer}
+#plan .sel{stroke:var(--xd)!important;stroke-width:3!important}
+#plan .fk{transform-box:fill-box;animation:fk var(--d,3s) ease-in-out infinite alternate}
+@keyframes fk{to{transform:translate(var(--tx),var(--ty))}}
+.dockinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 .dock.broken{border-color:var(--acc);background:light-dark(#fff1ec,#3a221b)}
 .fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--acc)}
 .fix button{min-height:40px;padding:4px 10px;font-size:13px}
@@ -99,7 +109,17 @@ nav .dot.on{display:block}
 </style>
 <section class="tab" id="t-quais">
 <h2>Les quais</h2>
-<p class="sub">Camion à quai en moins d'1 min : prime. Plus de 2 min d'attente : pénalités. Stock vide ? Appelle un camion express ou programme plus de réceptions.</p>
+<p class="sub">Touche une porte pour voir son détail, la réparer ou la construire.</p>
+<div class="card block plan">
+<svg id="plan" viewBox="0 0 380 500" role="img" aria-label="Plan de l'entrepôt vu de dessus"></svg>
+<div class="small" data-t="rates"></div>
+<div class="dockinfo" id="dockinfo" hidden>
+<div><b id="di-t"></b><div class="small" id="di-d"></div></div>
+<button data-a="fix" id="di-fix">Technicien<span class="p">200 €</span></button>
+<button data-a="din" id="di-bin">Construire<span class="p"></span></button>
+<button data-a="dout" id="di-bout">Construire<span class="p"></span></button>
+</div>
+</div>
 <div class="card block flow"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">capacité / besoin, pal./min</span></div><div id="flow"></div><div class="adv" id="adv" data-t="advice"></div></div>
 <div class="card block">
 <div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
@@ -115,20 +135,12 @@ nav .dot.on{display:block}
 <div class="shift"><b>Stock cible</b><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="tgs"></div></div>
 <div class="small" data-t="tginfo"></div>
 </div>
-<div class="block">
-<div class="dhead" style="margin-bottom:8px"><h3>Réception</h3><span class="small" data-t="cirate"></span></div>
-<div class="docks" id="din"></div>
-</div>
 <div class="card block" id="xdcard">
 <div class="dhead"><h3>Zone cross-dock</h3><span class="small" data-t="xdn"></span></div>
 <div class="bar xd" data-b="xd"><i data-w="xd"></i><span data-t="xd"></span></div>
 <div class="small" data-t="xdinfo"></div>
 </div>
-<div class="block">
-<div class="dhead" style="margin-bottom:8px"><h3>Expédition</h3><span class="small" data-t="corate"></span></div>
-<div class="docks" id="dout"></div>
-<p class="small">Chaque camion part à son heure (2 min après sa mise à quai) ou dès qu'il est plein, avec 26 palettes. Tu es payé à la palette, et chaque départ coûte 30 € de transport : un camion à moitié vide rapporte peu. Le cross-dock part en premier.</p>
-</div>
+<p class="small">Chaque camion d'expédition part à son heure (2 min après sa mise à quai) ou dès qu'il est plein, avec 26 palettes. Tu es payé à la palette, et chaque départ coûte 30 € de transport : un camion à moitié vide rapporte peu. Le cross-dock part en premier.</p>
 </section>
 
 <section class="tab" id="t-ent" hidden>
@@ -475,8 +487,70 @@ function truckSVG(fill,tot,cab,xd){
 }
 const EMPTY=`<svg viewBox="0 0 170 64" role="img" aria-label="Porte libre"><rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><path d="M14 58h150" stroke="var(--line)" stroke-width="3" stroke-dasharray="10 8"/></svg>`;
 
+function buildPlan(){
+ const P=[];const dx=k=>22+k*43;
+ P.push('<rect x="10" y="4" width="360" height="54" rx="4" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="18" y="16" class="m">Parking</text>');
+ for(let i=0;i<12;i++){const x=18+(i%6)*58,y=22+Math.floor(i/6)*17;P.push(`<g id="pk${i}"><rect x="${x}" y="${y}" width="52" height="14" rx="2" fill="none" stroke="var(--line)"/><g id="pkt${i}"><rect x="${x+2}" y="${y+2}" width="36" height="10" rx="1" fill="var(--trl)" stroke="var(--asph)"/><rect id="pkc${i}" x="${x+38}" y="${y+2}" width="11" height="10" rx="2"/></g></g>`)}
+ for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="in-${k}"><rect x="${x-6}" y="60" width="38" height="90" fill="transparent"/><text id="il${k}" x="${x+13}" y="71" text-anchor="middle"></text><rect id="ic${k}" x="${x-2}" y="74" width="30" height="11" rx="3" fill="var(--yel)"/><rect id="it${k}" x="${x}" y="85" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/><rect id="if${k}" x="${x+3}" y="88" width="20" height="0" rx="1" fill="var(--pal)"/><rect id="ix${k}" x="${x+3}" y="88" width="20" height="0" rx="1" fill="var(--xd)"/><rect id="id${k}" x="${x}" y="142" width="26" height="5" rx="1"/></g>`)}
+ P.push('<rect x="10" y="147" width="360" height="252" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/>');
+ const zone=(id,x,y,w,h,c,t)=>{let z=`<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/><text id="${id}t" x="${x+8}" y="${y+14}"></text>`;for(let i=0;i<12;i++)z+=`<rect id="${id}s${i}" x="${x+8+i*13}" y="${y+21}" width="11" height="11" rx="2" fill="${c}"/>`;return z+'</g>'};
+ P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--xd)'));
+ for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/>`)}
+ P.push('<text id="rkt" x="22" y="326" class="m"></text>');
+ P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
+ P.push('<circle class="fk" id="fk0" cx="40" cy="200" r="5" fill="#ff8f00" style="--tx:120px;--ty:0"/><circle class="fk" id="fk1" cx="200" cy="318" r="5" fill="#ff8f00" style="--tx:-150px;--ty:0"/><circle class="fk" id="fk2" cx="210" cy="380" r="5" fill="#ff8f00" style="--tx:130px;--ty:0"/>');
+ for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/><rect id="of${k}" x="${x+3}" y="408" width="20" height="0" rx="1" fill="var(--pal)"/><rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
+ document.getElementById('plan').innerHTML=P.join('');
+}
+let pick=null;
+function updatePlan(){
+ const $=id=>document.getElementById(id),A=(id,o)=>{const e=$(id);for(const k in o){const v=String(o[k]);if(e.getAttribute(k)!==v)e.setAttribute(k,v)}};
+ const vis=(id,b)=>A(id,{visibility:b?'visible':'hidden'});
+ const RED='#e53935',GR='var(--line)';
+ for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
+ for(let k=0;k<8;k++){
+  const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k;
+  $('il'+k).textContent=own?'R'+(k+1):'';
+  vis('ic'+k,own&&!!d);vis('it'+k,!own||!!d||sel);
+  A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
+  const h=own&&d?50*d.p/d.tot:0,hx=own&&d?50*d.x/d.tot:0;A('if'+k,{height:Math.max(0,h-hx).toFixed(1),y:(88+hx).toFixed(1)});A('ix'+k,{height:hx.toFixed(1)});
+  A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
+ }
+ for(let k=0;k<8;k++){
+  const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<OUT/2;
+  vis('oc'+k,own&&!gap);vis('ot'+k,!own||!gap||sel);
+  A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
+  A('of'+k,{height:own&&!gap?(50*v/OUT).toFixed(1):0});
+  A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
+  $('ol'+k).textContent=own?'E'+(k+1):'';
+  $('om'+k).textContent=!own?'':gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
+  A('om'+k,{class:warn||b?'w':'m'});
+ }
+ const sq=(id,n,t)=>{$(id+'t').textContent=t;for(let i=0;i<12;i++)vis(id+'s'+i,i<n)};
+ sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
+ vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
+ sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.');
+ sq('ze',Math.ceil(S.ready/capZ()*12),'Prêtes · '+fmt(S.ready,0)+' / '+capZ());
+ const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
+ for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)})}
+ $('rkt').textContent='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes';
+ const fk=[[S.lv.ci,ciR()],[S.lv.pr,prR()],[S.lv.co,coR()]];
+ fk.forEach(([l,r],i)=>{vis('fk'+i,l>0&&stM()>0);const d=(3/Math.max(.5,stM())).toFixed(1)+'s';const e=$('fk'+i);if(e.style.getPropertyValue('--d')!==d)e.style.setProperty('--d',d)});
+ // détail de la porte choisie
+ const box=$('dockinfo');box.hidden=!pick;
+ if(pick){const [w,ks]=pick.split('-'),k=+ks,inb=w==='in',own=inb?k<S.din.length:k<S.dout.length;let t,d,brk=0;
+  if(!own){t=(inb?'Porte R':'Porte E')+(k+1)+' · emplacement libre';d='Construis une porte de '+(inb?'réception':'expédition')+' en plus.'}
+  else if(inb){brk=S.bin[k];const x=S.din[k];t='Porte R'+(k+1)+(x?' · '+C[x.c].n:'');d=brk>0?'En panne · réparée seule dans '+dur(brk):x?Math.ceil(x.p)+' palettes à décharger'+(x.x>=1?' dont '+Math.ceil(x.x)+' en cross-dock':''):'Libre, en attente d\'un camion'}
+  else{brk=S.bout[k];t='Porte E'+(k+1);d=brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
+  $('di-t').textContent=t;$('di-d').textContent=d;
+  $('di-fix').hidden=!(brk>0);$('di-fix').dataset.k=w+'-'+k;
+  $('di-bin').hidden=!(inb&&!own);$('di-bout').hidden=!(!inb&&!own);
+ }
+}
 function buildDocks(){
+ buildPlan();pick=null;
  const fix=(w,k)=>`<div class="fix" data-fx="${w}-${k}" hidden><span data-t="fx-${w}-${k}"></span><button data-a="fix" data-k="${w}-${k}">Technicien<span class="p">${FIXC} €</span></button></div>`;
+ if(!document.getElementById('din'))return;
  document.getElementById('din').innerHTML=S.din.map((_,k)=>`<div class="dock" data-dk="in-${k}"><div class="dhead"><span>Porte R${k+1}</span><span class="small" data-t="dinc${k}"></span></div><div class="tr" data-s="din${k}"></div><div class="bar"><i data-w="din${k}"></i><span data-t="din${k}"></span></div>${fix('in',k)}</div>`).join('');
  document.getElementById('dout').innerHTML=S.dout.map((_,k)=>`<div class="dock" data-dk="out-${k}"><div class="dhead"><span>Porte E${k+1}</span><span class="small" data-t="doc${k}"></span></div><div class="tr" data-s="dout${k}"></div><div class="bar" data-b="dout${k}"><i data-w="dout${k}"></i><span data-t="dout${k}"></span></div>${fix('out',k)}</div>`).join('');
 }
@@ -545,6 +619,7 @@ function act(a,k,i){
  checkTro();update();save();
 }
 document.addEventListener('click',e=>{
+ const pk=e.target.closest('[data-pick]');if(pk){pick=pick===pk.dataset.pick?null:pk.dataset.pick;update();return}
  const t=e.target.closest('button[data-tab]');if(t){showTab(t.dataset.tab);return}
  const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.k,b.dataset.i)});
 
@@ -581,8 +656,9 @@ function update(){
  S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=C[d.c].n}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
  S.dout.forEach((v,k)=>{if(S.dgap[k]>0){SV['dout'+k]=EMPTY;T['dout'+k]='Remorque à quai dans '+Math.ceil(S.dgap[k])+' s';W['dout'+k]=0;T['doc'+k]='';F['dout'+k]=false}else{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' pal.';W['dout'+k]=v/OUT;T['doc'+k]='départ '+dur(Math.max(0,S.dct[k]));F['dout'+k]=S.dct[k]<30&&v<OUT/2}});
  document.getElementById('xdcard').hidden=!S.lv.xdz;
- let broken=0;
- document.querySelectorAll('[data-dk]').forEach(el=>{const [w,k]=el.dataset.dk.split('-');const b=(w==='in'?S.bin:S.bout)[+k]||0;if(b>0)broken++;el.classList.toggle('broken',b>0);const fx=el.querySelector('.fix');fx.hidden=!(b>0);T['fx-'+w+'-'+k]='En panne · '+dur(b)});
+ const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
+ if(tab==='quais')updatePlan();
+ T.rates='Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
   const cap={rec:ciR()*60*okIn(),pre:prR()*60,exp:coR()*60*okOut()},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
