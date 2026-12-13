@@ -493,7 +493,19 @@ function depart(k){
  S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
 }
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
-function assignTr(){S.dout.forEach((v,k)=>{if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0||v>1e-6)return;const t=S.trq.find(t=>t.left>0);if(!t)return;const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to};S.dct[k]=CUT})}
+// need = palettes encore à préparer, ready = préparées et pas encore chargées (anciens transferts : déjà prélevés du stock)
+const trAvail=t=>t.need===undefined?1e9:t.ready;
+function assignTr(){
+ for(const t of S.trq){
+  if(t.left<=0)continue;const cap=Math.min(TRK,t.left);
+  if(trAvail(t)<Math.min(cap,8))continue; // on attend d'avoir un minimum de palettes prêtes
+  let k=S.dout.findIndex((v,j)=>!S.dtr[j]&&S.dgap[j]===0&&S.bout[j]<=0&&v<1e-6);
+  if(k<0){let best=-1;S.dout.forEach((v,j)=>{if(!S.dtr[j]&&S.dgap[j]===0&&S.bout[j]<=0&&(best<0||v<S.dout[best]))best=j});if(best>=0){S.ready+=S.dout[best];S.dout[best]=0;k=best}}
+  if(k<0)return;
+  t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to};S.dct[k]=CUT;
+ }
+}
+function prepTr(n){let used=0;if(S.inv>0)return 0;for(const t of S.trq){if(n<=0)break;if(!t.need)continue;const m=Math.min(n,t.need,S.stock);if(m<=0)continue;t.need-=m;t.ready+=m;S.stock-=m;n-=m;used+=m;S.fiab=Math.max(60,S.fiab-.004*m)}return used}
 function departTr(k){
  const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id),ev=d.to==='evt';
  gain(pal*(ev?EVPRICE:TRPRICE)*negM(),ev?'caEv':'caTr');cost_(FREIGHT,'freight');S.st.trOut+=pal;
@@ -503,7 +515,7 @@ function departTr(k){
 }
 function loadOut(k,n){
  if(S.dgap[k]>0)return 0;
- if(S.dtr[k]){const m=Math.max(0,Math.min(n,S.dtr[k].cap-S.dout[k]));S.dout[k]+=m;if(S.dout[k]>=S.dtr[k].cap-1e-6)departTr(k);return m}
+ if(S.dtr[k]){const t=S.trq.find(x=>x.id===S.dtr[k].id),m=Math.max(0,Math.min(n,S.dtr[k].cap-S.dout[k],t?trAvail(t):1e9));if(t&&t.need!==undefined)t.ready-=m;S.dout[k]+=m;if(S.dout[k]>=S.dtr[k].cap-1e-6)departTr(k);return m}
  const fx=Math.min(n,S.xd,OUT-S.dout[k]);
  if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
  const fr=Math.min(n-fx,S.ready,OUT-S.dout[k]);
@@ -527,7 +539,7 @@ function stepSite(dt){
  S.din.forEach((d,k)=>{if(!d||S.bin[k]>0)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
  if(S.stock>0)gain(S.stock*FEE.sto*negM()*dt,'caSto');
  if(S.inv>0){S.inv-=dt;if(S.inv<=0){S.inv=0;S.fiab=100}}
- prep(prR()*dt);
+ {const cap=prR()*dt,u=prepTr(cap);prep(cap-u)}
  treat(qaR()*dt);
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
@@ -648,7 +660,7 @@ function updatePlan(){
  sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
  vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
  sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.');
- sq('ze',Math.ceil(S.ready/capZ()*12),'Prêtes · '+fmt(S.ready,0)+' / '+capZ());
+ {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/capZ())*12),'Prêtes · '+fmt(S.ready,0)+' / '+capZ()+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)})}
  $('rkt').textContent='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes';
@@ -724,7 +736,7 @@ function pay(c){if(G.money<c)return false;G.money-=c;return true}
 function act(a,k,i){
  switch(a){
   case 'unload':{const d=S.din.find((x,j)=>x&&x.p>0&&S.bin[j]<=0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
-  case 'prep':prep(S.fiab/100);break;
+  case 'prep':if(!prepTr(S.fiab/100))prep(S.fiab/100);break;
   case 'load':{assignTr();const jt=S.dout.findIndex((v,x)=>S.dtr[x]&&S.dgap[x]===0&&S.bout[x]<=0);if(jt>=0){loadOut(jt,1);break}let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
   case 'treat':treat(1);break;
   case 'inv':if(!S.inv&&pay(100)){S.inv=20;S.st.inv+=100}break;
@@ -829,7 +841,7 @@ function update(){
  T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
  T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?(S.stock<1?' Ça déborde, mais ton stock est vide : c\'est une rupture chez le client, sans pénalité pour toi.':' Ça déborde alors que tu as du stock : commandes perdues !'):'');
  T.zp=fmt(S.ready,0)+' / '+capZ()+' palettes prêtes';W.zp=S.ready/capZ();F.zp=S.ready>=capZ();
- T.prinfo=S.inv>0?'Préparation à l\'arrêt pendant l\'inventaire.':S.lv.pr?'Préparation auto : '+fmt(prR()*60)+' palettes/min':'Préparation à la main. Embauche des préparateurs pour automatiser.';
+ {const nd=S.trq.reduce((a,t)=>a+(t.need||0),0);T.prinfo=(nd?'Priorité : '+fmt(nd,0)+' palettes pour tes envois et événements. ':'')+(S.inv>0?'Préparation à l\'arrêt pendant l\'inventaire.':S.lv.pr?'Préparation auto : '+fmt(prR()*60)+' palettes/min':'Préparation à la main. Embauche des préparateurs pour automatiser.')}
  T.lit=fmt(S.lit,0)+' / '+capL()+' palettes en litige';W.lit=S.lit/capL();F.lit=S.lit>5;
  T.litinfo='Casse à la réception : '+fmt(brk()*100,1)+' % des palettes.'+(S.lit>5?' Au-delà de 5 litiges, le client te facture '+fmt((S.lit-5)*.05*60)+' €/min.':'')+(S.lv.qa?' Agents qualité : '+fmt(qaR()*60)+' litiges/min.':'');
  T.fiab=fmt(S.fiab,1)+' % de fiabilité';W.fiab=S.fiab/100;F.fiab=S.fiab<85;
@@ -898,7 +910,7 @@ function update(){
   b.disabled=!ok;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?(c?fmt(c,0)+' €':'Offert'):'';
  });
  document.querySelector('[data-a=unload]').disabled=!S.din.some((d,j)=>d&&d.p>0&&S.bin[j]<=0);
- document.querySelector('[data-a=prep]').disabled=S.stock<1||S.back<1||S.ready>=capZ()||S.inv>0;
+ document.querySelector('[data-a=prep]').disabled=S.stock<1||S.inv>0||(!S.trq.some(t=>t.need>0)&&(S.back<1||S.ready>=capZ()));
  document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
  document.querySelector('[data-a=load]').disabled=(S.ready<1&&S.xd<1&&!S.dtr.some(Boolean)&&!S.trq.length)||S.dgap.every(g=>g>0);
  document.querySelector('[data-a=call]').disabled=S.cd>0||S.yard.length>=capY();
@@ -967,9 +979,10 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:8,t:'Événements et envois prioritaires',l:['Accepter un camion crée tout de suite 33 palettes à préparer, en priorité sur les commandes clients','Dès qu\'un camion est prêt, il prend une porte d\'expédition sans attendre le flux client']},
  {id:7,t:'Plus d\'événements',l:['Un nouvel événement toutes les heures, chacun ouvert 3 heures : toujours 3 en cours en même temps','La liste montre aussi les 2 prochains événements']}
 ];
-const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-news';
+NEWS.sort((a,b)=>a.id-b.id);const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-news';
 function newsSeen(){try{return +localStorage.getItem(NKEY)||0}catch(e){return NEWSV}}
 function showNews(all){const seen=all?0:newsSeen(),items=NEWS.filter(n=>n.id>seen).reverse();if(!items.length)return;
  document.getElementById('newsl').innerHTML=items.map(n=>`<h3>${n.t}</h3><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');document.getElementById('news').hidden=false}
@@ -1032,10 +1045,10 @@ async function sendPal(){
  const b=document.querySelector('[data-n=send]');b.disabled=true;
  try{
   const row=await sb('transferts',{method:'POST',body:JSON.stringify({de:G.me,vers:dest,palettes:q,camions:n,cadence:0})});
-  S.stock-=q;S.trq.push({id:row&&row[0]?row[0].id:Date.now(),to:dest,left:q,n,sent:0});
+  S.trq.push({id:row&&row[0]?row[0].id:Date.now(),to:dest,left:q,need:q,ready:0,n,sent:0});
   post(meN()+' envoie '+q+' palettes à '+WHO[dest].n+' ('+n+' camion'+(n>1?'s':'')+')');
   {const dp=net.players.find(p=>p.id===dest),bes=dp?+dp.besoin||0:0;if(bes>0){const left=Math.max(0,bes-q);try{await sb('joueurs?id=eq.'+dest,{method:'PATCH',body:JSON.stringify({besoin:left})});dp.besoin=left}catch(e){}if(!left)post('Demande de '+WHO[dest].n+' remplie par '+meN())}}
-  toast(n+' camion'+(n>1?'s':'')+' à charger pour '+WHO[dest].n+' à tes portes d\'expédition');
+  toast(q+' palettes à préparer pour '+WHO[dest].n+', puis chargement à tes quais');
   sync();
  }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
  b.disabled=false;update();
@@ -1051,9 +1064,9 @@ function renderEvt(){
   set('evl'+e.id,'fin dans '+dur((e.end-Date.now())/1000));
   setH(document.getElementById('evb'+e.id),Object.keys(WHO).map(k=>by[k]?`<i style="width:${Math.min(100,by[k]/e.goal*100)}%;background:${EVCOL[k]}"></i>`:'').join(''));
   set('evp'+e.id,(tot>=e.goal?'Objectif atteint ✓ ':'')+tot+' / '+e.goal+' camions · '+Object.keys(WHO).map(k=>WHO[k].n+' '+(by[k]||0)).join(' · '));
-  set('evm'+e.id,'Toi : '+mine+' parti'+(mine>1?'s':'')+(q?' · '+q+' en chargement':''));
+  {const its=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id),nd=its.reduce((a,t)=>a+(t.need||0),0),rd=its.reduce((a,t)=>a+(t.ready||0),0);set('evm'+e.id,'Toi : '+mine+' parti'+(mine>1?'s':'')+(nd?' · '+fmt(nd,0)+' pal. à préparer':'')+(rd?' · '+fmt(rd,0)+' prêtes':'')+(q?' · '+q+' camion'+(q>1?'s':'')+' à venir':''))}
  }
- document.querySelectorAll('[data-n=evadd]').forEach(b=>b.disabled=S.stock<TRK*+b.dataset.k);
+
  const c=Math.floor(Date.now()/EVP),nx=[1,2].map(i=>evtById(c+i));
  set('evnext','À venir : '+nx.map(e=>e.t+' à '+new Date(e.start).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})).join(' · '));
 }
@@ -1115,7 +1128,7 @@ document.addEventListener('click',e=>{
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
  else if(a==='popno'){popQ.shift();showPop()}
- else if(a==='evadd'){const e=evtById(+b.dataset.e),n=+k,q=n*TRK;if(Date.now()<e.end&&S.stock>=q&&G.me){S.stock-=q;S.trq.push({id:'e'+e.id+'-'+Date.now(),to:'evt',evt:e.id,left:q,n,sent:0});post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);toast(n+' camion'+(n>1?'s':'')+' à charger pour l\'événement');save()}}
+ else if(a==='evadd'){const e=evtById(+b.dataset.e),n=+k,q=n*TRK;if(Date.now()<e.end&&G.me){S.trq.push({id:'e'+e.id+'-'+Date.now(),to:'evt',evt:e.id,left:q,need:q,ready:0,n,sent:0});post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);toast(n*TRK+' palettes à préparer pour l\'événement');save()}}
  else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>{const el=document.getElementById('evtcard');window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-90)},50)}
  else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
  else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
