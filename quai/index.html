@@ -1021,7 +1021,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='42';
+const APPV='43';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1178,7 +1178,7 @@ async function sync(){
     net.rushOk=true}catch(_){net.rushOk=false}
    const act=evtActive();
    for(const s of G.sites){s.trq=s.trq.filter(t=>{if(t.to!=='evt'||now<evtById(t.evt).end)return true;s.stock+=t.ready||0;s.dout.forEach((v,k)=>{if(s.dtr[k]&&s.dtr[k].id===t.id){if(s.dtr[k].fl)alFree(s.dtr[k].fl,0,false);s.stock+=v;s.dout[k]=0;s.dtr[k]=null}});return false})}
-   if(act.length){const c=await sb('contributions?select=evt,joueur,camions,quand&evt=in.('+act.map(e=>e.id).join(',')+')');const m={},l={};for(const x of c||[]){if(String(x.joueur).endsWith('#l')){(l[x.evt]=l[x.evt]||[]).push(Date.parse(x.quand));continue}const by=m[x.evt]||(m[x.evt]={});by[x.joueur]=(by[x.joueur]||0)+x.camions}evNet=m;evLiv=l}
+   if(act.length){const c=await sb('contributions?select=evt,joueur,camions,quand&evt=in.('+act.map(e=>e.id).join(',')+')');const m={},l={},o={};for(const x of c||[]){if(String(x.joueur).endsWith('#l')){(l[x.evt]=l[x.evt]||[]).push(Date.parse(x.quand));continue}const by=m[x.evt]||(m[x.evt]={});by[x.joueur]=(by[x.joueur]||0)+x.camions;if(Date.parse(x.quand)<TRACK0)o[x.evt]=(o[x.evt]||0)+x.camions}evNet=m;evLiv=l;evOld=o}
    {const nw=act.filter(e=>e.id>(G.evSeen||0));if(nw.length){const e=nw[nw.length-1];if(now-e.start<EVA-600e3)popQ.push({evt:e.id});G.evSeen=e.id}}
    // fin d'un événement auquel on a participé : partage de la prime si l'objectif est atteint
    for(const id in (G.evMine||{})){const pe=evtById(+id);if(now<pe.end)continue;if((G.evDone||{})[id])continue;const c=await sb('contributions?select=joueur,camions&evt=eq.'+id);const tot=(c||[]).filter(x=>!String(x.joueur).endsWith('#l')).reduce((a,x)=>a+x.camions,0);(G.evDone=G.evDone||{})[id]=1;
@@ -1213,8 +1213,10 @@ async function sendPal(){
  }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
  b.disabled=false;update();
 }
-let evKey='',evLiv={};
-const evLA=e=>(evLiv[e.id]||[]).filter(q=>q+EVTRIP*1e3<=Date.now()).length,evRoad=e=>(evLiv[e.id]||[]).length-evLA(e);
+let evKey='',evLiv={},evOld={};
+// camions réservés avant le suivi des arrivées (13/12 16:35) : considérés comme déjà livrés
+const TRACK0=Date.parse('2026-12-13T15:35:00Z');
+const evLA=e=>Math.min(e.goal,(evLiv[e.id]||[]).filter(q=>q+EVTRIP*1e3<=Date.now()).length+Math.max(0,evOld[e.id]||0)),evRoad=e=>Math.max(0,Math.min(e.goal-evLA(e),(evLiv[e.id]||[]).filter(q=>q+EVTRIP*1e3>Date.now()).length));
 // Réserver des camions pour un événement, sans dépasser l'objectif commun
 async function evAdd(id,want,btn){
  const e=evtById(id);if(Date.now()>=e.end||!G.me||!net.ok){if(!net.ok)toast('Il faut être en ligne pour participer');return}
