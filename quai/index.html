@@ -382,7 +382,7 @@ const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720,CUT=120,GAP=15,FREIGHT=30;
 const KEY='quai33-v3';
 const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0,brk:0,repair:0,caTr:0,trOut:0,trIn:0});
 const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0,mnt:0,ord:0,bat:0});
-const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],dpp:[0],bin:[0],bout:[0],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
+const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],dpp:[0],bin:[0],bout:[0],dtr:[],trq:[],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},me:keep?keep.me:null,need:0,outbox:[],hist:[],best:0,t:Date.now()});
 let G=null;
 try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -477,8 +477,18 @@ function depart(k){
  if(L>=1){S.st.tOut++;S.st.fillSum+=L/OUT;gain(L*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
  S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
 }
+// Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
+function assignTr(){S.dout.forEach((v,k)=>{if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0||v>1e-6)return;const t=S.trq.find(t=>t.left>0);if(!t)return;const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to};S.dct[k]=CUT})}
+function departTr(k){
+ const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id);
+ gain(pal*TRPRICE*negM(),'caTr');cost_(FREIGHT,'freight');S.st.trOut+=pal;
+ if(t){t.sent++;(G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString()};if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
+ if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin'));
+ S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
+}
 function loadOut(k,n){
  if(S.dgap[k]>0)return 0;
+ if(S.dtr[k]){const m=Math.max(0,Math.min(n,S.dtr[k].cap-S.dout[k]));S.dout[k]+=m;if(S.dout[k]>=S.dtr[k].cap-1e-6)departTr(k);return m}
  const fx=Math.min(n,S.xd,OUT-S.dout[k]);
  if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
  const fr=Math.min(n-fx,S.ready,OUT-S.dout[k]);
@@ -509,13 +519,14 @@ function stepSite(dt){
  const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;S.sv.l+=l;pen(4*l,'penLost')}}
  for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
  S.dout.forEach((_,k)=>{if(S.dgap[k]>0)S.dgap[k]=Math.max(0,S.dgap[k]-dt);else S.dct[k]-=dt});
+ assignTr();
  {const ok=S.dout.map((_,k)=>k).filter(k=>S.dgap[k]===0&&S.bout[k]<=0),r=coR()*dt;
   // L'ordonnanceur sert d'abord le camion qui part le plus tôt (niv. 1) et y réaffecte les caristes (niv. 2).
   if(S.lv.ord)ok.sort((a,b)=>S.dct[a]-S.dct[b]);
   if(S.lv.ord>=2){let pool=r*ok.length;for(const k of ok){if(pool<=0)break;pool-=loadOut(k,Math.min(pool,r*2))}}
   else for(const k of ok)loadOut(k,r);
  }
- S.dout.forEach((_,k)=>{if(S.dgap[k]===0&&S.dct[k]<=0){if(S.lv.ord>=2&&!S.dpp[k]&&S.dout[k]<OUT/2&&S.dout[k]>=1){S.dpp[k]=1;S.dct[k]+=60}else depart(k)}});
+ S.dout.forEach((_,k)=>{if(S.dtr[k]){S.dct[k]=CUT;return}if(S.dgap[k]===0&&S.dct[k]<=0){if(S.lv.ord>=2&&!S.dpp[k]&&S.dout[k]<OUT/2&&S.dout[k]>=1){S.dpp[k]=1;S.dct[k]+=60}else depart(k)}});
  const pay=(payR()+adminR())*dt;if(pay>0)cost_(pay,'wage');
 }
 const agg=k=>G.sites.reduce((a,s)=>a+s.st[k],0);
@@ -608,14 +619,14 @@ function updatePlan(){
  for(let k=0;k<12;k++){
   const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
   const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<OUT/2;
-  vis('oc'+k,own&&!gap);vis('ot'+k,!own||!gap||sel);
+  vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':'var(--acc)'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
-  {const on=own&&!gap,n=on?Math.floor(v+1e-6):0,st=52/(OUT/2);
+  {const on=own&&!gap,n=on?Math.floor(v+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
    const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0;
    for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:'var(--pal)'}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
   A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
-  $('om'+k).textContent=!own?'':gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
+  $('om'+k).textContent=!own?'':S.dtr[k]?'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin'):gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
   A('om'+k,{class:warn||b?'w':'m'});
  }
  const sq=(id,n,t)=>{$(id+'t').textContent=t;for(let i=0;i<12;i++)vis(id+'s'+i,i<n)};
@@ -632,7 +643,7 @@ function updatePlan(){
   const locked=!own&&k>=maxD(inb?S.din:S.dout);
   if(!own){t=(inb?'Porte R':'Porte E')+(k+1)+(locked?' · hors bâtiment':' · emplacement libre');d=locked?'Agrandis le bâtiment (Améliorer → Bâtiment) pour pouvoir construire cette porte.':'Construis une porte de '+(inb?'réception':'expédition')+' en plus.'}
   else if(inb){brk=S.bin[k];const x=S.din[k];t='Porte R'+(k+1)+(x?' · '+tname(x):'');d=brk>0?'En panne · réparée seule dans '+dur(brk):x?Math.ceil(x.p)+' palettes à décharger'+(x.x>=1?' dont '+Math.ceil(x.x)+' en cross-dock':''):'Libre, en attente d\'un camion'}
-  else{brk=S.bout[k];t='Porte E'+(k+1);d=brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
+  else{brk=S.bout[k];t='Porte E'+(k+1)+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
   $('di-t').textContent=t;$('di-d').textContent=d;
   $('di-fix').hidden=!(brk>0);$('di-fix').dataset.k=w+'-'+k;
   $('di-bin').hidden=!(inb&&!own&&!locked);$('di-bout').hidden=!(!inb&&!own&&!locked);
@@ -699,7 +710,7 @@ function act(a,k,i){
  switch(a){
   case 'unload':{const d=S.din.find((x,j)=>x&&x.p>0&&S.bin[j]<=0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
   case 'prep':prep(S.fiab/100);break;
-  case 'load':{let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
+  case 'load':{assignTr();const jt=S.dout.findIndex((v,x)=>S.dtr[x]&&S.dgap[x]===0&&S.bout[x]<=0);if(jt>=0){loadOut(jt,1);break}let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
   case 'treat':treat(1);break;
   case 'inv':if(!S.inv&&pay(100)){S.inv=20;S.st.inv+=100}break;
   case 'din':if(pay(cost.din())){S.din.push(null);S.bin.push(0);buildDocks()}break;
@@ -874,7 +885,7 @@ function update(){
  document.querySelector('[data-a=unload]').disabled=!S.din.some((d,j)=>d&&d.p>0&&S.bin[j]<=0);
  document.querySelector('[data-a=prep]').disabled=S.stock<1||S.back<1||S.ready>=capZ()||S.inv>0;
  document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
- document.querySelector('[data-a=load]').disabled=(S.ready<1&&S.xd<1)||S.dgap.every(g=>g>0);
+ document.querySelector('[data-a=load]').disabled=(S.ready<1&&S.xd<1&&!S.dtr.some(Boolean)&&!S.trq.length)||S.dgap.every(g=>g>0);
  document.querySelector('[data-a=call]').disabled=S.cd>0||S.yard.length>=capY();
  document.querySelector('[data-a=treat]').disabled=S.lit<1||S.stock>=capR();
  document.querySelector('[data-a=prestige]').disabled=G.runCa<5e5;
@@ -940,8 +951,10 @@ function siteVal(s,f){const c=S;S=s;const v=f();S=c;return v}
 async function deliver(){
  for(const t of net.tr){
   if(t.vers!==G.me||t.camions_livres>=t.camions)continue;
-  const el=(Date.now()-Date.parse(t.envoye))/1000-TRAVEL(t.de,t.vers);if(el<0)continue;
-  const due=Math.min(t.camions,Math.floor(el/(60/t.cadence))+1),s=G.sites[0];
+  const s=G.sites[0];let due;
+  // cadence 0 = nouveau mode (camions chargés aux quais de l'expéditeur) ; sinon ancien envoi instantané
+  if(+t.cadence>0){const el=(Date.now()-Date.parse(t.envoye))/1000-TRAVEL(t.de,t.vers);if(el<0)continue;due=Math.min(t.camions,Math.floor(el/(60/t.cadence))+1)}
+  else{const pt=+t.camions_partis||0;if(!pt)continue;const since=t.depart?(Date.now()-Date.parse(t.depart))/1000:0;due=since>=TRAVEL(t.de,t.vers)?pt:pt-1}
   let n=Math.min(due-t.camions_livres,siteVal(s,()=>capY())-s.yard.length);if(n<=0)continue;
   const from=t.camions_livres;
   const ok=await sb('transferts?id=eq.'+t.id+'&camions_livres=eq.'+from,{method:'PATCH',body:JSON.stringify({camions_livres:from+n})});if(!ok||!ok.length)continue;
@@ -961,6 +974,7 @@ async function sync(){
   for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
   showPop();
   await deliver();
+  for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});delete G.trp[id]}catch(e){}}
   while(G.outbox&&G.outbox.length){await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})});G.outbox.shift()}
   net.ok=true;net.last=Date.now();net.err='';
  }catch(e){net.ok=false;net.err=location.protocol==='https:'&&!/github\.io$/.test(location.hostname)?'le réseau ne marche que sur nathanbbd.github.io':(e.message||'pas de connexion')}
@@ -972,11 +986,11 @@ async function sendPal(){
  const n=Math.ceil(q/TRK);
  const b=document.querySelector('[data-n=send]');b.disabled=true;
  try{
-  await sb('transferts',{method:'POST',body:JSON.stringify({de:G.me,vers:dest,palettes:q,camions:n,cadence:4})});
+  const row=await sb('transferts',{method:'POST',body:JSON.stringify({de:G.me,vers:dest,palettes:q,camions:n,cadence:0})});
+  S.stock-=q;S.trq.push({id:row&&row[0]?row[0].id:Date.now(),to:dest,left:q,n,sent:0});
   post(meN()+' envoie '+q+' palettes à '+WHO[dest].n+' ('+n+' camion'+(n>1?'s':'')+')');
   {const dp=net.players.find(p=>p.id===dest),bes=dp?+dp.besoin||0:0;if(bes>0){const left=Math.max(0,bes-q);try{await sb('joueurs?id=eq.'+dest,{method:'PATCH',body:JSON.stringify({besoin:left})});dp.besoin=left}catch(e){}if(!left)post('Demande de '+WHO[dest].n+' remplie par '+meN())}}
-  S.stock-=q;S.st.trOut+=q;gain(q*TRPRICE*negM(),'caTr');cost_(n*FREIGHT,'freight');
-  toast(n+' camion'+(n>1?'s':'')+' en route vers '+WHO[dest].n);
+  toast(n+' camion'+(n>1?'s':'')+' à charger pour '+WHO[dest].n+' à tes portes d\'expédition');
   sync();
  }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
  b.disabled=false;update();
@@ -1000,7 +1014,9 @@ function renderNet(){
  const pl=[...net.players].sort((a,b)=>b.ca-a.ca);
  setH(document.getElementById('rank'),pl.length?pl.map((p,i)=>`<div class="rk${p.id===G.me?' me':''}"><span class="pos">${i+1}</span><div><b>${esc(p.nom)}</b> <span class="small">${esc(p.region)} · bâtiment niv. ${p.sites} · ${p.trophees} trophées · réputation ${p.reputation}</span></div><span class="v">${fmt(+p.ca,0)} €<br><span class="small">${fmt(+p.service,0)} % service</span></span></div>`).join(''):'<div class="small">Le classement apparaît dès la première connexion.</div>');
  // camions en route
- const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,eta=TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
+ const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,pt=t.camions_partis,ld=+t.cadence===0;
+  const eta=ld?(t.depart?TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.depart))/1000:1e9):TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
+  if(ld&&left&&pt<t.camions)return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. · <b>${pt} / ${t.camions}</b> camion${t.camions>1?'s':''} partis${out?' (chargement à tes portes d\'expé)':' (chargement chez '+esc(o)+')'}${t.camions_livres?' · '+t.camions_livres+' arrivés':''}</div>`;
   return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):t.camions_livres+' / '+t.camions+' arrivés':'terminé'}</div>`};
  const tin=net.tr.filter(t=>t.vers===G.me).slice(0,6),tout=net.tr.filter(t=>t.de===G.me).slice(0,6);
  setH(document.getElementById('trlist'),(tin.length||tout.length)?'<div class="small trh">Tu reçois</div>'+(tin.map(line).join('')||'<div class="li small">Rien en route vers toi.</div>')+'<div class="small trh">Tu envoies</div>'+(tout.map(line).join('')||'<div class="li small">Aucun envoi.</div>'):'<div class="small">Aucun transfert pour l\'instant.</div>');
@@ -1020,8 +1036,8 @@ function updNet(){
  document.getElementById('qtyl').textContent=unit==='cam'?'Camions':'Palettes';
  document.querySelectorAll('[data-n=unit]').forEach(b=>b.classList.toggle('on',b.dataset.k===unit));
  setH(document.getElementById('qbtn'),unit==='cam'?'<button class="alt" data-n="q" data-k="1">+1 camion</button><button class="alt" data-n="q" data-k="5">+5 camions</button><button class="alt" data-n="q" data-k="all">Tout</button>':'<button class="alt" data-n="q" data-k="33">+33</button><button class="alt" data-n="q" data-k="165">+165</button><button class="alt" data-n="q" data-k="all">Tout</button>');
- set('sendsrc','Depuis '+S.name+' · '+fmt(S.stock,0)+' palettes en stock.');
- set('sendinfo',q>0&&dest?q+' palettes = '+n+' camion'+(n>1?'s':'')+(n>1?' (le dernier avec '+(q-TRK*(n-1))+')':'')+' · trajet '+dur(Math.max(1,TRAVEL(G.me||'nath',dest)))+', puis 4 camions par minute · tu touches '+fmt(q*TRPRICE*negM(),0)+' €, transport '+fmt(n*FREIGHT,0)+' €':'Choisis un cousin et une quantité.');
+ set('sendsrc','Depuis ton entrepôt · '+fmt(S.stock,0)+' palettes en stock'+(S.trq.length?' · '+S.trq.reduce((a,t)=>a+t.left,0)+' palettes en attente de chargement':'')+'.');
+ set('sendinfo',q>0&&dest?q+' palettes = '+n+' camion'+(n>1?'s':'')+(n>1?' (le dernier avec '+(q-TRK*(n-1))+')':'')+' · chargés à tes portes d\'expédition, puis '+dur(Math.max(1,TRAVEL(G.me||'nath',dest)))+' de trajet · tu touches '+fmt(q*TRPRICE*negM(),0)+' €, transport '+fmt(n*FREIGHT,0)+' €':'Choisis un cousin et une quantité.');
  set('sendl',net.ok?q>0&&dest?'Envoyer à '+WHO[dest].n:'Envoyer':'Hors ligne');
  const b=document.querySelector('[data-n=send]');if(b)b.disabled=!net.ok||!dest||q<1;
  {const got={};for(const t of net.tr)if(t.vers===G.me&&G.needAt&&Date.parse(t.envoye)>=G.needAt-5000){const g=got[t.de]||(got[t.de]={p:0,done:true});g.p+=t.palettes;if(t.camions_livres<t.camions)g.done=false}
