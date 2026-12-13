@@ -514,7 +514,20 @@ function depart(k){
 const trAvail=t=>t.need===undefined?1e9:t.ready;
 const PRDEF=['evt','cou','cli'],PRN={cli:'Clients',evt:'Événements',cou:'Cousins'};
 const prOf=k=>S.dpr[k]||PRDEF;
+// Garde-fou : ce qui est préparé pour un envoi doit toujours avoir une place dans un camion.
+// Palettes en trop (camion parti avant la fin, ancienne sauvegarde…) → remises en stock ; camion qui attend des palettes qui n'existent plus → il part avec ce qu'il a.
+function fixTr(){
+ for(const t of [...S.trq]){
+  if(t.need===undefined)continue;
+  let dock=0;const ks=[];S.dout.forEach((v,k)=>{const d=S.dtr[k];if(d&&d.id===t.id){dock+=d.cap-v;ks.push(k)}});
+  const have=t.ready+t.need,room=t.left+dock;
+  if(have>room+.5){let x=have-room;const r=Math.min(x,t.ready);t.ready-=r;S.stock+=r;x-=r;t.need=Math.max(0,t.need-x);if(S===G.sites[G.cur]&&!quiet&&r>=1)toast(Math.round(r)+' palettes sans camion remises en stock')}
+  else if(room>have+.5){let x=room-have;const l=Math.min(x,t.left);t.left-=l;x-=l;for(const k of ks){if(x<=0)break;const d=S.dtr[k],c=Math.min(x,d.cap-S.dout[k]);d.cap-=c;x-=c;if(S.dout[k]>=d.cap-1e-6){if(S.dout[k]<.5){S.dtr[k]=null;S.dout[k]=0;t.n=Math.max(t.sent,t.n-1)}else departTr(k)}}}
+  if(t.left<=0&&!S.dtr.some(d=>d&&d.id===t.id)&&S.trq.includes(t)){S.stock+=t.ready;S.trq.splice(S.trq.indexOf(t),1)}
+ }
+}
 function assignTr(){
+ fixTr();
  S.dout.forEach((v,k)=>{
   if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0)return;
   for(const ty of prOf(k)){
@@ -988,7 +1001,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='34';
+const APPV='35';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1016,6 +1029,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:13,t:'Plus de palettes coincées',l:['Les palettes préparées pour un événement ou un cousin qui n\'avaient plus de camion retournent dans ton stock','Un camion d\'envoi ne reste plus bloqué à attendre des palettes qui n\'existent plus']},
  {id:12,t:'Préparation partagée',l:['Quand tu as un événement ou un envoi et des clients, la préparation alterne : moitié pour chacun','Les demandes remplies disparaissent, les événements complets aussi','Impossible d\'envoyer à un cousin plus que la place libre de son entrepôt, en comptant ce qui est déjà en route']},
  {id:11,t:'Événements plafonnés',l:['Impossible d\'envoyer plus de camions que l\'objectif : chaque carte affiche ce qu\'il reste','Tes camions sont réservés dès que tu les acceptes, pour que tes cousins voient la place restante']},
  {id:10,t:'Réglages et mises à jour',l:['Roue dentée à côté de « Quai 33 » : rechercher une mise à jour et revoir les nouveautés','Un bandeau vert te prévient quand une nouvelle version est disponible, un tap et c\'est à jour']},
