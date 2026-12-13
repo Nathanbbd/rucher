@@ -1042,7 +1042,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='55';
+const APPV='56';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1076,6 +1076,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:29,t:'Camions qui ne changent plus d\'attribution',l:['Un camion réservé reste à celui qui l\'a réservé : le jeu ne le rend que si on n\'en a vraiment plus besoin depuis 30 s, au lieu de le rendre et le reprendre en boucle']},
  {id:28,t:'Navettes toujours en camion de l\'alliance',l:['Corrigé : à l\'ouverture du jeu ou hors ligne, un envoi pouvait partir sans camion de l\'alliance (gratuit et invisible dans le suivi)','Un camion qui arrive décharge 30 s chez le destinataire (« en déchargement chez Nico ») avant d\'être libre']},
  {id:27,t:'Compte à rebours d\'arrivée',l:['Sur les quais d\'expédition, « arrive » est remplacé par le compte à rebours avant l\'arrivée de la remorque','En vert quand c\'est un camion de l\'alliance qui arrive pour un événement ou un cousin']},
  {id:26,t:'Camions de l\'alliance réalistes',l:['La projection violette ne compte plus que les camions vraiment partis (et ceux au parking ou en déchargement) : ce qui attend encore chez un cousin est affiché à part, avec « hors ligne » s\'il ne joue pas','Un camion reste là où il a livré : chez le cousin ou sur l\'événement. Quand tu le réserves, le plus proche vient à vide jusqu\'à toi (de 0 à 2 min selon la distance)','On voit pour chaque camion : libre et où, à vide vers qui, à quai et combien chargé, en route avec ses palettes et l\'heure d\'arrivée','Un camion réservé par quelqu\'un qui se déconnecte est rendu au bout de 3 min','Le jeu demande les camions toutes les 5 s quand tu as un envoi en cours']},
@@ -1133,11 +1134,13 @@ async function alTick(){
  while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
  // combien de camions il faut maintenant pour charger les envois prêts
  if(G.fl.length)await rpc('alliance_garder',{j:G.me});
- let want=0,since=Infinity;for(const s of G.sites){const docks=s.dout.filter((_,k)=>s.dgap[k]<=0&&s.bout[k]<=0).length;let dem=0;for(const t of s.trq)if(t.left>0){dem+=Math.ceil(t.left/TRK);since=Math.min(since,t.at||1)}want+=Math.min(Math.max(1,docks),dem)}
+ // besoin stable : camions encore à charger, plafonné au nombre de portes d'expédition (pas aux portes libres à l'instant, qui changent sans arrêt)
+ let want=0,since=Infinity;for(const s of G.sites){let dem=0;for(const t of s.trq)if(t.left>0){dem+=Math.ceil(t.left/TRK);since=Math.min(since,t.at||1)}want+=Math.min(Math.max(1,s.dout.length),dem)}
  // demandes servies dans l'ordre : on prend sa place dans la file dès qu'on a un envoi, on rend les camions dont on n'a plus besoin
- {const un=G.fl.filter(x=>!x.u);for(let i=0;i<un.length-Math.max(0,want);i++)alFree(un[i].id,0,false)}
+ // on ne rend un camion réservé que s'il est en trop depuis 30 s : pas de va-et-vient d'attribution
+ {const un=G.fl.filter(x=>!x.u).sort((a,b)=>(b.arr||0)-(a.arr||0)),extra=un.length-Math.max(0,want);un.forEach((x,i)=>{if(i<extra){x.idle=x.idle||now;if(now-x.idle>30e3)alFree(x.id,0,false)}else x.idle=0})}
  while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
- want-=G.fl.filter(x=>!x.u).length;net.alWhy='';
+ want-=G.fl.filter(x=>!x.u&&!x.idle).length;net.alWhy='';
  if(want<=0)await rpc('alliance_reserver',{j:G.me,d:null});
  while(want>0){const r=await rpc('alliance_reserver',{j:G.me,d:new Date(since).toISOString()});if(!r||!r.id){net.alWhy=r&&r.why||'camion';break}G.fl.push({id:r.id,resa:r.resa,at:Date.now(),arr:Date.now()+(+r.eta||0)*1e3});want--}
  try{net.al.file=await sb('attente?select=joueur,depuis&order=depuis')||[]}catch(_){net.al.file=[]}
