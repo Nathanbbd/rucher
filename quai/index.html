@@ -240,7 +240,7 @@ nav .dot.on{display:block}
 .li:first-child{border-top:0}
 .trh{font-weight:800;margin-top:8px;text-transform:none}
 .tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
-.tr.out .tg{background:var(--acc)}.tr.in .tg{background:#8e5bd6}
+.tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
 .who{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
 .whob{background:var(--card);border-radius:16px;padding:20px;display:grid;gap:10px;width:min(360px,100%)}
 .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
@@ -255,7 +255,7 @@ nav .dot.on{display:block}
 <div class="card block">
 <div class="dhead"><h3>Le réseau des cousins</h3><span class="small" data-t="netst"></span></div>
 <svg id="map" viewBox="0 0 310 295" role="img" aria-label="Carte des trois entrepôts"></svg>
-<div class="small"><b style="color:var(--acc)">→ Orange</b> : tes envois · <b style="color:#8e5bd6">← Violet</b> : ce qu'on t'envoie</div>
+<div class="small"><b style="color:var(--ok)">→ Vert</b> : tes envois · <b style="color:#8e5bd6">← Violet</b> : ce qu'on t'envoie</div>
 <div class="rank" id="rank"></div>
 </div>
 <div class="card block">
@@ -969,8 +969,8 @@ function renderNet(){
  // carte
  let m='<path d="M175 15 L160 19 L155 26 L150 46 L144 50 L123 63 L116 69 L95 58 L80 56 L87 83 L79 89 L63 93 L49 84 L31 89 L21 99 L22 107 L33 115 L50 117 L56 125 L69 130 L75 131 L74 139 L84 154 L97 165 L99 181 L95 211 L91 231 L88 247 L84 250 L92 260 L106 264 L136 266 L151 273 L163 278 L177 279 L188 278 L185 267 L186 258 L199 249 L205 246 L218 250 L233 253 L245 258 L260 253 L268 244 L274 240 L278 237 L282 226 L266 218 L269 194 L264 176 L265 172 L249 164 L255 141 L268 125 L280 121 L280 109 L285 90 L294 79 L277 74 L262 72 L255 64 L243 61 L226 54 L223 43 L209 49 L197 35 L184 26 Z" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.5" stroke-linejoin="round"/>';
  const enroute=net.tr.filter(t=>t.camions_livres<t.camions);
- m='<defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e5bd6"/></marker></defs>'+m;
- enroute.forEach((t,i)=>{const out=t.de===G.me,col=out?'var(--acc)':'#8e5bd6',a=POS[WHO[t.de].r],b=POS[WHO[t.vers].r],off=(out?-90:-130)-i*12,cx=Math.min(a[0],b[0])+off,cy=(a[1]+b[1])/2,ux=b[0]-a[0],uy=b[1]-a[1],L=Math.hypot(ux,uy)||1,ex=b[0]-ux/L*18,ey=b[1]-uy/L*18;m+=`<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${ex.toFixed(0)} ${ey.toFixed(0)}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#${out?'ao':'ai'})"/><text x="${(.25*a[0]+.5*cx+.25*ex-6).toFixed(0)}" y="${(.25*a[1]+.5*cy+.25*ey+4).toFixed(0)}" text-anchor="end" style="fill:${col}">${out?'→ ':'← '}${t.camions-t.camions_livres} cam.</text>`});
+ m='<defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ok)"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e5bd6"/></marker></defs>'+m;
+ enroute.forEach((t,i)=>{const out=t.de===G.me,col=out?'var(--ok)':'#8e5bd6',a=POS[WHO[t.de].r],b=POS[WHO[t.vers].r],off=(out?-90:-130)-i*12,cx=Math.min(a[0],b[0])+off,cy=(a[1]+b[1])/2,ux=b[0]-a[0],uy=b[1]-a[1],L=Math.hypot(ux,uy)||1,ex=b[0]-ux/L*18,ey=b[1]-uy/L*18;m+=`<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${ex.toFixed(0)} ${ey.toFixed(0)}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#${out?'ao':'ai'})"/><text x="${(.25*a[0]+.5*cx+.25*ex-6).toFixed(0)}" y="${(.25*a[1]+.5*cy+.25*ey+4).toFixed(0)}" text-anchor="end" style="fill:${col}">${out?'→ ':'← '}${t.camions-t.camions_livres} cam.</text>`});
  for(const id in WHO){const w=WHO[id],[x,y]=POS[w.r],p=P[id],me=id===G.me;
   m+=`<circle cx="${x}" cy="${y}" r="15" fill="${me?'var(--yel)':'var(--asph)'}" stroke="var(--ink)" stroke-width="${me?2:0}"/><text x="${x}" y="${y+4}" text-anchor="middle" style="fill:${me?'#1d2125':'#fff'}">${w.n[0]}</text>`;
   const L=x>200,lx=L?x-22:x+22,an=L?' text-anchor="end"':'';
