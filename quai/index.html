@@ -530,7 +530,7 @@ function prepTr(n){let used=0;if(S.inv>0)return 0;for(const t of S.trq){if(n<=0)
 function departTr(k){
  const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id),ev=d.to==='evt';
  gain(pal*(ev?EVPRICE:TRPRICE)*negM(),ev?'caEv':'caTr');cost_(FREIGHT,'freight');S.st.trOut+=pal;
- if(t){t.sent++;if(ev){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else (G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString()};if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
+ if(t){t.sent++;if(ev&&!t.res){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else (G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString()};if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
  if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti '+(ev?'pour l\'événement':'vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin')));
  S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
 }
@@ -560,7 +560,7 @@ function stepSite(dt){
  S.din.forEach((d,k)=>{if(!d||S.bin[k]>0)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
  if(S.stock>0)gain(S.stock*FEE.sto*negM()*dt,'caSto');
  if(S.inv>0){S.inv-=dt;if(S.inv<=0){S.inv=0;S.fiab=100}}
- {const cap=prR()*dt,u=prepTr(cap);prep(cap-u)}
+ {const cap=prR()*dt,u=prepTr(cap/2),c=prep(cap-u);if(cap-u-c>1e-9)prepTr(cap-u-c)}
  treat(qaR()*dt);
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
@@ -758,7 +758,7 @@ function pay(c){if(G.money<c)return false;G.money-=c;return true}
 function act(a,k,i){
  switch(a){
   case 'unload':{const d=S.din.find((x,j)=>x&&x.p>0&&S.bin[j]<=0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
-  case 'prep':if(!prepTr(S.fiab/100))prep(S.fiab/100);break;
+  case 'prep':{const f=S.fiab/100;S.pt=!S.pt;if(S.pt){if(!prepTr(f))prep(f)}else if(!prep(f))prepTr(f);break}
   case 'load':{assignTr();const jt=S.dout.findIndex((v,x)=>S.dtr[x]&&S.dgap[x]===0&&S.bout[x]<=0);if(jt>=0){loadOut(jt,1);break}let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
   case 'treat':treat(1);break;
   case 'inv':if(!S.inv&&pay(100)){S.inv=20;S.st.inv+=100}break;
@@ -986,9 +986,9 @@ const WHO={nath:{n:'Nath',r:'Sud'},nico:{n:'Nico',r:'Centre'},lulu:{n:'Lulu',r:'
 const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,238]};
 const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
-let meArm=null,unit='pal',popQ=[];
+let meArm=null,unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='32';
+const APPV='34';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1016,6 +1016,8 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:12,t:'Préparation partagée',l:['Quand tu as un événement ou un envoi et des clients, la préparation alterne : moitié pour chacun','Les demandes remplies disparaissent, les événements complets aussi','Impossible d\'envoyer à un cousin plus que la place libre de son entrepôt, en comptant ce qui est déjà en route']},
+ {id:11,t:'Événements plafonnés',l:['Impossible d\'envoyer plus de camions que l\'objectif : chaque carte affiche ce qu\'il reste','Tes camions sont réservés dès que tu les acceptes, pour que tes cousins voient la place restante']},
  {id:10,t:'Réglages et mises à jour',l:['Roue dentée à côté de « Quai 33 » : rechercher une mise à jour et revoir les nouveautés','Un bandeau vert te prévient quand une nouvelle version est disponible, un tap et c\'est à jour']},
  {id:9,t:'Priorités par porte',l:['Touche une porte d\'expédition sur le plan pour choisir son ordre : Clients, Événements, Cousins','Un bouton applique le même ordre à toutes tes portes']},
  {id:8,t:'Événements et envois prioritaires',l:['Accepter un camion crée tout de suite 33 palettes à préparer, en priorité sur les commandes clients','Dès qu\'un camion est prêt, il prend une porte d\'expédition sans attendre le flux client']},
@@ -1056,11 +1058,12 @@ async function sync(){
  if(net.busy||!G.me||document.hidden)return;net.busy=true;
  try{
   const capTot=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),stock=G.sites.reduce((a,s)=>a+s.stock,0);
-  if(G.need>0&&!G.needDirty){const mine=await sb('joueurs?select=besoin&id=eq.'+G.me);const sv=mine&&mine[0]?+mine[0].besoin:G.need;if(sv<G.need){G.need=Math.max(0,sv);if(!G.need)toast('Ta demande de stock est remplie !')}}
+  if(G.need>0&&!G.needDirty){const mine=await sb('joueurs?select=besoin&id=eq.'+G.me);const sv=mine&&mine[0]?+mine[0].besoin:G.need;if(sv<G.need){G.need=Math.max(0,sv);if(!G.need){G.needInit=0;toast('Ta demande de stock est remplie !')}}}
   await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
   try{const act=evtActive(),now=Date.now();
+   for(const s of G.sites){s.trq=s.trq.filter(t=>{if(t.to!=='evt'||now<evtById(t.evt).end)return true;s.stock+=t.ready||0;s.dout.forEach((v,k)=>{if(s.dtr[k]&&s.dtr[k].id===t.id){s.stock+=v;s.dout[k]=0;s.dtr[k]=null}});return false})}
    if(act.length){const c=await sb('contributions?select=evt,joueur,camions&evt=in.('+act.map(e=>e.id).join(',')+')');const m={};for(const x of c||[]){const by=m[x.evt]||(m[x.evt]={});by[x.joueur]=(by[x.joueur]||0)+x.camions}evNet=m}
    {const nw=act.filter(e=>e.id>(G.evSeen||0));if(nw.length){const e=nw[nw.length-1];if(now-e.start<EVA-600e3)popQ.push({evt:e.id});G.evSeen=e.id}}
    // fin d'un événement auquel on a participé : partage de la prime si l'objectif est atteint
@@ -1080,6 +1083,7 @@ async function sync(){
 async function sendPal(){
  if(!G.me||!dest||!net.ok)return;
  const q=qtyPal();if(q<1)return;
+ if(maxSend!==null&&q>maxSend){toast(maxSend<1?'L\'entrepôt de '+WHO[dest].n+' va être plein : envoi bloqué':'Trop de palettes : '+WHO[dest].n+' ne peut en recevoir que '+fmt(maxSend,0));return}
  const n=Math.ceil(q/TRK);
  const b=document.querySelector('[data-n=send]');b.disabled=true;
  try{
@@ -1093,16 +1097,33 @@ async function sendPal(){
  b.disabled=false;update();
 }
 let evKey='';
+// Réserver des camions pour un événement, sans dépasser l'objectif commun
+async function evAdd(id,want,btn){
+ const e=evtById(id);if(Date.now()>=e.end||!G.me||!net.ok){if(!net.ok)toast('Il faut être en ligne pour participer');return}
+ btn.disabled=true;
+ try{
+  const c=await sb('contributions?select=joueur,camions&evt=eq.'+id);const by={};for(const x of c||[])by[x.joueur]=(by[x.joueur]||0)+x.camions;evNet[id]=by;
+  const tot=Object.values(by).reduce((a,b)=>a+b,0),n=Math.min(want,e.goal-tot);
+  if(n<=0){toast('Objectif déjà complet pour '+e.t);renderEvt();return}
+  await sb('contributions',{method:'POST',body:JSON.stringify({evt:id,joueur:G.me,camions:n})});
+  by[G.me]=(by[G.me]||0)+n;G.evMine=G.evMine||{};G.evMine[id]=(G.evMine[id]||0)+n;
+  const q=n*TRK;S.trq.push({id:'e'+id+'-'+Date.now(),to:'evt',evt:id,left:q,need:q,ready:0,n,sent:0,res:true});
+  post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);
+  toast((n<want?'Il ne restait que '+n+' camion'+(n>1?'s':'')+' : ':'')+q+' palettes à préparer pour l\'événement');save();
+ }catch(err){toast('Impossible de participer : '+(err.message||'pas de connexion'))}
+ renderEvt();
+}
 function renderEvt(){
- const act=evtActive().sort((a,b)=>a.end-b.end),card=document.getElementById('evtcard');card.hidden=!act.length||!G.me;if(card.hidden)return;
+ const all=evtActive().sort((a,b)=>a.end-b.end),totOf=e=>Object.values(evNet[e.id]||{}).reduce((a,b)=>a+b,0),act=all.filter(e=>totOf(e)<e.goal),card=document.getElementById('evtcard');card.hidden=!all.length||!G.me;if(card.hidden)return;
  const key=act.map(e=>e.id).join(',');
  if(key!==evKey){evKey=key;document.getElementById('evlist').innerHTML=act.map(e=>`<div class="ev1"><div class="dhead"><h4>🎪 ${e.t}</h4><span class="small" id="evl${e.id}"></span></div><div class="small">${e.d} · objectif ${e.goal} camions à vous trois · prime ${fmt(e.prime,0)} €</div><div class="evbar" id="evb${e.id}"></div><div class="small" id="evp${e.id}"></div><div class="row2">${[1,2,3].map(n=>`<button data-n="evadd" data-e="${e.id}" data-k="${n}">+${n} camion${n>1?'s':''}</button>`).join('')}</div><div class="small" id="evm${e.id}"></div></div>`).join('')}
  const set=(id,v)=>{const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v};
- set('evtn',act.length+' en cours · '+fmt(TRK*EVPRICE*negM(),0)+' € par camion');
+ set('evtn',(act.length?act.length+' à remplir':'tous complets ✓')+(all.length>act.length?' · '+(all.length-act.length)+' complété'+(all.length-act.length>1?'s':''):'')+' · '+fmt(TRK*EVPRICE*negM(),0)+' € par camion');
  for(const e of act){const by=evNet[e.id]||{},tot=Object.values(by).reduce((a,b)=>a+b,0),mine=(G.evMine||{})[e.id]||0,q=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id).reduce((a,t)=>a+t.n-t.sent,0);
   set('evl'+e.id,'fin dans '+dur((e.end-Date.now())/1000));
   setH(document.getElementById('evb'+e.id),Object.keys(WHO).map(k=>by[k]?`<i style="width:${Math.min(100,by[k]/e.goal*100)}%;background:${EVCOL[k]}"></i>`:'').join(''));
-  set('evp'+e.id,(tot>=e.goal?'Objectif atteint ✓ ':'')+tot+' / '+e.goal+' camions · '+Object.keys(WHO).map(k=>WHO[k].n+' '+(by[k]||0)).join(' · '));
+  document.querySelectorAll('[data-n=evadd][data-e="'+e.id+'"]').forEach(b=>b.disabled=tot+ +b.dataset.k>e.goal||!net.ok);
+  set('evp'+e.id,(tot>=e.goal?'Objectif complet ✓ ':'Reste '+(e.goal-tot)+' · ')+tot+' / '+e.goal+' camions · '+Object.keys(WHO).map(k=>WHO[k].n+' '+(by[k]||0)).join(' · '));
   {const its=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id),nd=its.reduce((a,t)=>a+(t.need||0),0),rd=its.reduce((a,t)=>a+(t.ready||0),0);set('evm'+e.id,'Toi : '+mine+' parti'+(mine>1?'s':'')+(nd?' · '+fmt(nd,0)+' pal. à préparer':'')+(rd?' · '+fmt(rd,0)+' prêtes':'')+(q?' · '+q+' camion'+(q>1?'s':'')+' à venir':''))}
  }
 
@@ -1144,7 +1165,9 @@ function updNet(){
  const set=(k,v)=>{const e=document.querySelector('[data-t='+k+']');if(e&&e.textContent!==v)e.textContent=v};
  const q=qtyPal(),n=Math.ceil(Math.max(0,q)/TRK);
  const P={};for(const p of net.players)P[p.id]=p;const d=P[dest];
- const free=d&&+d.capacite>0?Math.max(0,+d.capacite-+d.stock):null,ask=d?+d.besoin||0:0;
+ const enr=net.tr.filter(t=>t.de===G.me&&t.vers===dest).reduce((a,t)=>a+Math.max(0,t.palettes-t.camions_livres*TRK),0);
+ const free=d&&+d.capacite>0?Math.max(0,+d.capacite-+d.stock-enr):null,ask=d?+d.besoin||0:0;
+ maxSend=free;
  set('destinfo',!dest?'':d&&free!==null?WHO[dest].n+' : '+fmt(+d.stock,0)+' / '+fmt(+d.capacite,0)+' palettes · place libre '+fmt(free,0)+' pal. (≈ '+Math.ceil(free/TRK)+' camion'+(Math.ceil(free/TRK)>1?'s':'')+')'+(ask?' · demande '+fmt(ask,0)+' pal.':''):WHO[dest].n+' n\'a pas encore joué : sa place libre n\'est pas connue.');
  setH(document.getElementById('fills'),(free?`<button class="alt" data-n="fill" data-k="${free}">Remplir son entrepôt · ${fmt(Math.min(free,Math.floor(S.stock)),0)} pal.</button>`:'')+(ask?`<button class="alt" data-n="fill" data-k="${ask}">Sa demande · ${fmt(Math.min(ask,Math.floor(S.stock)),0)} pal.</button>`:''));
  document.getElementById('qtyl').textContent=unit==='cam'?'Camions':'Palettes';
@@ -1153,10 +1176,11 @@ function updNet(){
  set('sendsrc','Depuis ton entrepôt · '+fmt(S.stock,0)+' palettes en stock'+(S.trq.length?' · '+S.trq.reduce((a,t)=>a+t.left,0)+' palettes en attente de chargement':'')+'.');
  set('sendinfo',q>0&&dest?q+' palettes = '+n+' camion'+(n>1?'s':'')+(n>1?' (le dernier avec '+(q-TRK*(n-1))+')':'')+' · chargés à tes portes d\'expédition, puis '+dur(Math.max(1,TRAVEL(G.me||'nath',dest)))+' de trajet · tu touches '+fmt(q*TRPRICE*negM(),0)+' €, transport '+fmt(n*FREIGHT,0)+' €':'Choisis un cousin et une quantité.');
  set('sendl',net.ok?q>0&&dest?'Envoyer à '+WHO[dest].n:'Envoyer':'Hors ligne');
- const b=document.querySelector('[data-n=send]');if(b)b.disabled=!net.ok||!dest||q<1;
+ const b=document.querySelector('[data-n=send]');if(b)b.disabled=!net.ok||!dest||q<1||(maxSend!==null&&q>maxSend);
+ if(maxSend!==null&&q>maxSend)set('sendinfo',maxSend<1?'Envoi bloqué : l\'entrepôt de '+WHO[dest].n+' sera bientôt plein avec ce qui arrive déjà.':'Trop : '+WHO[dest].n+' ne peut recevoir que '+fmt(maxSend,0)+' palettes de plus (≈ '+Math.floor(maxSend/TRK)+' camions pleins).');
  {const got={};for(const t of net.tr)if(t.vers===G.me&&G.needAt&&Date.parse(t.envoye)>=G.needAt-5000){const g=got[t.de]||(got[t.de]={p:0,done:true});g.p+=t.palettes;if(t.camions_livres<t.camions)g.done=false}
   const tot=Object.values(got).reduce((a,g)=>a+g.p,0);
-  setH(document.getElementById('needtrack'),G.needInit>0?`<div class="dinfo"><b>Ta demande : ${fmt(G.needInit,0)} palettes</b>${Object.keys(got).map(k=>`<div class="li"><b>${fmt(got[k].p,0)}</b> palettes de ${esc(WHO[k].n)} · ${got[k].done?'arrivées':'en route'}</div>`).join('')||'<div class="li small">Personne n\'a encore envoyé.</div>'}<div class="li">${G.need>0?'Reste <b>'+fmt(G.need,0)+'</b> palettes':'<b style="color:var(--ok)">Demande remplie ✓</b> ('+fmt(tot,0)+' palettes)'}</div></div>`:'')}
+  setH(document.getElementById('needtrack'),G.needInit>0&&G.need>0?`<div class="dinfo"><b>Ta demande : ${fmt(G.needInit,0)} palettes</b>${Object.keys(got).map(k=>`<div class="li"><b>${fmt(got[k].p,0)}</b> palettes de ${esc(WHO[k].n)} · ${got[k].done?'arrivées':'en route'}</div>`).join('')||'<div class="li small">Personne n\'a encore envoyé.</div>'}<div class="li">${G.need>0?'Reste <b>'+fmt(G.need,0)+'</b> palettes':'<b style="color:var(--ok)">Demande remplie ✓</b> ('+fmt(tot,0)+' palettes)'}</div></div>`:'')}
  set('needinfo',G.need>0?'Ta demande en cours : encore '+fmt(G.need,0)+' palettes. Elle baisse toute seule quand tes cousins t\'envoient du stock.':'Pas de demande en cours.');
  document.getElementById('who').hidden=!!G.me;
 }
@@ -1172,7 +1196,7 @@ document.addEventListener('click',e=>{
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
  else if(a==='popno'){popQ.shift();showPop()}
- else if(a==='evadd'){const e=evtById(+b.dataset.e),n=+k,q=n*TRK;if(Date.now()<e.end&&G.me){S.trq.push({id:'e'+e.id+'-'+Date.now(),to:'evt',evt:e.id,left:q,need:q,ready:0,n,sent:0});post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);toast(n*TRK+' palettes à préparer pour l\'événement');save()}}
+ else if(a==='evadd'){evAdd(+b.dataset.e,+k,b)}
  else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>{const el=document.getElementById('evtcard');window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-90)},50)}
  else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
  else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
