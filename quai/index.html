@@ -368,7 +368,7 @@ const C=[
 const SITES=['Entrepôt principal','Site Nord','Site Sud','Site Est'];
 const SITECOST=[0,50000,400000,3000000];
 // Agrandissement du bâtiment : plus de portes possibles, plus de place en racks et en préparation, un parking plus grand.
-const BAT=[{n:'Entrepôt d\'origine',d:4,r:1,z:1,pk:2},{n:'Extension 1',d:6,r:1.5,z:1.3,pk:3,c:30000},{n:'Extension 2',d:8,r:2.2,z:1.6,pk:4,c:250000},{n:'Plateforme XXL',d:8,r:3.2,z:2,pk:4,c:2000000}];
+const BAT=[{n:'Entrepôt d\'origine',d:4,r:1,z:1,pk:2},{n:'Extension 1',d:6,r:1.5,z:1.3,pk:3,c:30000},{n:'Extension 2',d:8,r:2.2,z:1.6,pk:4,c:250000},{n:'Plateforme XXL',d:8,r:3.2,z:2,pk:4,c:2000000},{n:'Méga-plateforme',d:12,r:4.5,z:2.5,pk:4,c:15000000}];
 const maxD=(arr)=>Math.max(BAT[S.lv.bat].d,arr?arr.length:0);
 const SH=['Matin','Après-midi','Nuit'];
 const SHARR=[1.3,1,.4],SHDEM=[1.2,1.1,.5];
@@ -426,7 +426,7 @@ const svc=()=>svcOf(S);
 const cost={
  din:()=>S.din.length<BAT[S.lv.bat].d?400*2.4**(S.din.length-1):Infinity,
  dout:()=>S.dout.length<BAT[S.lv.bat].d?400*2.4**(S.dout.length-1):Infinity,
- bat:()=>S.lv.bat<3?BAT[S.lv.bat+1].c:Infinity,
+ bat:()=>S.lv.bat<BAT.length-1?BAT[S.lv.bat+1].c:Infinity,
  ci:()=>80*1.7**S.lv.ci, pr:()=>80*1.7**S.lv.pr, co:()=>80*1.7**S.lv.co,
  rk:()=>150*1.9**S.lv.rk, zp:()=>100*1.9**S.lv.zp,
  pk:()=>S.lv.pk<BAT[S.lv.bat].pk?200*2**S.lv.pk:Infinity,
@@ -548,7 +548,8 @@ const TRO=[
  {id:'t11',n:'Habitué des rushs',d:'Maîtriser 5 pics',f:()=>G.gs.evWon>=5,r:10000},
  {id:'t12',n:'Zéro défaut',d:'Traiter 50 litiges',f:()=>agg('litT')>=50,r:2000},
  {id:'t13',n:'On s\'agrandit',d:'Premier agrandissement du bâtiment',f:()=>G.sites[0].lv.bat>=1,r:5000},
- {id:'t14',n:'Plateforme XXL',d:'Agrandir le bâtiment au maximum',f:()=>G.sites[0].lv.bat>=3,r:200000},
+ {id:'t14',n:'Plateforme XXL',d:'Atteindre la Plateforme XXL',f:()=>G.sites[0].lv.bat>=3,r:200000},
+ {id:'t17',n:'Méga-plateforme',d:'Agrandir le bâtiment au maximum',f:()=>G.sites[0].lv.bat>=4,r:1000000},
  {id:'t15',n:'Millionnaire',d:'1 M € de chiffre d\'affaires cumulé',f:()=>G.life>=1e6,r:0},
  {id:'t16',n:'Appel d\'offres',d:'Remporter un premier appel d\'offres',f:()=>G.pres>=1,r:0}
 ];
@@ -566,6 +567,7 @@ function truckSVG(fill,tot,cab,xd){
 }
 const EMPTY=`<svg viewBox="0 0 170 64" role="img" aria-label="Porte libre"><rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><path d="M14 58h150" stroke="var(--line)" stroke-width="3" stroke-dasharray="10 8"/></svg>`;
 
+const sideY=j=>170+j*56;
 function buildPlan(){
  const P=[];const dx=k=>22+k*43;
  // Une remorque vue de dessus : 2 palettes côte à côte, sur toute la longueur.
@@ -573,12 +575,16 @@ function buildPlan(){
  P.push('<rect x="10" y="4" width="360" height="54" rx="4" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="18" y="16" class="m">Parking</text>');
  for(let i=0;i<12;i++){const x=18+(i%6)*58,y=22+Math.floor(i/6)*17;P.push(`<g id="pk${i}"><rect x="${x}" y="${y}" width="52" height="14" rx="2" fill="none" stroke="var(--line)"/><g id="pkt${i}"><rect x="${x+2}" y="${y+2}" width="36" height="10" rx="1" fill="var(--trl)" stroke="var(--asph)"/><rect id="pkc${i}" x="${x+38}" y="${y+2}" width="11" height="10" rx="2"/></g></g>`)}
  for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="in-${k}"><rect x="${x-6}" y="60" width="38" height="90" fill="transparent"/><text id="il${k}" x="${x+13}" y="71" text-anchor="middle"></text><rect id="ic${k}" x="${x-2}" y="74" width="30" height="11" rx="3" fill="var(--yel)"/><rect id="it${k}" x="${x}" y="85" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("ip"+k,x,34)}<rect id="id${k}" x="${x}" y="142" width="26" height="5" rx="1"/></g>`)}
+ // Flancs du bâtiment (Méga-plateforme) : 4 portes de réception à gauche, 4 d'expédition à droite.
+ const hs=(id,n)=>{let o='';for(let i=0;i<n;i++)o+=`<rect id="${id}-${i}" x="0" y="0" width="1" height="9.5" rx=".8" visibility="hidden"/>`;return o};
+ let si='<g id="sideIn">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);si+=`<g data-pick="in-${k}"><rect x="-62" y="${y-12}" width="74" height="40" fill="transparent"/><text id="il${k}" x="-22" y="${y-3}" text-anchor="middle"></text><rect id="ic${k}" x="-58" y="${y}" width="12" height="24" rx="3" fill="var(--yel)"/><rect id="it${k}" x="-46" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("ip"+k,34)}<rect id="id${k}" x="5" y="${y}" width="5" height="24" rx="1"/></g>`}P.push(si+'</g>');
  P.push('<rect x="10" y="147" width="360" height="252" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/>');
  const zone=(id,x,y,w,h,c,t)=>{let z=`<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/><text id="${id}t" x="${x+8}" y="${y+14}"></text>`;for(let i=0;i<12;i++)z+=`<rect id="${id}s${i}" x="${x+8+i*13}" y="${y+21}" width="11" height="11" rx="2" fill="${c}"/>`;return z+'</g>'};
  P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--xd)'));
  for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/>`)}
  P.push('<text id="rkt" x="22" y="326" class="m"></text>');
  P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
+ let so='<g id="sideOut">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);so+=`<g data-pick="out-${k}"><rect x="368" y="${y-12}" width="76" height="52" fill="transparent"/><rect id="od${k}" x="370" y="${y}" width="5" height="24" rx="1"/><rect id="ot${k}" x="376" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("op"+k,26)}<rect id="oc${k}" x="426" y="${y}" width="12" height="24" rx="3" fill="var(--acc)"/><text id="ol${k}" x="401" y="${y-3}" text-anchor="middle"></text><text id="om${k}" x="401" y="${y+36}" text-anchor="middle" class="m"></text></g>`}P.push(so+'</g>');
  for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("op"+k,x,26)}<rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
  document.getElementById('plan').innerHTML=P.join('');
 }
@@ -587,23 +593,26 @@ function updatePlan(){
  const $=id=>document.getElementById(id),A=(id,o)=>{const e=$(id);for(const k in o){const v=String(o[k]);if(e.getAttribute(k)!==v)e.setAttribute(k,v)}};
  const vis=(id,b)=>A(id,{visibility:b?'visible':'hidden'});
  const RED='#e53935',GR='var(--line)';
+ const big=S.lv.bat>=4;A('plan',{viewBox:big?'-66 0 512 500':'0 0 380 500'});vis('sideIn',big);vis('sideOut',big);
  for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.c<0?'#8e5bd6':y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
- for(let k=0;k<8;k++){
+ for(let k=0;k<12;k++){
   const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k,out=!own&&k>=maxD(S.din);A('it'+k,{opacity:out?.3:1});
   $('il'+k).textContent=own?'R'+(k+1):'';
   vis('ic'+k,own&&!!d);if(d)A('ic'+k,{fill:d.c<0?'#8e5bd6':'var(--yel)'});vis('it'+k,!own||!!d||sel);
   A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
   {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
-   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
+   const sh=k>=8,sw=48/Math.max(1,Math.ceil(tot/2)),y0=sh?sideY(k-8):0;
+   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
   A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
  }
- for(let k=0;k<8;k++){
+ for(let k=0;k<12;k++){
   const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
   const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<OUT/2;
   vis('oc'+k,own&&!gap);vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
   {const on=own&&!gap,n=on?Math.floor(v+1e-6):0,st=52/(OUT/2);
-   for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
+   const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0;
+   for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:'var(--pal)'}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
   A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
   $('om'+k).textContent=!own?'':gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
@@ -811,10 +820,10 @@ function update(){
  // améliorations
  const U=(a,lv,now,next,btn)=>{T['ul-'+a]=lv;T['ud-'+a]=now+(next?' → '+next:'');T['ub-'+a]=btn};
  const nb=(n,w)=>n+' '+w+(n>1?'s':'');
- {const B=BAT[S.lv.bat],N=BAT[S.lv.bat+1];U('bat',B.n,B.d+' portes par côté, racks ×'+fmt(B.r,1)+', parking '+capY(B.pk)+' places max',N?N.d+' portes, racks ×'+fmt(N.r,1)+' ('+capR(S.lv.rk,S.lv.bat+1)+' emplacements), parking '+capY(N.pk)+' places':'',N?'Agrandir':'Maximum')}
+ {const B=BAT[S.lv.bat],N=BAT[S.lv.bat+1];U('bat',B.n,B.d+' portes par côté'+(B.d>8?' (dont 4 sur les flancs)':'')+', racks ×'+fmt(B.r,1)+', parking '+capY(B.pk)+' places max',N?N.d+' portes'+(N.d>8?' (4 de plus sur chaque flanc)':'')+', racks ×'+fmt(N.r,1)+' ('+capR(S.lv.rk,S.lv.bat+1)+' emplacements), parking '+capY(N.pk)+' places':'',N?'Agrandir':'Maximum')}
  const dm=BAT[S.lv.bat].d;
- U('din',nb(S.din.length,'porte'),nb(S.din.length,'camion')+' en même temps · max '+dm+' avec ton bâtiment',S.din.length<dm?S.din.length+1+'':'',S.din.length<dm?'Construire':S.lv.bat<3?'Agrandis le bâtiment':'Maximum');
- U('dout',nb(S.dout.length,'porte'),nb(S.dout.length,'camion')+' en même temps · max '+dm+' avec ton bâtiment',S.dout.length<dm?S.dout.length+1+'':'',S.dout.length<dm?'Construire':S.lv.bat<3?'Agrandis le bâtiment':'Maximum');
+ U('din',nb(S.din.length,'porte'),nb(S.din.length,'camion')+' en même temps · max '+dm+' avec ton bâtiment',S.din.length<dm?S.din.length+1+'':'',S.din.length<dm?'Construire':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum');
+ U('dout',nb(S.dout.length,'porte'),nb(S.dout.length,'camion')+' en même temps · max '+dm+' avec ton bâtiment',S.dout.length<dm?S.dout.length+1+'':'',S.dout.length<dm?'Construire':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum');
  const rr=(f,l)=>fmt(f(l)*wmsM()*60);
  U('ci',S.lv.ci?'Niveau '+S.lv.ci:'Personne',S.lv.ci?rr(rb,S.lv.ci)+' pal./min par porte':'À la main',rr(rb,S.lv.ci+1)+' pal./min',S.lv.ci?'Former':'Embaucher');
  U('pr',S.lv.pr?'Niveau '+S.lv.pr:'Personne',S.lv.pr?rr(pb,S.lv.pr)+' pal./min':'À la main',rr(pb,S.lv.pr+1)+' pal./min',S.lv.pr?'Former':'Embaucher');
@@ -827,7 +836,7 @@ function update(){
   U('ord',S.lv.ord?'Niveau '+S.lv.ord+' · salaire '+fmt(adminR()*60,0)+' €/min':'Personne',L[S.lv.ord],S.lv.ord<2?L[S.lv.ord+1]+' · salaire '+fmt(adminR(S.lv.ord+1)*60,0)+' €/min':'',S.lv.ord?S.lv.ord<2?'Former':'Maximum':'Embaucher')}
  U('mnt',S.lv.mnt?'Niveau '+S.lv.mnt:'Pas de contrat','1 panne toutes les ~'+Math.round(1/brkP()/60)+' min par porte, réparée seule en '+Math.round(fixT())+' s',S.lv.mnt<5?'~'+Math.round(1/brkP(S.lv.mnt+1)/60)+' min, '+Math.round(fixT(S.lv.mnt+1))+' s':'',S.lv.mnt<5?'Signer':'Maximum');
  U('nav',S.lv.nav?'Niveau '+S.lv.nav:'Pas de contrat','Camion express toutes les '+Math.round(callCd())+' s',S.lv.nav<4?Math.round(60*.75**(S.lv.nav+1))+' s':'',S.lv.nav<4?'Négocier':'Maximum');
- {const pm=BAT[S.lv.bat].pk;U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<pm?capY(S.lv.pk+1)+'':'',S.lv.pk<pm?'Agrandir':S.lv.bat<3?'Agrandis le bâtiment':'Maximum')}
+ {const pm=BAT[S.lv.bat].pk;U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<pm?capY(S.lv.pk+1)+'':'',S.lv.pk<pm?'Agrandir':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum')}
  U('secu','Niveau '+S.lv.secu,fmt(brk()*100,1)+' % de casse',S.lv.secu<6?fmt(brk(S.lv.secu+1)*100,1)+' %':'',S.lv.secu<6?'Former':'Maximum');
  U('qa',S.lv.qa?'Niveau '+S.lv.qa:'Personne',S.lv.qa?fmt(qaR()*60)+' litiges/min':'Litiges traités à la main',fmt(qaR(S.lv.qa+1)*60)+' /min',S.lv.qa?'Former':'Embaucher');
  U('itr',S.lv.itr?'Niveau '+S.lv.itr:'Pas en place',S.lv.itr?'+'+fmt(itrR()*60)+' pts de fiabilité/min':'Inventaires complets seulement',S.lv.itr<5?'+'+fmt(itrR(S.lv.itr+1)*60)+' pts/min':'',S.lv.itr<5?'Mettre en place':'Maximum');
