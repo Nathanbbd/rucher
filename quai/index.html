@@ -276,6 +276,7 @@ nav .dot.on{display:block}
 <label class="qty"><span>Palettes</span><input type="number" id="needq" inputmode="numeric" min="0" step="1" value="500"></label>
 <div class="row2"><button data-n="need">Publier la demande</button><button class="alt" data-n="needoff">Plus besoin</button></div>
 <div class="small" data-t="needinfo"></div>
+<div id="needtrack"></div>
 </div>
 <div class="card block"><h3>Camions entre entrepôts</h3><div id="trlist"></div></div>
 <div class="card block"><h3>Fil du réseau</h3><div id="feed"></div></div>
@@ -939,7 +940,8 @@ async function sync(){
  if(net.busy||!G.me||document.hidden)return;net.busy=true;
  try{
   const capTot=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),stock=G.sites.reduce((a,s)=>a+s.stock,0);
-  await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});
+  if(G.need>0&&!G.needDirty){const mine=await sb('joueurs?select=besoin&id=eq.'+G.me);const sv=mine&&mine[0]?+mine[0].besoin:G.need;if(sv<G.need){G.need=Math.max(0,sv);if(!G.need)toast('Ta demande de stock est remplie !')}}
+  await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
   await deliver();
@@ -955,8 +957,9 @@ async function sendPal(){
  const b=document.querySelector('[data-n=send]');b.disabled=true;
  try{
   await sb('transferts',{method:'POST',body:JSON.stringify({de:G.me,vers:dest,palettes:q,camions:n,cadence:4})});
-  S.stock-=q;S.st.trOut+=q;gain(q*TRPRICE*negM(),'caTr');cost_(n*FREIGHT,'freight');
   post(meN()+' envoie '+q+' palettes à '+WHO[dest].n+' ('+n+' camion'+(n>1?'s':'')+')');
+  {const dp=net.players.find(p=>p.id===dest),bes=dp?+dp.besoin||0:0;if(bes>0){const left=Math.max(0,bes-q);try{await sb('joueurs?id=eq.'+dest,{method:'PATCH',body:JSON.stringify({besoin:left})});dp.besoin=left}catch(e){}if(!left)post('Demande de '+WHO[dest].n+' remplie par '+meN())}}
+  S.stock-=q;S.st.trOut+=q;gain(q*TRPRICE*negM(),'caTr');cost_(n*FREIGHT,'freight');
   toast(n+' camion'+(n>1?'s':'')+' en route vers '+WHO[dest].n);
   sync();
  }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
@@ -1005,7 +1008,10 @@ function updNet(){
  set('sendinfo',q>0&&dest?q+' palettes = '+n+' camion'+(n>1?'s':'')+(n>1?' (le dernier avec '+(q-TRK*(n-1))+')':'')+' · trajet '+dur(Math.max(1,TRAVEL(G.me||'nath',dest)))+', puis 4 camions par minute · tu touches '+fmt(q*TRPRICE*negM(),0)+' €, transport '+fmt(n*FREIGHT,0)+' €':'Choisis un cousin et une quantité.');
  set('sendl',net.ok?q>0&&dest?'Envoyer à '+WHO[dest].n:'Envoyer':'Hors ligne');
  const b=document.querySelector('[data-n=send]');if(b)b.disabled=!net.ok||!dest||q<1;
- set('needinfo',G.need>0?'Ta demande en cours : '+fmt(G.need,0)+' palettes.':'Pas de demande en cours.');
+ {const got={};for(const t of net.tr)if(t.vers===G.me&&G.needAt&&Date.parse(t.envoye)>=G.needAt-5000){const g=got[t.de]||(got[t.de]={p:0,done:true});g.p+=t.palettes;if(t.camions_livres<t.camions)g.done=false}
+  const tot=Object.values(got).reduce((a,g)=>a+g.p,0);
+  setH(document.getElementById('needtrack'),G.needInit>0?`<div class="dinfo"><b>Ta demande : ${fmt(G.needInit,0)} palettes</b>${Object.keys(got).map(k=>`<div class="li"><b>${fmt(got[k].p,0)}</b> palettes de ${esc(WHO[k].n)} · ${got[k].done?'arrivées':'en route'}</div>`).join('')||'<div class="li small">Personne n\'a encore envoyé.</div>'}<div class="li">${G.need>0?'Reste <b>'+fmt(G.need,0)+'</b> palettes':'<b style="color:var(--ok)">Demande remplie ✓</b> ('+fmt(tot,0)+' palettes)'}</div></div>`:'')}
+ set('needinfo',G.need>0?'Ta demande en cours : encore '+fmt(G.need,0)+' palettes. Elle baisse toute seule quand tes cousins t\'envoient du stock.':'Pas de demande en cours.');
  document.getElementById('who').hidden=!!G.me;
 }
 document.addEventListener('click',e=>{
@@ -1016,8 +1022,8 @@ document.addEventListener('click',e=>{
  else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
  else if(a==='fill'){setQty(Math.min(+k,Math.floor(S.stock)),true)}
  else if(a==='send')sendPal();
- else if(a==='need'){const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));G.need=v;if(v)post(meN()+' demande '+v+' palettes');save();sync()}
- else if(a==='needoff'){G.need=0;save();sync()}
+ else if(a==='need'){const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));G.need=v;G.needInit=v;G.needAt=Date.now();G.needDirty=true;if(v)post(meN()+' demande '+v+' palettes');save();sync()}
+ else if(a==='needoff'){G.need=0;G.needInit=0;G.needDirty=true;save();sync()}
  renderNet();
 });
 document.getElementById('qty').addEventListener('input',updNet);
