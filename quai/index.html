@@ -596,7 +596,7 @@ function departTr(k){
  const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id),ev=d.to==='evt';
  if(t)t.shipped=(t.shipped||0)+pal;
  gain(pal*(ev?EVPRICE*((t&&evtById(t.evt).mult)||1):TRPRICE)*negM(),ev?'caEv':'caTr');if(d.fl)alFree(d.fl,(ev?EVTRIP:TRAVEL(G.me,d.to))+UNL,true,ev?(t?evtById(t.evt).t:'un événement'):(WHO[d.to]?WHO[d.to].n:'un cousin'),ev?'evt':d.to,pal);else cost_(FREIGHT,'freight');S.st.trOut+=pal;
- if(t){t.sent++;if(ev&&t.res)(G.evq=G.evq||[]).push({e:t.evt,l:1});if(ev&&!t.res){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else (G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString()};if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
+ if(t){t.sent++;if(ev&&t.res)(G.evq=G.evq||[]).push({e:t.evt,l:1});if(ev&&!t.res){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else{(t.loads=t.loads||[]).push(pal);(G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString(),c:[...t.loads]}}if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
  if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti '+(ev?'pour l\'événement':'vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin')));
  S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
 }
@@ -1056,7 +1056,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='59';
+const APPV='60';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1076,7 +1076,7 @@ function rnd(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 const RP=600e3,RA=15*60e3,RTH=[['Commande express','Un client veut ses camions tout de suite'],['Rupture chez un client','Livrer avant que les rayons soient vides'],['Camion en panne','Reprendre le chargement d\'un confrère'],['Arrivage surprise','Un conteneur à vider en vitesse'],['Livraison urgente','Un chantier attend son matériel'],['Coup de chaud','Boissons fraîches pour toute la région']];
 const RMULT=n=>n>=3?2.5:1.5;
 function rushDef(slot,n){const r=rnd(slot*131+7),th=RTH[slot%RTH.length],m=RMULT(n),goal=n>=3?5+Math.floor(r()*3):3+Math.floor(r()*3);return{id:-slot,rush:true,n,mult:m,t:th[0],d:th[1],start:slot*RP,end:slot*RP+RA,goal,prime:Math.round(goal*500*m/100)*100}}
-const onlineIds=()=>net.players.filter(p=>Date.now()-Date.parse(p.maj||0)<45e3).map(p=>p.id);
+const onlineIds=()=>net.players.filter(p=>Date.now()-Date.parse(p.maj||0)<180e3).map(p=>p.id);
 function evtById(id){if(id<0){const d=(G.rushDef||{})[id];return d?{...d}:rushDef(-id,2)}const r=rnd(id*7919),th=EVTH[(id*5)%EVTH.length];return{id,t:th[0],d:th[1],start:id*EVP,end:id*EVP+EVA,goal:Math.round(8+r()*14),prime:Math.round((3000+r()*6000)/500)*500}}
 function evtActive(now=Date.now()){const c=Math.floor(now/EVP),o=[];for(const k in (G.rushDef||{})){const e=G.rushDef[k];if(now>=e.start&&now<e.end)o.push({...e})}for(let id=c-Math.ceil(EVA/EVP)+1;id<=c;id++){const e=evtById(id);if(now>=e.start&&now<e.end)o.push(e)}return o}
 const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
@@ -1090,6 +1090,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:31,t:'Corrections de l\'audit',l:['La prime d\'un événement se partage selon les camions ARRIVÉS avant la fin, plus selon les réservations','Un camion parti juste après un « Refuser la suite » est quand même livré, il n\'est plus perdu','Chaque camion envoyé à un cousin indique son vrai chargement : un camion à moitié plein livre la moitié','Quand tu passes sur une autre appli, tu restes « en ligne » 3 min : le Rush garde son multiplicateur']},
  {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai','Seulement une porte où les événements (ou les cousins) passent avant les clients : une porte « clients en premier » n\'est jamais réservée']},
  {id:29,t:'Camions qui ne changent plus d\'attribution',l:['Un camion réservé reste à celui qui l\'a réservé : le jeu ne le rend que si on n\'en a vraiment plus besoin depuis 30 s, au lieu de le rendre et le reprendre en boucle']},
  {id:28,t:'Navettes toujours en camion de l\'alliance',l:['Corrigé : à l\'ouverture du jeu ou hors ligne, un envoi pouvait partir sans camion de l\'alliance (gratuit et invisible dans le suivi)','Un camion qui arrive décharge 30 s chez le destinataire (« en déchargement chez Nico ») avant d\'être libre']},
@@ -1196,12 +1197,14 @@ function renderAl(){
  if(body._h!==html){body.innerHTML=html;body._h=html}
 }
 const needPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));return nunit==='cam'?v*TRK:v};
-function incoming(){let road=0,load=0;for(const t of net.tr||[]){if(t.vers!==G.me||t.camions_livres>=t.camions)continue;const left=Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK));if(+t.cadence>0){road+=left;continue}const gone=Math.min(left,Math.max(0,(+t.camions_partis||0)-t.camions_livres)*TRK);road+=gone;load+=left-gone}
+function incoming(){let road=0,load=0;for(const t of net.tr||[]){const nT=Math.max(t.camions,+t.camions_partis||0);if(t.vers!==G.me||t.camions_livres>=nT)continue;let dl=0;for(let i=0;i<t.camions_livres;i++)dl+=truckPal(t,i);const left=Math.max(0,(Array.isArray(t.charges)?Math.max(t.palettes,t.charges.reduce((a,b)=>a+b,0)):t.palettes)-dl);if(+t.cadence>0){road+=left;continue}const gone=Math.min(left,Math.max(0,(+t.camions_partis||0)-t.camions_livres)*TRK);road+=gone;load+=left-gone}
  const s0=G.sites[0],park=s0.yard.filter(y=>y.src).reduce((a,y)=>a+y.p,0),dock=s0.din.reduce((a,d)=>a+(d&&d.src?Math.max(0,d.p):0),0);return{road,load,park,dock,sure:road+park+dock,all:road+load+park+dock}}
 function siteVal(s,f){const c=S;S=s;const v=f();S=c;return v}
+// palettes du camion n° idx : son vrai chargement si l'expéditeur l'a envoyé, sinon camions pleins et le reste dans le dernier
+const truckPal=(t,idx)=>Array.isArray(t.charges)&&t.charges[idx]!=null?+t.charges[idx]:idx<t.camions-1?TRK:Math.max(0,t.palettes-TRK*(t.camions-1));
 async function deliver(){
  for(const t of net.tr){
-  if(t.vers!==G.me||t.camions_livres>=t.camions)continue;
+  const nT=Math.max(t.camions,+t.camions_partis||0);if(t.vers!==G.me||t.camions_livres>=nT)continue;
   const s=G.sites[0];let due;
   // cadence 0 = nouveau mode (camions chargés aux quais de l'expéditeur) ; sinon ancien envoi instantané
   if(+t.cadence>0){const el=(Date.now()-Date.parse(t.envoye))/1000-TRAVEL(t.de,t.vers);if(el<0)continue;due=Math.min(t.camions,Math.floor(el/(60/t.cadence))+1)}
@@ -1209,12 +1212,12 @@ async function deliver(){
   let n=Math.min(due-t.camions_livres,siteVal(s,()=>capY())-s.yard.length);if(n<=0)continue;
   const from=t.camions_livres;
   const ok=await sb('transferts?id=eq.'+t.id+'&camions_livres=eq.'+from,{method:'PATCH',body:JSON.stringify({camions_livres:from+n})});if(!ok||!ok.length)continue;
-  for(let i=0;i<n;i++){const idx=from+i,pal=idx<t.camions-1?TRK:t.palettes-TRK*(t.camions-1);s.yard.push({p:pal,tot:pal,x:0,w:0,c:-1,src:WHO[t.de].n});s.st.trIn+=pal}
+  for(let i=0;i<n;i++){const idx=from+i,pal=truckPal(t,idx);s.yard.push({p:pal,tot:pal,x:0,w:0,c:-1,src:WHO[t.de].n});s.st.trIn+=pal}
   t.camions_livres+=n;toast(n+' camion'+(n>1?'s':'')+' de '+WHO[t.de].n+' au parking');
  }
 }
 async function sync(){
- if(net.busy||!G.me||document.hidden)return;net.busy=true;
+ if(net.busy||!G.me)return;net.busy=true;
  try{
   const capTot=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),stock=G.sites.reduce((a,s)=>a+s.stock,0);
   if(G.need>0&&!G.needDirty){const mine=await sb('joueurs?select=besoin&id=eq.'+G.me);const sv=mine&&mine[0]?+mine[0].besoin:G.need;if(sv<G.need){G.need=Math.max(0,sv);if(!G.need){G.needInit=0;toast('Ta demande de stock est remplie !')}}}
@@ -1236,8 +1239,11 @@ async function sync(){
    if(act.length){const c=await sb('contributions?select=*&evt=in.('+act.map(e=>e.id).join(',')+')');const m={},l={},o={};for(const x of c||[]){if(isDep(x)){(l[x.evt]=l[x.evt]||[]).push(Date.parse(x.quand));continue}const by=m[x.evt]||(m[x.evt]={});by[x.joueur]=(by[x.joueur]||0)+x.camions;if(Date.parse(x.quand)<TRACK0)o[x.evt]=(o[x.evt]||0)+x.camions}evNet=m;evLiv=l;evOld=o;evRows={};for(const x of c||[])(evRows[x.evt]=evRows[x.evt]||[]).push(x)}
    {const nw=act.filter(e=>e.id>(G.evSeen||0));if(nw.length){const e=nw[nw.length-1];if(now-e.start<EVA-600e3)popQ.push({evt:e.id});G.evSeen=e.id}}
    // fin d'un événement auquel on a participé : partage de la prime si l'objectif est atteint
-   for(const id in (G.evMine||{})){const pe=evtById(+id);if(now<pe.end)continue;if((G.evDone||{})[id])continue;const c=await sb('contributions?select=*&evt=eq.'+id);const tot=(c||[]).filter(x=>!isDep(x)).reduce((a,x)=>a+x.camions,0);(G.evDone=G.evDone||{})[id]=1;
-    if(tot>=pe.goal){let part=Math.round(pe.prime*G.evMine[id]/tot);if(alOn()){const c=Math.round(part*.2);try{await rpc('alliance_don',{j:G.me,m:c,src:'prime'});part-=c}catch(_){}}G.money+=part;S.st.caEv+=part;G.life+=part;G.runCa+=part;toast('🎉 '+pe.t+' réussi ! Ta part de la prime : '+fmt(part,0)+' €'+(alOn()?' (20 % versés à l\'alliance)':''))}else toast(pe.t+' : objectif manqué ('+tot+' / '+pe.goal+' camions), pas de prime.')}}catch(_){}
+   for(const id in (G.evMine||{})){const pe=evtById(+id);if(now<pe.end+60e3)continue;if((G.evDone||{})[id])continue;const c=await sb('contributions?select=*&evt=eq.'+id);
+    // seuls comptent les camions arrivés avant la fin (et les réservations d'avant le suivi des départs)
+    const arrBy={};for(const x of c||[]){const k=x.joueur.replace('#l','');if(isDep(x)){if(Date.parse(x.quand)+EVTRIP*1e3<=pe.end)arrBy[k]=(arrBy[k]||0)+1}else if(Date.parse(x.quand)<TRACK0)arrBy[k]=(arrBy[k]||0)+x.camions}
+    const tot=Object.values(arrBy).reduce((a,b)=>a+b,0),mineA=arrBy[G.me]||0;(G.evDone=G.evDone||{})[id]=1;
+    if(tot>=pe.goal&&mineA>0){let part=Math.round(pe.prime*mineA/tot);if(alOn()){const c=Math.round(part*.2);try{await rpc('alliance_don',{j:G.me,m:c,src:'prime'});part-=c}catch(_){}}G.money+=part;S.st.caEv+=part;G.life+=part;G.runCa+=part;toast('🎉 '+pe.t+' réussi ! Ta part de la prime : '+fmt(part,0)+' €'+(alOn()?' (20 % versés à l\'alliance)':''))}else if(tot>=pe.goal)toast(pe.t+' réussi, mais aucun de tes camions n\'est arrivé à temps : pas de prime pour toi.');else toast(pe.t+' : objectif manqué ('+tot+' / '+pe.goal+' camions arrivés à temps), pas de prime.')}}catch(_){}
   G.seenNeed=G.seenNeed||{};
   for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
   showPop();
@@ -1245,7 +1251,7 @@ async function sync(){
   try{await alTick()}catch(_){}
   try{while(G.evq&&G.evq.length){const q=G.evq[0];await sb('contributions',{method:'POST',body:JSON.stringify(typeof q==='object'?{evt:q.e,joueur:G.me,camions:1,parti:true}:{evt:q,joueur:G.me,camions:1})});if(typeof q==='object'){(evLiv[q.e]=evLiv[q.e]||[]).push(Date.now());(evRows[q.e]=evRows[q.e]||[]).push({evt:q.e,joueur:G.me,camions:1,parti:true,quand:new Date().toISOString()})}G.evq.shift()}}catch(_){}
  for(const id in (G.trfix||{})){const v=G.trfix[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions:v.c,palettes:v.c?v.p:0})});delete G.trfix[id]}catch(e){}}
-  for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});delete G.trp[id]}catch(e){}}
+  for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});if(v.c)try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({charges:v.c})})}catch(_){}delete G.trp[id]}catch(e){}}
   while(G.outbox&&G.outbox.length){await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})});G.outbox.shift()}
   net.ok=true;net.last=Date.now();net.err='';
  }catch(e){net.ok=false;net.err=location.protocol==='https:'&&!/github\.io$/.test(location.hostname)?'le réseau ne marche que sur nathanbbd.github.io':(e.message||'pas de connexion')}
@@ -1315,9 +1321,9 @@ function renderEvt(){
   setH(document.getElementById('evb'+e.id),Object.keys(WHO).map(k=>{const p=P[k],c=EVCOL[k],w=n=>Math.max(0,n)/sc*100;return (p.arr?`<i style="width:${w(p.arr)}%;background:${c}"></i>`:'')+(p.road?`<i class="rd" style="width:${w(p.road)}%;background:${c}"></i>`:'')+(p.res-p.dep>0?`<i class="rs" style="width:${w(p.res-p.dep)}%;background:${c}"></i>`:'')}).join(''));
   document.querySelectorAll('[data-n=evadd][data-e="'+e.id+'"]').forEach(b=>b.disabled=tot+ +b.dataset.k>e.goal||!net.ok);
   const arr=Object.values(P).reduce((a,p)=>a+p.arr,0),road=Object.values(P).reduce((a,p)=>a+p.road,0);
-  set('evp'+e.id,tot>=e.goal?'✓ Objectif atteint · '+Math.min(arr,e.goal)+' / '+e.goal+' arrivés'+(road?' · '+road+' en route':'')+(tot-Math.min(tot,arr+road)>0?' · '+(tot-arr-road)+' pas encore partis':''):'Il manque '+(e.goal-tot)+' camion'+(e.goal-tot>1?'s':'')+' · '+tot+' / '+e.goal+' réservés');
+  set('evp'+e.id,tot>=e.goal?'✓ Objectif réservé · la prime ne compte que les camions arrivés avant la fin · '+Math.min(arr,e.goal)+' / '+e.goal+' arrivés'+(road?' · '+road+' en route':'')+(tot-Math.min(tot,arr+road)>0?' · '+(tot-arr-road)+' pas encore partis':''):'Il manque '+(e.goal-tot)+' camion'+(e.goal-tot>1?'s':'')+' · '+tot+' / '+e.goal+' réservés');
   {const its=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id),nd=its.reduce((a,t)=>a+(t.need||0),0),rd=its.reduce((a,t)=>a+(t.ready||0),0),dock=S.dout.reduce((a,v,k)=>a+(S.dtr[k]&&its.some(t=>t.id===S.dtr[k].id)?v:0),0);
-   const part=k=>tot>=e.goal&&tot?' · prime ≈ '+fmt(e.prime*P[k].res/tot*(alOn()?.8:1),0)+' €':'';
+   const part=k=>tot>=e.goal&&tot?' · prime ≈ '+fmt(e.prime*P[k].res/tot*(alOn()?.8:1),0)+' € si tout arrive à temps':'';
    setH(document.getElementById('evw'+e.id),!tot&&!its.length?'<div class="small">Personne n\'a encore réservé de camion : sois le premier !</div>':Object.keys(WHO).map(k=>{const p=P[k],me=k===G.me,extra=me&&its.length?`<div class="small">à quai ${fmt(dock,0)} pal. · prêtes ${fmt(rd,0)} · à préparer ${fmt(nd,0)}${S.noTr?' · ⏳ attend un camion de l\'alliance':''}</div>`:'';
     return `<div class="ew${me?' me':''}"><i style="background:${EVCOL[k]}"></i><div><b>${WHO[k].n}${me?' (toi)':''}</b>${p.res?` <span class="small">${p.res} réservé${p.res>1?'s':''} · ${p.dep} parti${p.dep>1?'s':''} · ${p.arr} arrivé${p.arr>1?'s':''}${part(k)}</span>`:' <span class="small">ne participe pas</span>'}${extra}</div></div>`}).join(''));
    setH(document.getElementById('evx'+e.id),its.map(pendLine).join(''))}
