@@ -531,7 +531,8 @@ function assignTr(){
  S.dout.forEach((v,k)=>{
   if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0)return;
   for(const ty of prOf(k)){
-   if(ty==='cli'){if(v>1e-6||S.ready>=1||S.xd>=1)return;continue}
+   // Clients en premier : la porte reste aux clients, sauf quand elle est vide et qu'un envoi a déjà un camion complet prêt (sinon il attendrait pour toujours).
+   if(ty==='cli'){if(v>1e-6)return;if((S.ready>=1||S.xd>=1)&&!S.trq.some(t=>t.left>0&&trAvail(t)>=Math.min(TRK,t.left)-1e-6))return;continue}
    const t=S.trq.find(t=>(ty==='evt')===(t.to==='evt')&&t.left>0&&trAvail(t)>=Math.min(TRK,t.left,8));
    if(!t)continue;
    if(v>1e-6){S.ready+=v;S.dout[k]=0}
@@ -1001,7 +1002,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='35';
+const APPV='36';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1029,6 +1030,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:14,t:'Portes « clients en premier »',l:['Une porte réglée sur « clients en premier » prend quand même un envoi ou un événement dont le camion est entièrement prêt, au lieu de le laisser attendre pour toujours']},
  {id:13,t:'Plus de palettes coincées',l:['Les palettes préparées pour un événement ou un cousin qui n\'avaient plus de camion retournent dans ton stock','Un camion d\'envoi ne reste plus bloqué à attendre des palettes qui n\'existent plus']},
  {id:12,t:'Préparation partagée',l:['Quand tu as un événement ou un envoi et des clients, la préparation alterne : moitié pour chacun','Les demandes remplies disparaissent, les événements complets aussi','Impossible d\'envoyer à un cousin plus que la place libre de son entrepôt, en comptant ce qui est déjà en route']},
  {id:11,t:'Événements plafonnés',l:['Impossible d\'envoyer plus de camions que l\'objectif : chaque carte affiche ce qu\'il reste','Tes camions sont réservés dès que tu les acceptes, pour que tes cousins voient la place restante']},
