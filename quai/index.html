@@ -74,7 +74,7 @@ nav .dot{position:absolute;top:4px;right:calc(50% - 20px);width:10px;height:10px
 nav .dot.on{display:block}
 </style>
 <header>
-<div class="wrap"><div><h1>Quai 33 <button class="gear" data-n="set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div>
+<div class="wrap"><div><h1>Quai 33 <button class="gear" data-n="set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><span id="offb" hidden>⚠️ Hors ligne</span></h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div>
 <div class="upd" id="upd" hidden><div class="wrap"><span>Une nouvelle version du jeu est disponible</span><button data-n="upd">Mettre à jour</button></div></div>
 <div class="ev" id="ev" hidden><div class="wrap"><span data-t="evn"></span><span data-t="evt"></span></div></div>
 </header>
@@ -263,6 +263,8 @@ nav .dot.on{display:block}
 .pend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:13px;margin-top:6px}
 .pend button{padding:6px 10px;min-height:0}
 button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
+#offb{display:inline-block;white-space:nowrap;vertical-align:middle;margin-left:6px;padding:3px 8px;border-radius:8px;background:#c62828;color:#fff;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+#offb[hidden]{display:none}
 .ev1 h4{margin:0;font:800 18px/1.1 "Barlow Condensed",system-ui}
 .evbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--line)}
 .evbar i{display:block;height:100%}
@@ -1034,7 +1036,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='46';
+const APPV='47';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1067,6 +1069,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:24,t:'Indicateur hors ligne',l:['Quand tu n\'es plus connecté, un badge rouge « Hors ligne » apparaît en haut à côté des réglages : les envois, événements et l\'alliance attendent le retour du réseau']},
  {id:23,t:'Événements plus clairs',l:['Pour chaque cousin : camions réservés, partis, arrivés et sa part de prime estimée','Pour toi : palettes à quai, prêtes, à préparer, et si tu attends un camion de l\'alliance','La barre distingue arrivé (plein), en route (rayé) et réservé (pâle)','Un historique : qui a réservé, annulé ou fait partir un camion, et à quelle heure']},
  {id:22,t:'Plus de place = plus d\'envoi',l:['La place libre d\'un cousin compte maintenant tout ce qui roule déjà vers lui, de tous les cousins, et garde 10 % de marge pour ses clients','Celui qui reçoit peut « Refuser la suite » d\'un envoi : les camions pas encore partis sont annulés et les palettes restent chez l\'expéditeur']},
  {id:21,t:'Projection de stock',l:['En violet : ton stock une fois arrivés les camions de tes cousins (en route, en chargement chez eux ou au parking)','Visible sur les racks du plan, la barre des racks, la carte du réseau et la demande de stock']},
@@ -1293,7 +1296,9 @@ function renderEvt(){
  const c=Math.floor(Date.now()/EVP),nx=[1,2].map(i=>evtById(c+i));
  {const on=onlineIds();set('evnext','À venir : '+nx.map(e=>e.t+' à '+new Date(e.start).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})).join(' · ')+' · ⚡ Rush toutes les 10 min quand au moins 2 cousins sont en ligne (×1,5 à deux, ×2,5 à trois) · en ligne : '+(on.map(k=>WHO[k]?WHO[k].n:k).join(', ')||'personne'))}
 }
-function renderNet(){renderEvt();renderAl();
+function offBadge(){const b=document.getElementById('offb');if(!b)return;const off=!navigator.onLine||net.ok===false;b.hidden=!off||!G.me;if(off){b.textContent='⚠️ Hors ligne';b.title=net.err||''}}
+addEventListener('online',()=>{offBadge();sync()});addEventListener('offline',offBadge);
+function renderNet(){renderEvt();renderAl();offBadge();
  const st=net.ok?'en ligne':net.ok===false?'hors ligne · '+net.err:'connexion…';
  const el=document.querySelector('[data-t=netst]');if(el)el.textContent=(WHO[G.me]?meN()+' · '+WHO[G.me].r+' · ':'')+st;
  const P={};for(const p of net.players)P[p.id]=p;
