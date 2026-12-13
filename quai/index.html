@@ -561,10 +561,22 @@ function fixTr(){
   if(t.left<=0&&!S.dtr.some(d=>d&&d.id===t.id)&&S.trq.includes(t)){S.stock+=t.ready;S.trq.splice(S.trq.indexOf(t),1);if(t.to!=='evt'&&t.sent<t.n)(G.trfix=G.trfix||{})[t.id]={c:t.sent,p:t.shipped||t.sent*TRK}}
  }
 }
+// Chaque camion de l'alliance en approche réserve une porte d'expédition : elle reste vide jusqu'à son arrivée (rendez-vous à quai)
+function holdDocks(){
+ S.hold=S.hold||{};const now=Date.now(),cl=S===G.sites[0]&&alNeed()?(G.fl||[]).filter(x=>!x.u):[];
+ for(const k in S.hold)if(!cl.some(x=>x.id===S.hold[k])||S.dtr[k]||k>=S.dout.length)delete S.hold[k];
+ for(const x of cl.sort((a,b)=>(a.arr||0)-(b.arr||0))){if(Object.values(S.hold).includes(x.id))continue;
+  // la porte qui se libère le plus tôt : en attente de remorque, ou à quai mais encore vide
+  const ks=S.dout.map((_,k)=>k).filter(k=>S.hold[k]===undefined&&!S.dtr[k]&&S.bout[k]<=0&&(S.dgap[k]>0||S.dout[k]<1e-6)).sort((a,b)=>S.dgap[a]-S.dgap[b]);
+  if(!ks.length)break;S.hold[ks[0]]=x.id}
+ for(const k in S.hold){const x=cl.find(y=>y.id===S.hold[k]),eta=Math.max(0,((x.arr||0)-now)/1000);if(eta>0){S.dgap[k]=Math.max(S.dgap[k],eta);S.dout[k]>1e-6&&(S.ready+=S.dout[k],S.dout[k]=0)}}
+}
 function assignTr(){
- fixTr();S.noTr=0;
+ fixTr();S.noTr=0;holdDocks();
  S.dout.forEach((v,k)=>{
   if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0)return;
+  // porte réservée par un camion de l'alliance qui vient d'arriver : on y met l'envoi, quel que soit l'ordre de priorité
+  if(S.hold&&S.hold[k]!==undefined){const f=(G.fl||[]).find(x=>x.id===S.hold[k]&&!x.u&&(x.arr||0)<=Date.now()),t=S.trq.find(t=>t.left>0);if(f&&t){f.u=1;if(v>1e-6){S.ready+=v;S.dout[k]=0}const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f.id};S.dct[k]=CUT;delete S.hold[k]}return}
   for(const ty of prOf(k)){
    // Clients en premier : la porte reste aux clients, sauf quand elle est vide et qu'un envoi a déjà un camion complet prêt (sinon il attendrait pour toujours).
    if(ty==='cli'){if(v>1e-6)return;if((S.ready>=1||S.xd>=1)&&!S.trq.some(t=>t.left>0&&trAvail(t)>=Math.min(TRK,t.left)-1e-6))return;continue}
@@ -716,7 +728,7 @@ function updatePlan(){
    for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
   A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
  }
- const nxTr={};if(S===G.sites[0]&&alOn()){const cl=(G.fl||[]).filter(x=>!x.u).sort((a,b)=>(a.arr||0)-(b.arr||0)),gk=S.dout.map((_,k)=>k).filter(k=>S.dgap[k]>0&&S.bout[k]<=0&&!S.dtr[k]).sort((a,b)=>S.dgap[a]-S.dgap[b]);cl.forEach((x,i)=>{if(gk[i]!==undefined)nxTr[gk[i]]=Math.max(S.dgap[gk[i]],((x.arr||0)-Date.now())/1000)})}
+ const nxTr={};for(const k in (S.hold||{}))nxTr[k]=S.dgap[k];
  for(let k=0;k<12;k++){
   const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
   const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<OUT/2;
@@ -1042,7 +1054,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='56';
+const APPV='57';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1076,6 +1088,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai']},
  {id:29,t:'Camions qui ne changent plus d\'attribution',l:['Un camion réservé reste à celui qui l\'a réservé : le jeu ne le rend que si on n\'en a vraiment plus besoin depuis 30 s, au lieu de le rendre et le reprendre en boucle']},
  {id:28,t:'Navettes toujours en camion de l\'alliance',l:['Corrigé : à l\'ouverture du jeu ou hors ligne, un envoi pouvait partir sans camion de l\'alliance (gratuit et invisible dans le suivi)','Un camion qui arrive décharge 30 s chez le destinataire (« en déchargement chez Nico ») avant d\'être libre']},
  {id:27,t:'Compte à rebours d\'arrivée',l:['Sur les quais d\'expédition, « arrive » est remplacé par le compte à rebours avant l\'arrivée de la remorque','En vert quand c\'est un camion de l\'alliance qui arrive pour un événement ou un cousin']},
