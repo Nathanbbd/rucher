@@ -886,7 +886,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
  T.corate=S.lv.co?fmt(coR()*60)+' pal./min par porte':'Chargement à la main';
  S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=tname(d)}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
  S.dout.forEach((v,k)=>{if(S.dgap[k]>0){SV['dout'+k]=EMPTY;T['dout'+k]='Remorque à quai dans '+Math.ceil(S.dgap[k])+' s';W['dout'+k]=0;T['doc'+k]='';F['dout'+k]=false}else{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' pal.';W['dout'+k]=v/OUT;T['doc'+k]='départ '+dur(Math.max(0,S.dct[k]));F['dout'+k]=S.dct[k]<30&&v<OUT/2}});
- document.getElementById('xdcard').hidden=!S.lv.xdz;
+ document.getElementById('xdcard').hidden=true;// carte retirée à la demande : le cross-dock reste visible sur le plan
  const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
  if(tab==='quais')updatePlan();
  if(tab==='grp'&&Math.floor(Date.now()/1000)!==update.ns){renderEvt();update.ns=Math.floor(Date.now()/1000);renderNet()}
@@ -1056,7 +1056,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='58';
+const APPV='59';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
