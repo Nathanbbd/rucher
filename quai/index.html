@@ -32,6 +32,7 @@ button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .big{font-size:17px;min-height:60px;background:var(--asph);color:var(--yel)}
 .bar{position:relative;height:22px;border-radius:6px;background:light-dark(#dcdcd4,#8c939a);overflow:hidden}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--yel);transition:width .2s}
+.bar i.pj{background:#8e5bd6;opacity:.55}
 .bar.full i{background:var(--acc)}
 .bar.xd i{background:var(--xd)}
 .bar span{position:relative;display:block;text-align:center;font-size:13px;font-weight:700;line-height:22px;color:#1d2125}
@@ -172,7 +173,7 @@ nav .dot.on{display:block}
 <div class="grid2">
 <div class="card">
 <h3>Racks</h3>
-<div class="bar" data-b="rk"><i data-w="rk"></i><span data-t="rk"></span></div>
+<div class="bar" data-b="rk"><i class="pj" id="rkpj"></i><i data-w="rk"></i><span data-t="rk"></span></div>
 <div class="small" data-t="rkinfo"></div>
 </div>
 <div class="card">
@@ -319,6 +320,7 @@ nav .dot.on{display:block}
 <div class="small" data-t="needconv"></div>
 <div class="row2"><button data-n="need">Publier la demande</button><button class="alt" data-n="needoff">Plus besoin</button></div>
 <div class="small" data-t="needinfo"></div>
+<div id="needproj"></div>
 <div id="needtrack"></div>
 </div>
 <div class="card block"><h3>Camions entre entrepôts</h3><div id="trlist"></div></div>
@@ -673,7 +675,7 @@ function buildPlan(){
  P.push('<rect x="10" y="147" width="360" height="252" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/>');
  const zone=(id,x,y,w,h,c,t)=>{let z=`<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/><text id="${id}t" x="${x+8}" y="${y+14}"></text>`;for(let i=0;i<12;i++)z+=`<rect id="${id}s${i}" x="${x+8+i*13}" y="${y+21}" width="11" height="11" rx="2" fill="${c}"/>`;return z+'</g>'};
  P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--xd)'));
- for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/>`)}
+ for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/><rect id="rv${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="#8e5bd6" opacity=".55"/>`)}
  P.push('<text id="rkt" x="22" y="326" class="m"></text>');
  P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
  let so='<g id="sideOut">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);so+=`<g data-pick="out-${k}"><rect x="368" y="${y-12}" width="76" height="52" fill="transparent"/><rect id="od${k}" x="370" y="${y}" width="5" height="24" rx="1"/><rect id="ot${k}" x="376" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("op"+k,26)}<rect id="oc${k}" x="426" y="${y}" width="12" height="24" rx="3" fill="var(--acc)"/><text id="ol${k}" x="401" y="${y-3}" text-anchor="middle"></text><text id="om${k}" x="401" y="${y+36}" text-anchor="middle" class="m"></text></g>`}P.push(so+'</g>');
@@ -716,8 +718,9 @@ function updatePlan(){
  sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.');
  {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/capZ())*12),'Prêtes · '+fmt(S.ready,0)+' / '+capZ()+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
- for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)})}
- $('rkt').textContent='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes';
+ const inc=S===G.sites[0]?incoming().all:0,pj=S.stock+inc;
+ for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)});A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
+ $('rkt').innerHTML='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' <tspan style="fill:#8e5bd6;font-weight:700">→ '+fmt(pj,0)+' avec les '+fmt(inc,0)+' qui arrivent'+(pj>capR()?' (trop : +'+fmt(pj-capR(),0)+')':'')+'</tspan>':'');
  // détail de la porte choisie
  const box=$('dockinfo');box.hidden=!pick;
  if(pick){const [w,ks]=pick.split('-'),k=+ks,inb=w==='in',own=inb?k<S.din.length:k<S.dout.length;let t,d,brk=0;
@@ -893,7 +896,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
  T.xd=fmt(S.xd,0)+' / '+capX()+' palettes';W.xd=S.xd/Math.max(1,capX());F.xd=S.lv.xdz&&S.xd>=capX();T.xdn=fmt(FEE.xd*negM(),0)+' € par palette';
  T.xdinfo=F.xd?'Zone pleine : les palettes cross-dock partent en stock et perdent leur bonus.':'Ces palettes passent directement de la réception à l\'expédition, sans préparation.';
  // entrepôt
- T.rk=fmt(S.stock,0)+' / '+capR()+' palettes';W.rk=S.stock/capR();F.rk=S.stock>=capR();
+ {const inc=S===G.sites[0]?incoming().all:0;T.rk=fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' → '+fmt(S.stock+inc,0)+' avec ce qui arrive':'');W.rk=S.stock/capR();F.rk=S.stock>=capR();const e=document.getElementById('rkpj');if(e)e.style.width=Math.min(100,(S.stock+inc)/capR()*100)+'%'}
  T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*60,2)+' € par palette et par minute.';
  T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
  T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?(S.stock<1?' Ça déborde, mais ton stock est vide : c\'est une rupture chez le client, sans pénalité pour toi.':' Ça déborde alors que tu as du stock : commandes perdues !'):'');
@@ -1021,7 +1024,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='43';
+const APPV='44';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1054,6 +1057,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:21,t:'Projection de stock',l:['En violet : ton stock une fois arrivés les camions de tes cousins (en route, en chargement chez eux ou au parking)','Visible sur les racks du plan, la barre des racks, la carte du réseau et la demande de stock']},
  {id:20,t:'Camions à vide',l:['Un camion qui revient à vide affiche chez qui il va ensuite, dans l\'ordre de la file d\'attente : « à vide vers Lulu · arrive dans 40 s »']},
  {id:19,t:'Événements jusqu\'à la livraison',l:['Un événement complet reste affiché tant que tous ses camions ne sont pas arrivés : camions arrivés, en route, et il disparaît une fois tout livré']},
  {id:18,t:'Annuler un envoi',l:['Chaque envoi ou participation à un événement en cours affiche ce qu\'il reste : camions à faire, palettes à préparer et prêtes','Un bouton Annuler remet les palettes en stock, libère le quai et le camion de l\'alliance, et retire tes camions restants de l\'objectif']},
@@ -1146,6 +1150,8 @@ function renderAl(){
  if(body._h!==html){body.innerHTML=html;body._h=html}
 }
 const needPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));return nunit==='cam'?v*TRK:v};
+function incoming(){let road=0,load=0;for(const t of net.tr||[]){if(t.vers!==G.me||t.camions_livres>=t.camions)continue;const left=Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK));if(+t.cadence>0){road+=left;continue}const gone=Math.min(left,Math.max(0,(+t.camions_partis||0)-t.camions_livres)*TRK);road+=gone;load+=left-gone}
+ const park=G.sites[0].yard.filter(y=>y.src).reduce((a,y)=>a+y.p,0);return{road,load,park,all:road+load+park}}
 function siteVal(s,f){const c=S;S=s;const v=f();S=c;return v}
 async function deliver(){
  for(const t of net.tr){
@@ -1275,6 +1281,7 @@ function renderNet(){renderEvt();renderAl();
   if(onlineIds().includes(id))m+=`<circle cx="${x+11}" cy="${y-11}" r="5" fill="#2e9d48" stroke="#fff" stroke-width="1.5"/>`;
   const L=x>200,lx=L?x-22:x+22,an=L?' text-anchor="end"':'';
   m+=`<text x="${lx}" y="${y-2}"${an}>${esc(w.n)} · ${w.r}</text><text x="${lx}" y="${y+12}" class="m"${an}>${p&&+p.capacite>0?fmt(+p.stock,0)+' / '+fmt(+p.capacite,0)+' pal.':'pas encore joué'}</text>`;
+  if(me&&p){const inc=incoming().all;if(inc>=1)m+=`<text x="${lx}" y="${y+(+p.besoin>0?40:26)}" style="fill:#8e5bd6;font-weight:700"${an}>→ ${fmt(+p.stock+inc,0)} avec ce qui arrive</text>`}
   if(p&&+p.besoin>0)m+=`<text x="${lx}" y="${y+26}" style="fill:var(--acc)"${an}>Besoin : ${fmt(+p.besoin,0)} pal.</text>`}
  setH(document.getElementById('map'),m);
  // classement
@@ -1314,11 +1321,13 @@ function updNet(){
  {const got={};for(const t of net.tr)if(t.vers===G.me&&G.needAt&&Date.parse(t.envoye)>=G.needAt-5000){const g=got[t.de]||(got[t.de]={p:0,done:true});g.p+=t.palettes;if(t.camions_livres<t.camions)g.done=false}
   const tot=Object.values(got).reduce((a,g)=>a+g.p,0);
   setH(document.getElementById('needtrack'),G.needInit>0&&G.need>0?`<div class="dinfo"><b>Ta demande : ${fmt(G.needInit,0)} palettes</b>${Object.keys(got).map(k=>`<div class="li"><b>${fmt(got[k].p,0)}</b> palettes de ${esc(WHO[k].n)} · ${got[k].done?'arrivées':'en route'}</div>`).join('')||'<div class="li small">Personne n\'a encore envoyé.</div>'}<div class="li">${G.need>0?'Reste <b>'+fmt(G.need,0)+'</b> palettes':'<b style="color:var(--ok)">Demande remplie ✓</b> ('+fmt(tot,0)+' palettes)'}</div></div>`:'')}
- {const cap=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),st=G.sites.reduce((a,s)=>a+s.stock,0),v=Math.max(0,cap-st);
+ {const cap=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),st=G.sites.reduce((a,s)=>a+s.stock,0),v=Math.max(0,cap-st-incoming().all);
   const nf=[['Remplir mon stock',Math.floor(v)],['La moitié',Math.floor(v/2)],['1 camion',TRK],['3 camions',3*TRK]].filter(x=>x[1]>0);
   const h=nf.map(x=>`<button class="alt" data-n="nfill" data-k="${x[1]}">${x[0]} · ${fmt(x[1],0)} pal.</button>`).join('');const el=document.getElementById('nfills');if(el&&el._h!==h){el.innerHTML=h;el._h=h}
   document.getElementById('needl').textContent=nunit==='cam'?'Camions':'Palettes';document.querySelectorAll('[data-n=nunit]').forEach(b=>b.classList.toggle('on',b.dataset.k===nunit));
-  const q=needPal();set('needconv',q>0?(nunit==='cam'?q+' palettes':'≈ '+Math.ceil(q/TRK)+' camion'+(Math.ceil(q/TRK)>1?'s':''))+' · ta place libre : '+fmt(v,0)+' pal. (≈ '+Math.floor(v/TRK)+' camions)':'')}
+  const q=needPal();set('needconv',q>0?(nunit==='cam'?q+' palettes':'≈ '+Math.ceil(q/TRK)+' camion'+(Math.ceil(q/TRK)>1?'s':''))+' · place libre (en comptant ce qui arrive) : '+fmt(v,0)+' pal. (≈ '+Math.floor(v/TRK)+' camions)':'')}
+ {const I=incoming(),cap=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),st=G.sites.reduce((a,s)=>a+s.stock,0),pj=st+I.all;
+  setH(document.getElementById('needproj'),I.all>=1?`<div class="bar"><i class="pj" style="width:${Math.min(100,pj/cap*100)}%"></i><i style="width:${Math.min(100,st/cap*100)}%"></i><span>${fmt(st,0)} → <b style="color:#8e5bd6">${fmt(pj,0)}</b> / ${fmt(cap,0)} pal.</span></div>${pj>cap?`<div class="small" style="color:#c62828">Attention : ${fmt(pj-cap,0)} palettes de plus que ta place, la réception va bloquer.</div>`:''}<div class="small" style="color:#8e5bd6">Projection : ${[I.road?fmt(I.road,0)+' en route':'',I.load?fmt(I.load,0)+' en chargement chez tes cousins':'',I.park?fmt(I.park,0)+' au parking':''].filter(Boolean).join(' · ')}</div>`:'')}
  set('needinfo',G.need>0?'Ta demande en cours : encore '+fmt(G.need,0)+' palettes. Elle baisse toute seule quand tes cousins t\'envoient du stock.':'Pas de demande en cours.');
  document.getElementById('who').hidden=!!G.me;
 }
