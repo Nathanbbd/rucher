@@ -236,6 +236,9 @@ nav .dot.on{display:block}
 .rk .v{font-weight:800;text-align:end}
 .li{padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .li:first-child{border-top:0}
+.trh{font-weight:800;margin-top:8px;text-transform:none}
+.tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
+.tr.out .tg{background:var(--acc)}.tr.in .tg{background:#8e5bd6}
 .who{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
 .whob{background:var(--card);border-radius:16px;padding:20px;display:grid;gap:10px;width:min(360px,100%)}
 .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
@@ -250,6 +253,7 @@ nav .dot.on{display:block}
 <div class="card block">
 <div class="dhead"><h3>Le réseau des cousins</h3><span class="small" data-t="netst"></span></div>
 <svg id="map" viewBox="0 0 310 295" role="img" aria-label="Carte des trois entrepôts"></svg>
+<div class="small"><b style="color:var(--acc)">→ Orange</b> : tes envois · <b style="color:#8e5bd6">← Violet</b> : ce qu'on t'envoie</div>
 <div class="rank" id="rank"></div>
 </div>
 <div class="card block">
@@ -570,11 +574,11 @@ function updatePlan(){
  const $=id=>document.getElementById(id),A=(id,o)=>{const e=$(id);for(const k in o){const v=String(o[k]);if(e.getAttribute(k)!==v)e.setAttribute(k,v)}};
  const vis=(id,b)=>A(id,{visibility:b?'visible':'hidden'});
  const RED='#e53935',GR='var(--line)';
- for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
+ for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.c<0?'#8e5bd6':y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
  for(let k=0;k<8;k++){
   const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k;
   $('il'+k).textContent=own?'R'+(k+1):'';
-  vis('ic'+k,own&&!!d);vis('it'+k,!own||!!d||sel);
+  vis('ic'+k,own&&!!d);if(d)A('ic'+k,{fill:d.c<0?'#8e5bd6':'var(--yel)'});vis('it'+k,!own||!!d||sel);
   A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
   {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
    for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
@@ -731,7 +735,7 @@ function update(){
  const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
  if(tab==='quais')updatePlan();
  if(tab==='grp'&&Math.floor(Date.now()/1000)!==update.ns){update.ns=Math.floor(Date.now()/1000);renderNet()}
- T.rates='Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
+ T.rates=(S.yard.concat(S.din).some(x=>x&&x.c<0)?'Cabines violettes : camions envoyés par tes cousins. ':'')+'Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
   const cap={rec:ciR()*60*okIn(),pre:prR()*60,exp:coR()*60*okOut()},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
@@ -949,7 +953,8 @@ function renderNet(){
  // carte
  let m='<path d="M175 15 L160 19 L155 26 L150 46 L144 50 L123 63 L116 69 L95 58 L80 56 L87 83 L79 89 L63 93 L49 84 L31 89 L21 99 L22 107 L33 115 L50 117 L56 125 L69 130 L75 131 L74 139 L84 154 L97 165 L99 181 L95 211 L91 231 L88 247 L84 250 L92 260 L106 264 L136 266 L151 273 L163 278 L177 279 L188 278 L185 267 L186 258 L199 249 L205 246 L218 250 L233 253 L245 258 L260 253 L268 244 L274 240 L278 237 L282 226 L266 218 L269 194 L264 176 L265 172 L249 164 L255 141 L268 125 L280 121 L280 109 L285 90 L294 79 L277 74 L262 72 L255 64 L243 61 L226 54 L223 43 L209 49 L197 35 L184 26 Z" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.5" stroke-linejoin="round"/>';
  const enroute=net.tr.filter(t=>t.camions_livres<t.camions);
- for(const t of enroute){const a=POS[WHO[t.de].r],b=POS[WHO[t.vers].r],cx=Math.min(a[0],b[0])-90,cy=(a[1]+b[1])/2;m+=`<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${b[0]} ${b[1]}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 5"/><text x="${cx+8}" y="${cy+4}" text-anchor="end" style="fill:var(--acc)">${t.camions-t.camions_livres} cam.</text>`}
+ m='<defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e5bd6"/></marker></defs>'+m;
+ enroute.forEach((t,i)=>{const out=t.de===G.me,col=out?'var(--acc)':'#8e5bd6',a=POS[WHO[t.de].r],b=POS[WHO[t.vers].r],off=(out?-90:-130)-i*12,cx=Math.min(a[0],b[0])+off,cy=(a[1]+b[1])/2,ux=b[0]-a[0],uy=b[1]-a[1],L=Math.hypot(ux,uy)||1,ex=b[0]-ux/L*18,ey=b[1]-uy/L*18;m+=`<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${ex.toFixed(0)} ${ey.toFixed(0)}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#${out?'ao':'ai'})"/><text x="${(.25*a[0]+.5*cx+.25*ex-6).toFixed(0)}" y="${(.25*a[1]+.5*cy+.25*ey+4).toFixed(0)}" text-anchor="end" style="fill:${col}">${out?'→ ':'← '}${t.camions-t.camions_livres} cam.</text>`});
  for(const id in WHO){const w=WHO[id],[x,y]=POS[w.r],p=P[id],me=id===G.me;
   m+=`<circle cx="${x}" cy="${y}" r="15" fill="${me?'var(--yel)':'var(--asph)'}" stroke="var(--ink)" stroke-width="${me?2:0}"/><text x="${x}" y="${y+4}" text-anchor="middle" style="fill:${me?'#1d2125':'#fff'}">${w.n[0]}</text>`;
   const L=x>200,lx=L?x-22:x+22,an=L?' text-anchor="end"':'';
@@ -960,9 +965,10 @@ function renderNet(){
  const pl=[...net.players].sort((a,b)=>b.ca-a.ca);
  setH(document.getElementById('rank'),pl.length?pl.map((p,i)=>`<div class="rk${p.id===G.me?' me':''}"><span class="pos">${i+1}</span><div><b>${esc(p.nom)}</b> <span class="small">${esc(p.region)} · ${p.sites} site${p.sites>1?'s':''} · ${p.trophees} trophées · réputation ${p.reputation}</span></div><span class="v">${fmt(+p.ca,0)} €<br><span class="small">${fmt(+p.service,0)} % service</span></span></div>`).join(''):'<div class="small">Le classement apparaît dès la première connexion.</div>');
  // camions en route
- const tl=net.tr.slice(0,10).map(t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,eta=TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
-  return `<div class="li">${out?'Vers':'De'} <b>${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):t.camions_livres+' / '+t.camions+' livrés':'livré'}</div>`}).join('');
- setH(document.getElementById('trlist'),tl||'<div class="small">Aucun transfert pour l\'instant.</div>');
+ const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,eta=TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
+  return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):t.camions_livres+' / '+t.camions+' arrivés':'terminé'}</div>`};
+ const tin=net.tr.filter(t=>t.vers===G.me).slice(0,6),tout=net.tr.filter(t=>t.de===G.me).slice(0,6);
+ setH(document.getElementById('trlist'),(tin.length||tout.length)?'<div class="small trh">Tu reçois</div>'+(tin.map(line).join('')||'<div class="li small">Rien en route vers toi.</div>')+'<div class="small trh">Tu envoies</div>'+(tout.map(line).join('')||'<div class="li small">Aucun envoi.</div>'):'<div class="small">Aucun transfert pour l\'instant.</div>');
  setH(document.getElementById('feed'),net.feed.length?net.feed.map(f=>`<div class="li">${esc(f.message)} <span class="small">· ${new Date(f.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="small">Rien pour l\'instant.</div>');
  // destinations
  const others=Object.keys(WHO).filter(k=>k!==G.me);if(!others.includes(dest))dest=others.reduce((x,k)=>(P[k]&&+P[k].besoin)>(P[x]&&+P[x].besoin||0)?k:x,others[0]);
