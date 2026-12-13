@@ -546,7 +546,7 @@ function unload(d,n){
 }
 function depart(k){
  const L=S.dout[k];
- if(L>=1){S.st.tOut++;S.st.fillSum+=L/OUT;gain(L*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
+ if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(L*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
  S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
 }
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
@@ -581,7 +581,7 @@ function holdDocks(){
 // Quai de l'alliance : une porte en plus, payée par la caisse, où les camions de l'alliance emportent les palettes clients en trop
 const QAP=25000,QACOM=.15,QATRIP=60;
 const qaOn=()=>S===G.sites[0]&&!!G.qal&&alNeed();
-const qaOver=()=>S.ready>=Math.max(TRK,OUT*S.dout.length);
+const qaOver=()=>S.ready>=Math.max(TRK,outC()*S.dout.length);
 const qaNeed=()=>qaOn()&&!(S.qa&&S.qa.fl)&&qaOver();
 function qaStep(dt){
  if(!qaOn()){return}S.qa=S.qa||{};const q=S.qa;
@@ -620,18 +620,20 @@ function departTr(k){
 function loadOut(k,n){
  if(S.dgap[k]>0)return 0;
  if(S.dtr[k]){const t=S.trq.find(x=>x.id===S.dtr[k].id),m=Math.max(0,Math.min(n,S.dtr[k].cap-S.dout[k],t?trAvail(t):1e9));if(t&&t.need!==undefined)t.ready-=m;S.dout[k]+=m;if(S.dout[k]>=S.dtr[k].cap-1e-6)departTr(k);return m}
- const fx=Math.min(n,S.xd,OUT-S.dout[k]);
+ const oc=outC(),fx=Math.min(n,S.xd,oc-S.dout[k]);
  if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
- const fr=Math.min(n-fx,S.ready,OUT-S.dout[k]);
+ const fr=Math.min(n-fx,S.ready,oc-S.dout[k]);
  if(fr>0){S.ready-=fr;S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
- if(S.dout[k]>=OUT-1e-6)depart(k);
+ if(S.dout[k]>=oc-1e-6)depart(k);
  return fx+fr;
 }
+// remorque client : 26 palettes au départ, plus grande avec le niveau du bâtiment (semi, méga-remorque…) et du chargement
+const outC=()=>Math.round(OUT*(1+.5*S.lv.bat+.06*S.lv.co));
 // ce que les portes d'expédition peuvent vraiment sortir par minute (remorque de OUT pal. + GAP s d'attente entre deux)
-const doorCap=()=>{const r=coR();return r>0?S.dout.length*OUT*60/(GAP+OUT/r):0};
+const doorCap=()=>{const r=coR(),o=outC();return r>0?S.dout.length*o*60/(GAP+o/r):0};
 // la zone « prêtes » ne dépasse pas 2 min de ce que les portes peuvent sortir : au-delà, les préparateurs attendent
-const readyCap=()=>Math.min(capZ(),Math.max(OUT*S.dout.length,2*doorCap()));
-function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,readyCap()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
+const readyCap=()=>Math.min(capZ(),Math.max(outC()*S.dout.length,2*doorCap()));
+function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,(S.back>=backMax()*.9?capZ():readyCap())-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
 function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 0;S.lit-=n;S.stock+=n;S.st.litT+=n;return n}
 
 function stepSite(dt){
@@ -661,7 +663,7 @@ function stepSite(dt){
   if(S.lv.ord>=2){let pool=r*ok.length;for(const k of ok){if(pool<=0)break;pool-=loadOut(k,Math.min(pool,r*2))}}
   else for(const k of ok)loadOut(k,r);
  }
- S.dout.forEach((_,k)=>{if(S.dtr[k]){S.dct[k]=CUT;return}if(S.dgap[k]===0&&S.dct[k]<=0){if(S.lv.ord>=2&&!S.dpp[k]&&S.dout[k]<OUT/2&&S.dout[k]>=1){S.dpp[k]=1;S.dct[k]+=60}else depart(k)}});
+ S.dout.forEach((_,k)=>{if(S.dtr[k]){S.dct[k]=CUT;return}if(S.dgap[k]===0&&S.dct[k]<=0){if(S.lv.ord>=2&&!S.dpp[k]&&S.dout[k]<outC()/2&&S.dout[k]>=1){S.dpp[k]=1;S.dct[k]+=60}else depart(k)}});
  const pay=(payR()+adminR())*dt;if(pay>0)cost_(pay,'wage');
 }
 const agg=k=>G.sites.reduce((a,s)=>a+s.st[k],0);
@@ -754,10 +756,10 @@ function updatePlan(){
  const nxTr={};for(const k in (S.hold||{}))nxTr[k]=S.dgap[k];
  for(let k=0;k<12;k++){
   const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
-  const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<OUT/2;
+  const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<outC()/2;
   vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':'var(--acc)'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
-  {const on=own&&!gap,n=on?Math.floor(v+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
+  {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/outC()*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
    const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0;
    for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:'var(--pal)'}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
   A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
@@ -906,7 +908,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
  T.cirate=S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'Déchargement à la main';
  T.corate=S.lv.co?fmt(coR()*60)+' pal./min par porte':'Chargement à la main';
  S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=tname(d)}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
- S.dout.forEach((v,k)=>{if(S.dgap[k]>0){SV['dout'+k]=EMPTY;T['dout'+k]='Remorque à quai dans '+Math.ceil(S.dgap[k])+' s';W['dout'+k]=0;T['doc'+k]='';F['dout'+k]=false}else{SV['dout'+k]=truckSVG(v,OUT,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+OUT+' pal.';W['dout'+k]=v/OUT;T['doc'+k]='départ '+dur(Math.max(0,S.dct[k]));F['dout'+k]=S.dct[k]<30&&v<OUT/2}});
+ S.dout.forEach((v,k)=>{if(S.dgap[k]>0){SV['dout'+k]=EMPTY;T['dout'+k]='Remorque à quai dans '+Math.ceil(S.dgap[k])+' s';W['dout'+k]=0;T['doc'+k]='';F['dout'+k]=false}else{const oc=outC();SV['dout'+k]=truckSVG(v,oc,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+oc+' pal.';W['dout'+k]=v/oc;T['doc'+k]='départ '+dur(Math.max(0,S.dct[k]));F['dout'+k]=S.dct[k]<30&&v<oc/2}});
  document.getElementById('xdcard').hidden=true;// carte retirée à la demande : le cross-dock reste visible sur le plan
  const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
  if(tab==='quais')updatePlan();
@@ -1077,7 +1079,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='67';
+const APPV='68';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1111,6 +1113,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:37,t:'Remorques plus grandes',l:['Les remorques client grossissent avec ton bâtiment et ton chargement (26 palettes au départ, jusqu\'à plus de 90) : tes portes sortent enfin ce que tu prépares','Plus aucune commande perdue à cause de la limite de préparation : si ta file de commandes va déborder, tes préparateurs continuent']},
  {id:36,t:'Préparation calée sur les portes',l:['La zone « prêtes » affiche sa vraie limite : « 1 054 / 1 022 (limite des portes) »','Tes préparateurs s\'arrêtent quand les palettes prêtes dépassent 2 min de ce que tes portes peuvent sortir : plus de tas de palettes qui ne descendent pas','Les commandes s\'accumulent alors en attente, et c\'est elles que tes cousins peuvent reprendre quand tu déborde']},
  {id:35,t:'Entraide : quai de l\'alliance et commandes réaffectées',l:['Quai de l\'alliance : la caisse installe une porte en plus chez un cousin (25 000 €). Quand ses palettes prêtes débordent, les camions de l\'alliance viennent les charger et les livrer à ses clients (15 % de la vente pour la caisse)','Commandes à reprendre : quand un cousin est saturé, une partie de ses commandes est proposée aux autres. Celui qui reprend les prépare avec son stock et ses portes, touche la vente et verse 10 % de commission','Tes commandes reprises de cousins sont indiquées sur le plan : « dont X de cousins »']},
  {id:34,t:'Cousin hors ligne',l:['Dans un événement, un cousin qui a réservé des camions mais n\'a pas le jeu ouvert est marqué « hors ligne » : ses camions ne peuvent partir que quand il revient']},
