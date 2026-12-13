@@ -627,7 +627,11 @@ function loadOut(k,n){
  if(S.dout[k]>=OUT-1e-6)depart(k);
  return fx+fr;
 }
-function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,capZ()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
+// ce que les portes d'expédition peuvent vraiment sortir par minute (remorque de OUT pal. + GAP s d'attente entre deux)
+const doorCap=()=>{const r=coR();return r>0?S.dout.length*OUT*60/(GAP+OUT/r):0};
+// la zone « prêtes » ne dépasse pas 2 min de ce que les portes peuvent sortir : au-delà, les préparateurs attendent
+const readyCap=()=>Math.min(capZ(),Math.max(OUT*S.dout.length,2*doorCap()));
+function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,readyCap()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
 function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 0;S.lit-=n;S.stock+=n;S.st.litT+=n;return n}
 
 function stepSite(dt){
@@ -1073,7 +1077,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='65';
+const APPV='66';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1107,6 +1111,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:36,t:'Préparation calée sur les portes',l:['Tes préparateurs s\'arrêtent quand les palettes prêtes dépassent 2 min de ce que tes portes peuvent sortir : plus de tas de palettes qui ne descendent pas','Les commandes s\'accumulent alors en attente, et c\'est elles que tes cousins peuvent reprendre quand tu déborde']},
  {id:35,t:'Entraide : quai de l\'alliance et commandes réaffectées',l:['Quai de l\'alliance : la caisse installe une porte en plus chez un cousin (25 000 €). Quand ses palettes prêtes débordent, les camions de l\'alliance viennent les charger et les livrer à ses clients (15 % de la vente pour la caisse)','Commandes à reprendre : quand un cousin est saturé, une partie de ses commandes est proposée aux autres. Celui qui reprend les prépare avec son stock et ses portes, touche la vente et verse 10 % de commission','Tes commandes reprises de cousins sont indiquées sur le plan : « dont X de cousins »']},
  {id:34,t:'Cousin hors ligne',l:['Dans un événement, un cousin qui a réservé des camions mais n\'a pas le jeu ouvert est marqué « hors ligne » : ses camions ne peuvent partir que quand il revient']},
  {id:33,t:'Dépôt de l\'alliance',l:['Tous les camions libres attendent au dépôt de l\'alliance, à égale distance de vous trois : chaque camion réservé met 45 s pour venir à vide, pour tout le monde','Après une livraison : trajet chargé, 30 s de déchargement, puis retour à vide au dépôt (45 s) avant d\'être libre','Le suivi montre chaque étape : à vide vers toi, à quai, en route, en déchargement, retour au dépôt, libre']},
@@ -1267,7 +1272,7 @@ async function offTick(){
   if(o.statut==='pris'&&!o.paye){const ok=await sb('offres?id=eq.'+o.id+'&paye=eq.false',{method:'PATCH',body:JSON.stringify({paye:true})});if(ok&&ok.length){G.money+=+o.commission;toast('🤝 '+(WHO[o.preneur]?WHO[o.preneur].n:'Un cousin')+' reprend '+o.palettes+' pal. de tes commandes · commission +'+fmt(+o.commission,0)+' €')}delete G.offMine[o.id]}
   else if(o.statut==='ouvert'&&m&&Date.now()-m.at>OFFTTL){const ok=await sb('offres?id=eq.'+o.id+'&statut=eq.ouvert',{method:'PATCH',body:JSON.stringify({statut:'expire'})});if(ok&&ok.length){s0.back+=m.n;delete G.offMine[o.id];toast('Personne n\'a repris tes '+m.n+' palettes de commandes : elles reviennent chez toi')}}}
  const open=net.off.some(o=>o.de===G.me&&o.statut==='ouvert');
- const sat=siteVal(s0,()=>S.ready>=capZ()*.8&&S.back>=100);
+ const sat=siteVal(s0,()=>S.ready>=readyCap()*.9&&S.back>=50);
  if(!open&&sat&&Date.now()-(G.offLast||0)>5*60e3&&net.players.some(p=>p.id!==G.me&&Date.now()-Date.parse(p.maj||0)<180e3)){
   const n=Math.min(300,Math.floor(s0.back/2),Math.max(50,Math.floor(siteVal(s0,()=>backMax())/2))),com=Math.round(n*FEE.out*siteVal(s0,()=>negM())*OFFCOM);
   const r=await sb('offres',{method:'POST',body:JSON.stringify({de:G.me,palettes:n,commission:com})});
