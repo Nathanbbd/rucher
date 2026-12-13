@@ -610,7 +610,7 @@ function loadOut(k,n){
  if(S.dout[k]>=OUT-1e-6)depart(k);
  return fx+fr;
 }
-function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,capZ()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.fiab=Math.max(60,S.fiab-.004*n);return n}
+function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,capZ()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;S.fiab=Math.max(60,S.fiab-.004*n);return n}
 function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 0;S.lit-=n;S.stock+=n;S.st.litT+=n;return n}
 
 function stepSite(dt){
@@ -1056,7 +1056,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='63';
+const APPV='64';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1224,12 +1224,26 @@ async function deliver(){
   t.camions_livres+=n;toast(n+' camion'+(n>1?'s':'')+' de '+WHO[t.de].n+' au parking');
  }
 }
+// Diagnostic envoyé au serveur à chaque synchro (pour analyser les parties) : équipement, débits, files d'attente
+function diagSnap(){const s0=G.sites[0],st=s0.st,now=Date.now(),r=x=>Math.round(x*10)/10;
+ const cum={prep:st.prPal||0,charge:st.outPal||0,recu:st.inPal||0,envois:st.trOut||0,cross:st.xdPal||0,camSortis:st.tOut||0,camEntres:st.tIn||0};
+ // débits mesurés : écart avec un point pris il y a 2 à 10 min
+ G.dg=G.dg||{t:now,c:cum};let mes=null;const dm=(now-G.dg.t)/60e3;if(dm>=2){mes={};for(const k in cum)mes[k]=r((cum[k]-(G.dg.c[k]||0))/dm);mes.minutes=r(dm)}if(dm>=10)G.dg={t:now,c:cum};
+ return siteVal(s0,()=>({v:APPV,quand:new Date(now).toISOString(),poste:shift(),equipe:S.staff[shift()],niveaux:{...S.lv},
+  portes:{reception:S.din.length,expedition:S.dout.length,expEnPanne:S.bout.filter(b=>b>0).length,expAttenteRemorque:S.dgap.filter(g=>g>0).length,expEnvoi:S.dtr.filter(Boolean).length,expReserveesAlliance:Object.keys(S.hold||{}).length,recEnPanne:S.bin.filter(b=>b>0).length},
+  priorites:S.dpr,
+  debitsTheoriquesParMin:{reception:r(ciR()*60*S.din.length),preparation:r(prR()*60),chargement:r(coR()*60*S.dout.length)},
+  debitsMesuresParMin:mes,
+  niveauxDeStock:{stock:Math.round(S.stock),capacite:capR(),commandes:Math.round(S.back),pretes:Math.round(S.ready),zonePretesMax:capZ(),crossDock:Math.round(S.xd),parking:S.yard.length,parkingMax:capY()},
+  envois:{enCours:S.trq.length,palettesAPreparer:Math.round(S.trq.reduce((a,t)=>a+(t.need||0),0)),palettesPretes:Math.round(S.trq.reduce((a,t)=>a+(t.ready||0),0)),camionsAlliance:(G.fl||[]).length,attenteCamion:S.noTr||0},
+  attenteMoyenneCamionsS:st.waitN?r(st.waitSum/st.waitN):0,fiabilite:r(S.fiab),argent:Math.round(G.money),cumuls:cum}))}
 async function sync(){
  if(net.busy||!G.me)return;net.busy=true;
  try{
   const capTot=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),stock=G.sites.reduce((a,s)=>a+s.stock,0);
   if(G.need>0&&!G.needDirty){const mine=await sb('joueurs?select=besoin&id=eq.'+G.me);const sv=mine&&mine[0]?+mine[0].besoin:G.need;if(sv<G.need){G.need=Math.max(0,sv);if(!G.need){G.needInit=0;toast('Ta demande de stock est remplie !')}}}
   await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
+  try{await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({diag:diagSnap()})})}catch(_){}
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
   try{const all=await sb('transferts?select=id,de,vers,palettes,camions,camions_livres&order=envoye.desc&limit=100');net.inc={};for(const t of all||[]){if(t.camions_livres>=t.camions)continue;net.inc[t.vers]=(net.inc[t.vers]||0)+Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK))}}catch(_){}
