@@ -243,6 +243,10 @@ nav .dot.on{display:block}
 .tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
 .pop{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:15;background:var(--card);border:3px solid #8e5bd6;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 8px 24px #0005;max-width:520px;margin:0 auto}
 .pop #popt{font-size:17px}
+.news{max-height:80vh;overflow-y:auto}
+.news h3{margin:10px 0 4px;font-size:16px}
+.news ul{margin:0;padding-left:18px}
+.news li{margin:3px 0}
 .who{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
 .whob{background:var(--card);border-radius:16px;padding:20px;display:grid;gap:10px;width:min(360px,100%)}
 .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
@@ -337,6 +341,7 @@ body.qa-on{padding-bottom:166px}
 <button class="alt" data-x="import" id="impbtn">Importer ce code</button>
 <div class="small" id="savemsg" aria-live="polite"></div>
 </div>
+<button class="alt reset" data-n="newsall">Voir les nouveautés</button>
 <button class="alt reset" data-a="reset" data-t="resetl">Tout recommencer à zéro</button>
 </section>
 
@@ -353,6 +358,7 @@ body.qa-on{padding-bottom:166px}
 </nav>
 <div id="toast"></div>
 <div class="pop" id="pop" hidden><div><b id="popt"></b><div class="small" id="popd"></div></div><div class="row2"><button data-n="popgo">Envoyer</button><button class="alt" data-n="popno">Plus tard</button></div></div>
+<div class="who" id="news" hidden><div class="whob news"><h2>Quoi de neuf ?</h2><div id="newsl"></div><button data-n="newsok">C'est parti</button></div></div>
 <div class="who" id="who" hidden><div class="whob"><h2>Qui es-tu ?</h2><p class="small">Ton entrepôt fait partie du réseau des cousins.</p>
 <button data-n="me" data-k="nath">Nath · Sud</button><button data-n="me" data-k="nico">Nico · Centre</button><button data-n="me" data-k="lulu">Lulu · Nord</button><p class="small" id="whoc">Attention : ce choix est définitif sur cet appareil.</p></div></div>
 
@@ -936,6 +942,19 @@ const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,2
 const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,unit='pal',popQ=[];
+// Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
+const NEWS=[
+ {id:1,t:'Le réseau des cousins',l:['Carte de France avec les 3 entrepôts, classement et fil du réseau','Envoi de palettes à un cousin, en palettes ou en camions, avec un bouton « Remplir son entrepôt »','Camions envoyés en vert, reçus en violet']},
+ {id:2,t:'Demandes de stock',l:['Une pop-up s\'affiche quand un cousin demande du stock, quel que soit l\'onglet','La demande baisse dès qu\'on t\'envoie des palettes et disparaît une fois remplie','Suivi : qui t\'a envoyé quoi, en route ou arrivé']},
+ {id:3,t:'Agrandissement du bâtiment',l:['Plus de sites en plus : tu agrandis ton bâtiment (Améliorer → Bâtiment)','Jusqu\'à la Méga-plateforme : 12 portes de chaque côté, dont 4 sur les flancs']},
+ {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
+ {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']}
+];
+const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-news';
+function newsSeen(){try{return +localStorage.getItem(NKEY)||0}catch(e){return NEWSV}}
+function showNews(all){const seen=all?0:newsSeen(),items=NEWS.filter(n=>n.id>seen).reverse();if(!items.length)return;
+ document.getElementById('newsl').innerHTML=items.map(n=>`<h3>${n.t}</h3><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');document.getElementById('news').hidden=false}
+function markNews(){try{localStorage.setItem(NKEY,NEWSV)}catch(e){}}
 function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
 const qtyPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('qty').value||0));return Math.min(unit==='cam'?v*33:v,Math.floor(S.stock))};
 const setQty=(pal,down)=>{pal=Math.max(0,Math.floor(pal));document.getElementById('qty').value=unit==='cam'?Math.max(down?0:1,(down?Math.floor:Math.ceil)(pal/33)):pal};
@@ -1048,7 +1067,9 @@ function updNet(){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.k,a=b.dataset.n,qi=document.getElementById('qty');
- if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
+ if(a==='newsok'){document.getElementById('news').hidden=true;markNews();return}
+ if(a==='newsall'){showNews(true);return}
+ if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
  else if(a==='popno'){popQ.shift();showPop()}
  else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
@@ -1072,6 +1093,7 @@ if(away>30)catchUp(away,'Pendant ton absence : ');
 else if(agg('tIn')===0)toast('Un camion arrive : décharge-le à la main, puis prépare et charge les commandes !');
 showTab(t0);
 renderNet();sync();
+if(G.me)showNews();
 
 let last=performance.now(),acc=0,hA=0,hT=0;
 setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-last)/1000);last=now;step(dt);acc+=dt;
