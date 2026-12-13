@@ -1056,7 +1056,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='60';
+const APPV='61';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1090,6 +1090,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:32,t:'Le camion le plus proche, même après coup',l:['Si un camion de l\'alliance se libère chez toi pendant qu\'un autre arrive encore à vide de loin, le jeu prend celui qui est déjà là et rend l\'autre']},
  {id:31,t:'Corrections de l\'audit',l:['La prime d\'un événement se partage selon les camions ARRIVÉS avant la fin, plus selon les réservations','Un camion parti juste après un « Refuser la suite » est quand même livré, il n\'est plus perdu','Chaque camion envoyé à un cousin indique son vrai chargement : un camion à moitié plein livre la moitié','Quand tu passes sur une autre appli, tu restes « en ligne » 3 min : le Rush garde son multiplicateur']},
  {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai','Seulement une porte où les événements (ou les cousins) passent avant les clients : une porte « clients en premier » n\'est jamais réservée']},
  {id:29,t:'Camions qui ne changent plus d\'attribution',l:['Un camion réservé reste à celui qui l\'a réservé : le jeu ne le rend que si on n\'en a vraiment plus besoin depuis 30 s, au lieu de le rendre et le reprendre en boucle']},
@@ -1159,6 +1160,13 @@ async function alTick(){
  want-=G.fl.filter(x=>!x.u&&!x.idle).length;net.alWhy='';
  if(want<=0)await rpc('alliance_reserver',{j:G.me,d:null});
  while(want>0){const r=await rpc('alliance_reserver',{j:G.me,d:new Date(since).toISOString()});if(!r||!r.id){net.alWhy=r&&r.why||'camion';break}G.fl.push({id:r.id,resa:r.resa,at:Date.now(),arr:Date.now()+(+r.eta||0)*1e3});want--}
+ // un camion libre est déjà chez moi alors qu'un autre arrive encore à vide de loin : on prend celui d'ici et on rend l'autre
+ if(since<Infinity){let here=(f||[]).filter(x=>Date.parse(x.libre_a)<=now&&x.lieu===G.me).length;
+  for(const c of G.fl.filter(x=>!x.u&&(x.arr||0)-now>8e3).sort((a,b)=>(b.arr||0)-(a.arr||0))){if(here<=0)break;
+   const r=await rpc('alliance_reserver',{j:G.me,d:new Date(since).toISOString()});if(!r||!r.id)break;
+   G.fl.push({id:r.id,resa:r.resa,at:Date.now(),arr:Date.now()+(+r.eta||0)*1e3});
+   if((+r.eta||0)*1e3<(c.arr||0)-now-5e3){c.arr=0;alFree(c.id,0,false,null);here--}else{alFree(r.id,0,false,null);break}}
+  while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}}
  try{net.al.file=await sb('attente?select=joueur,depuis&order=depuis')||[]}catch(_){net.al.file=[]}
  const t2=await sb('flotte?select=*&order=id');net.al.fl=t2||net.al.fl;const a2=await sb('alliance?select=caisse&id=eq.1');if(a2&&a2[0])net.al.caisse=+a2[0].caisse;
 }
