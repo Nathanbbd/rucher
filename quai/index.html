@@ -89,6 +89,10 @@ nav .dot.on{display:block}
 #plan text.w{fill:#e53935}
 #plan [data-pick]{cursor:pointer}
 #plan .sel{stroke:var(--xd)!important;stroke-width:3!important}
+.prio{grid-column:1/-1;display:grid;gap:6px}
+.prio .pr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
+.prio .pr button{min-height:36px;padding:2px 12px}
+.prio .n{font:800 18px "Barlow Condensed",system-ui;text-align:center}
 .dockinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 .dock.broken{border-color:var(--acc);background:light-dark(#fff1ec,#3a221b)}
 .fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--acc)}
@@ -127,6 +131,7 @@ nav .dot.on{display:block}
 <div class="small" data-t="rates"></div>
 <div class="dockinfo" id="dockinfo" hidden>
 <div><b id="di-t"></b><div class="small" id="di-d"></div></div>
+<div id="di-pr" class="prio"></div>
 <button data-a="fix" id="di-fix">Technicien<span class="p">200 €</span></button>
 <button data-a="din" id="di-bin">Construire<span class="p"></span></button>
 <button data-a="dout" id="di-bout">Construire<span class="p"></span></button>
@@ -397,7 +402,7 @@ const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720,CUT=120,GAP=15,FREIGHT=30;
 const KEY='quai33-v3';
 const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0,brk:0,repair:0,caTr:0,trOut:0,trIn:0,caEv:0});
 const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0,mnt:0,ord:0,bat:0});
-const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],dpp:[0],bin:[0],bout:[0],dtr:[],trq:[],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
+const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],dpp:[0],bin:[0],bout:[0],dtr:[],trq:[],dpr:[],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},me:keep?keep.me:null,need:0,outbox:[],hist:[],best:0,t:Date.now()});
 let G=null;
 try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -495,15 +500,19 @@ function depart(k){
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
 // need = palettes encore à préparer, ready = préparées et pas encore chargées (anciens transferts : déjà prélevés du stock)
 const trAvail=t=>t.need===undefined?1e9:t.ready;
+const PRDEF=['evt','cou','cli'],PRN={cli:'Clients',evt:'Événements',cou:'Cousins'};
+const prOf=k=>S.dpr[k]||PRDEF;
 function assignTr(){
- for(const t of S.trq){
-  if(t.left<=0)continue;const cap=Math.min(TRK,t.left);
-  if(trAvail(t)<Math.min(cap,8))continue; // on attend d'avoir un minimum de palettes prêtes
-  let k=S.dout.findIndex((v,j)=>!S.dtr[j]&&S.dgap[j]===0&&S.bout[j]<=0&&v<1e-6);
-  if(k<0){let best=-1;S.dout.forEach((v,j)=>{if(!S.dtr[j]&&S.dgap[j]===0&&S.bout[j]<=0&&(best<0||v<S.dout[best]))best=j});if(best>=0){S.ready+=S.dout[best];S.dout[best]=0;k=best}}
-  if(k<0)return;
-  t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to};S.dct[k]=CUT;
- }
+ S.dout.forEach((v,k)=>{
+  if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0)return;
+  for(const ty of prOf(k)){
+   if(ty==='cli'){if(v>1e-6||S.ready>=1||S.xd>=1)return;continue}
+   const t=S.trq.find(t=>(ty==='evt')===(t.to==='evt')&&t.left>0&&trAvail(t)>=Math.min(TRK,t.left,8));
+   if(!t)continue;
+   if(v>1e-6){S.ready+=v;S.dout[k]=0}
+   const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to};S.dct[k]=CUT;return;
+  }
+ });
 }
 function prepTr(n){let used=0;if(S.inv>0)return 0;for(const t of S.trq){if(n<=0)break;if(!t.need)continue;const m=Math.min(n,t.need,S.stock);if(m<=0)continue;t.need-=m;t.ready+=m;S.stock-=m;n-=m;used+=m;S.fiab=Math.max(60,S.fiab-.004*m)}return used}
 function departTr(k){
@@ -673,6 +682,7 @@ function updatePlan(){
   else{brk=S.bout[k];t='Porte E'+(k+1)+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
   $('di-t').textContent=t;$('di-d').textContent=d;
   $('di-fix').hidden=!(brk>0);$('di-fix').dataset.k=w+'-'+k;
+  {const pr=$('di-pr');pr.hidden=inb||!own;if(!inb&&own){const o=prOf(k);setH(pr,'<div class="small">Ordre de chargement de cette porte</div>'+o.map((ty,i)=>`<div class="pr"><span class="n">${i+1}</span><span>${PRN[ty]}</span>${i?`<button class="alt" data-a="prio" data-k="${k}-${ty}">Monter ▲</button>`:'<span class="small">en premier</span>'}</div>`).join('')+(S.dout.length>1?`<button class="alt" data-a="prioall" data-k="${k}">Appliquer à toutes les portes d'expé</button>`:''))}}
   $('di-bin').hidden=!(inb&&!own&&!locked);$('di-bout').hidden=!(!inb&&!own&&!locked);
  }
 }
@@ -744,6 +754,8 @@ function act(a,k,i){
   case 'fix':{const [w,j]=k.split('-');const arr=w==='in'?S.bin:S.bout;if(arr[+j]>0&&pay(FIXC)){arr[+j]=0;S.st.repair+=FIXC;toast('Technicien d\'urgence : porte réparée')}break}
   case 'dout':if(pay(cost.dout())){S.dout.push(0);S.dct.push(CUT);S.dgap.push(GAP);S.bout.push(0);S.dpp.push(0);buildDocks()}break;
   case 'staff':S.staff[+i]=+k;break;
+  case 'prio':{const [d,ty]=k.split('-'),o=[...prOf(+d)],j=o.indexOf(ty);if(j>0){[o[j-1],o[j]]=[o[j],o[j-1]];S.dpr[+d]=o}break}
+  case 'prioall':{const o=[...prOf(+k)];S.dout.forEach((_,j)=>S.dpr[j]=[...o]);toast('Priorité appliquée à toutes les portes d\'expédition');break}
   case 'rp':S.rp[+i]=+k;break;
   case 'tg':S.tg=+k;break;
   case 'call':{if(S.cd>0||S.yard.length>=capY())break;const ids=C.map((c,j)=>j).filter(j=>S.c[j]);const j=ids.reduce((b,x)=>C[x].pal>C[b].pal?x:b,ids[0]);const c=C[j];S.yard.push({p:c.pal,tot:c.pal,x:S.lv.xdz?Math.round(c.pal*c.xd):0,w:0,c:j});S.cd=callCd();toast('Camion express en route : '+c.pal+' palettes de '+c.n);break}
@@ -979,6 +991,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:9,t:'Priorités par porte',l:['Touche une porte d\'expédition sur le plan pour choisir son ordre : Clients, Événements, Cousins','Un bouton applique le même ordre à toutes tes portes']},
  {id:8,t:'Événements et envois prioritaires',l:['Accepter un camion crée tout de suite 33 palettes à préparer, en priorité sur les commandes clients','Dès qu\'un camion est prêt, il prend une porte d\'expédition sans attendre le flux client']},
  {id:7,t:'Plus d\'événements',l:['Un nouvel événement toutes les heures, chacun ouvert 3 heures : toujours 3 en cours en même temps','La liste montre aussi les 2 prochains événements']}
 ];
