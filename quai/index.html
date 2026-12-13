@@ -241,6 +241,9 @@ nav .dot.on{display:block}
 .trh{font-weight:800;margin-top:8px;text-transform:none}
 .tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
 .tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
+.evt{border-color:#ff8f00}
+.evbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--line)}
+.evbar i{display:block;height:100%}
 .pop{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:15;background:var(--card);border:3px solid #8e5bd6;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 8px 24px #0005;max-width:520px;margin:0 auto}
 .pop #popt{font-size:17px}
 .news{max-height:80vh;overflow-y:auto}
@@ -258,6 +261,14 @@ nav .dot.on{display:block}
 <section class="tab" id="t-grp" hidden>
 <h2>Le groupe</h2>
 <p class="sub">Ton réseau avec tes cousins, les appels d'offres et les trophées. Pour grandir, agrandis ton bâtiment dans Améliorer.</p>
+<div class="card block evt" id="evtcard" hidden>
+<div class="dhead"><h3 id="evtt"></h3><span class="small" id="evtl"></span></div>
+<div class="small" id="evtd"></div>
+<div class="evbar" id="evbar"></div>
+<div class="small" id="evtp"></div>
+<div class="row2"><button data-n="evadd" data-k="1">+1 camion</button><button data-n="evadd" data-k="2">+2 camions</button><button data-n="evadd" data-k="3">+3 camions</button></div>
+<div class="small" id="evtme"></div>
+</div>
 <div class="card block">
 <div class="dhead"><h3>Le réseau des cousins</h3><span class="small" data-t="netst"></span></div>
 <svg id="map" viewBox="0 0 310 295" role="img" aria-label="Carte des trois entrepôts"></svg>
@@ -386,7 +397,7 @@ const EV=[
 ];
 const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720,CUT=120,GAP=15,FREIGHT=30;
 const KEY='quai33-v3';
-const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0,brk:0,repair:0,caTr:0,trOut:0,trIn:0});
+const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0,brk:0,repair:0,caTr:0,trOut:0,trIn:0,caEv:0});
 const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0,mnt:0,ord:0,bat:0});
 const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],dpp:[0],bin:[0],bout:[0],dtr:[],trq:[],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
 const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},me:keep?keep.me:null,need:0,outbox:[],hist:[],best:0,t:Date.now()});
@@ -486,10 +497,10 @@ function depart(k){
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
 function assignTr(){S.dout.forEach((v,k)=>{if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0||v>1e-6)return;const t=S.trq.find(t=>t.left>0);if(!t)return;const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to};S.dct[k]=CUT})}
 function departTr(k){
- const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id);
- gain(pal*TRPRICE*negM(),'caTr');cost_(FREIGHT,'freight');S.st.trOut+=pal;
- if(t){t.sent++;(G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString()};if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
- if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin'));
+ const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id),ev=d.to==='evt';
+ gain(pal*(ev?EVPRICE:TRPRICE)*negM(),ev?'caEv':'caTr');cost_(FREIGHT,'freight');S.st.trOut+=pal;
+ if(t){t.sent++;if(ev){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else (G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString()};if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
+ if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti '+(ev?'pour l\'événement':'vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin')));
  S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
 }
 function loadOut(k,n){
@@ -632,7 +643,7 @@ function updatePlan(){
    for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:'var(--pal)'}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
   A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
-  $('om'+k).textContent=!own?'':S.dtr[k]?'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin'):gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
+  $('om'+k).textContent=!own?'':S.dtr[k]?(S.dtr[k].to==='evt'?'→ événement':'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin')):gap?'arrive':b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
   A('om'+k,{class:warn||b?'w':'m'});
  }
  const sq=(id,n,t)=>{$(id+'t').textContent=t;for(let i=0;i<12;i++)vis(id+'s'+i,i<n)};
@@ -776,7 +787,7 @@ function update(){
  document.getElementById('xdcard').hidden=!S.lv.xdz;
  const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
  if(tab==='quais')updatePlan();
- if(tab==='grp'&&Math.floor(Date.now()/1000)!==update.ns){update.ns=Math.floor(Date.now()/1000);renderNet()}
+ if(tab==='grp'&&Math.floor(Date.now()/1000)!==update.ns){renderEvt();update.ns=Math.floor(Date.now()/1000);renderNet()}
  T.rates=(S.yard.concat(S.din).some(x=>x&&x.c<0)?'Cabines violettes : camions envoyés par tes cousins. ':'')+'Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
@@ -942,20 +953,27 @@ const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,2
 const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,unit='pal',popQ=[];
+// Événements communs : un toutes les 4 h, ouvert 3 h. Tout le monde calcule le même à partir de l'heure.
+const EVP=4*3600e3,EVA=3*3600e3,EVPRICE=8,EVCOL={nath:'#f5a800',nico:'#2f80ed',lulu:'#8e5bd6'};
+const EVTH=[['Festival d\'été','Scènes, buvettes et merch à livrer'],['Salon de l\'agriculture','Matériel et produits pour les stands'],['Ouverture d\'un hypermarché','Remplir les rayons avant l\'inauguration'],['Black Friday','Rush des commandes en ligne'],['Tour de France','Ravitaillement de la caravane'],['Concert au stade','Boissons et équipements'],['Rentrée scolaire','Fournitures pour tous les magasins'],['Marché de Noël','Chalets et produits de fête']];
+function rnd(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function evtAt(now=Date.now()){const id=Math.floor(now/EVP),r=rnd(id*7919),th=EVTH[Math.floor(r()*EVTH.length)];return{id,t:th[0],d:th[1],start:id*EVP,end:id*EVP+EVA,goal:Math.round(15+r()*25),prime:Math.round((8000+r()*12000)/500)*500}}
+let evNet={id:null,by:{}};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
  {id:1,t:'Le réseau des cousins',l:['Carte de France avec les 3 entrepôts, classement et fil du réseau','Envoi de palettes à un cousin, en palettes ou en camions, avec un bouton « Remplir son entrepôt »','Camions envoyés en vert, reçus en violet']},
  {id:2,t:'Demandes de stock',l:['Une pop-up s\'affiche quand un cousin demande du stock, quel que soit l\'onglet','La demande baisse dès qu\'on t\'envoie des palettes et disparaît une fois remplie','Suivi : qui t\'a envoyé quoi, en route ou arrivé']},
  {id:3,t:'Agrandissement du bâtiment',l:['Plus de sites en plus : tu agrandis ton bâtiment (Améliorer → Bâtiment)','Jusqu\'à la Méga-plateforme : 12 portes de chaque côté, dont 4 sur les flancs']},
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
- {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']}
+ {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
+ {id:6,t:'Événements communs',l:['Toutes les 4 heures, un événement (festival, Black Friday, salon…) est ouvert pendant 3 heures','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']}
 ];
 const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-news';
 function newsSeen(){try{return +localStorage.getItem(NKEY)||0}catch(e){return NEWSV}}
 function showNews(all){const seen=all?0:newsSeen(),items=NEWS.filter(n=>n.id>seen).reverse();if(!items.length)return;
  document.getElementById('newsl').innerHTML=items.map(n=>`<h3>${n.t}</h3><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');document.getElementById('news').hidden=false}
 function markNews(){try{localStorage.setItem(NKEY,NEWSV)}catch(e){}}
-function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
+function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.querySelector('[data-n=popgo]').textContent=x.evt!==undefined?'Participer':'Envoyer';if(x.evt!==undefined){const e=evtAt();document.getElementById('popt').textContent='🎪 Événement : '+e.t;document.getElementById('popd').textContent='Objectif : '+e.goal+' camions à vous trois avant '+new Date(e.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · prime '+fmt(e.prime,0)+' €';return}document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
 const qtyPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('qty').value||0));return Math.min(unit==='cam'?v*33:v,Math.floor(S.stock))};
 const setQty=(pal,down)=>{pal=Math.max(0,Math.floor(pal));document.getElementById('qty').value=unit==='cam'?Math.max(down?0:1,(down?Math.floor:Math.ceil)(pal/33)):pal};
 let net={ok:null,last:0,players:[],tr:[],feed:[],busy:false,err:''},dest=null;
@@ -989,10 +1007,16 @@ async function sync(){
   await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
+  try{const e=evtAt();if(Date.now()<e.end){const c=await sb('contributions?select=joueur,camions&evt=eq.'+e.id);const by={};for(const x of c||[])by[x.joueur]=(by[x.joueur]||0)+x.camions;evNet={id:e.id,by}}
+   if(Date.now()<e.end&&G.evSeen!==e.id){G.evSeen=e.id;popQ.push({evt:e.id})}
+   // fin d'un événement auquel on a participé : partage de la prime si l'objectif est atteint
+   for(const id in (G.evMine||{})){if(+id===e.id&&Date.now()<e.end)continue;if((G.evDone||{})[id])continue;const pe=evtAt(+id*EVP);const c=await sb('contributions?select=camions&evt=eq.'+id);const tot=(c||[]).reduce((a,x)=>a+x.camions,0);(G.evDone=G.evDone||{})[id]=1;
+    if(tot>=pe.goal){const part=Math.round(pe.prime*G.evMine[id]/tot);G.money+=part;S.st.caEv+=part;G.life+=part;G.runCa+=part;toast('🎉 '+pe.t+' réussi ! Ta part de la prime : '+fmt(part,0)+' €')}else toast(pe.t+' : objectif manqué ('+tot+' / '+pe.goal+' camions), pas de prime.')}}catch(_){}
   G.seenNeed=G.seenNeed||{};
   for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
   showPop();
   await deliver();
+  try{while(G.evq&&G.evq.length){await sb('contributions',{method:'POST',body:JSON.stringify({evt:G.evq[0],joueur:G.me,camions:1})});G.evq.shift()}}catch(_){}
   for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});delete G.trp[id]}catch(e){}}
   while(G.outbox&&G.outbox.length){await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})});G.outbox.shift()}
   net.ok=true;net.last=Date.now();net.err='';
@@ -1014,7 +1038,19 @@ async function sendPal(){
  }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
  b.disabled=false;update();
 }
-function renderNet(){
+function renderEvt(){
+ const e=evtAt(),on=Date.now()<e.end,card=document.getElementById('evtcard');card.hidden=!on||!G.me;if(card.hidden)return;
+ const by=evNet.id===e.id?evNet.by:{},tot=Object.values(by).reduce((a,b)=>a+b,0),mine=(G.evMine||{})[e.id]||0;
+ const q=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id).reduce((a,t)=>a+t.n-t.sent,0);
+ const set=(id,v)=>{const el=document.getElementById(id);if(el.textContent!==v)el.textContent=v};
+ set('evtt','🎪 '+e.t);set('evtl','fin dans '+dur((e.end-Date.now())/1000));
+ set('evtd',e.d+' · objectif : '+e.goal+' camions à vous trois · prime de '+fmt(e.prime,0)+' € partagée selon vos camions · '+fmt(TRK*EVPRICE*negM(),0)+' € par camion envoyé.');
+ setH(document.getElementById('evbar'),Object.keys(WHO).map(k=>by[k]?`<i style="width:${Math.min(100,by[k]/e.goal*100)}%;background:${EVCOL[k]}" title="${WHO[k].n}"></i>`:'').join(''));
+ set('evtp',(tot>=e.goal?'Objectif atteint ✓ ':'')+tot+' / '+e.goal+' camions · '+Object.keys(WHO).map(k=>WHO[k].n+' '+(by[k]||0)).join(' · '));
+ set('evtme','Toi : '+mine+' camion'+(mine>1?'s':'')+' parti'+(mine>1?'s':'')+(q?' · '+q+' en chargement à tes quais':'')+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.');
+ document.querySelectorAll('[data-n=evadd]').forEach(b=>b.disabled=S.stock<TRK*+b.dataset.k);
+}
+function renderNet(){renderEvt();
  const st=net.ok?'en ligne':net.ok===false?'hors ligne · '+net.err:'connexion…';
  const el=document.querySelector('[data-t=netst]');if(el)el.textContent=(WHO[G.me]?meN()+' · '+WHO[G.me].r+' · ':'')+st;
  const P={};for(const p of net.players)P[p.id]=p;
@@ -1072,6 +1108,8 @@ document.addEventListener('click',e=>{
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
  else if(a==='popno'){popQ.shift();showPop()}
+ else if(a==='evadd'){const e=evtAt(),n=+k,q=n*TRK;if(Date.now()<e.end&&S.stock>=q&&G.me){S.stock-=q;S.trq.push({id:'e'+e.id+'-'+Date.now(),to:'evt',evt:e.id,left:q,n,sent:0});post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);toast(n+' camion'+(n>1?'s':'')+' à charger pour l\'événement');save()}}
+ else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>document.getElementById('evtcard').scrollIntoView({block:'center'}),50)}
  else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
  else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
  else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
