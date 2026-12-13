@@ -1056,7 +1056,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='62';
+const APPV='63';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1090,6 +1090,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:34,t:'Cousin hors ligne',l:['Dans un événement, un cousin qui a réservé des camions mais n\'a pas le jeu ouvert est marqué « hors ligne » : ses camions ne peuvent partir que quand il revient']},
  {id:33,t:'Dépôt de l\'alliance',l:['Tous les camions libres attendent au dépôt de l\'alliance, à égale distance de vous trois : chaque camion réservé met 45 s pour venir à vide, pour tout le monde','Après une livraison : trajet chargé, 30 s de déchargement, puis retour à vide au dépôt (45 s) avant d\'être libre','Le suivi montre chaque étape : à vide vers toi, à quai, en route, en déchargement, retour au dépôt, libre']},
  {id:31,t:'Corrections de l\'audit',l:['La prime d\'un événement se partage selon les camions ARRIVÉS avant la fin, plus selon les réservations','Un camion parti juste après un « Refuser la suite » est quand même livré, il n\'est plus perdu','Chaque camion envoyé à un cousin indique son vrai chargement : un camion à moitié plein livre la moitié','Quand tu passes sur une autre appli, tu restes « en ligne » 3 min : le Rush garde son multiplicateur']},
  {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai','Seulement une porte où les événements (ou les cousins) passent avant les clients : une porte « clients en premier » n\'est jamais réservée']},
@@ -1332,7 +1333,7 @@ function renderEvt(){
   {const its=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id),nd=its.reduce((a,t)=>a+(t.need||0),0),rd=its.reduce((a,t)=>a+(t.ready||0),0),dock=S.dout.reduce((a,v,k)=>a+(S.dtr[k]&&its.some(t=>t.id===S.dtr[k].id)?v:0),0);
    const part=k=>tot>=e.goal&&tot?' · prime ≈ '+fmt(e.prime*P[k].res/tot*(alOn()?.8:1),0)+' € si tout arrive à temps':'';
    setH(document.getElementById('evw'+e.id),!tot&&!its.length?'<div class="small">Personne n\'a encore réservé de camion : sois le premier !</div>':Object.keys(WHO).map(k=>{const p=P[k],me=k===G.me,extra=me&&its.length?`<div class="small">à quai ${fmt(dock,0)} pal. · prêtes ${fmt(rd,0)} · à préparer ${fmt(nd,0)}${S.noTr?' · ⏳ attend un camion de l\'alliance':''}</div>`:'';
-    return `<div class="ew${me?' me':''}"><i style="background:${EVCOL[k]}"></i><div><b>${WHO[k].n}${me?' (toi)':''}</b>${p.res?` <span class="small">${p.res} réservé${p.res>1?'s':''} · ${p.dep} parti${p.dep>1?'s':''} · ${p.arr} arrivé${p.arr>1?'s':''}${part(k)}</span>`:' <span class="small">ne participe pas</span>'}${extra}</div></div>`}).join(''));
+    return `<div class="ew${me?' me':''}"><i style="background:${EVCOL[k]}"></i><div><b>${WHO[k].n}${me?' (toi)':''}</b>${!me&&p.res>p.dep&&!onlineIds().includes(k)?' <span class="small" style="color:#c62828">· hors ligne : ses camions partiront à son retour</span>':''}${p.res?` <span class="small">${p.res} réservé${p.res>1?'s':''} · ${p.dep} parti${p.dep>1?'s':''} · ${p.arr} arrivé${p.arr>1?'s':''}${part(k)}</span>`:' <span class="small">ne participe pas</span>'}${extra}</div></div>`}).join(''));
    setH(document.getElementById('evx'+e.id),its.map(pendLine).join(''))}
   {const hs=[...rows].sort((a,b)=>Date.parse(b.quand)-Date.parse(a.quand)).slice(0,8).map(x=>{const l=isDep(x),k=String(x.joueur).replace('#l',''),n=WHO[k]?WHO[k].n:k,h=new Date(x.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
     return `<div class="li"><span class="small">${h}</span> ${l?n+' : un camion part 🚚':x.camions<0?n+' annule '+(-x.camions)+' camion'+(x.camions<-1?'s':''):n+' réserve '+x.camions+' camion'+(x.camions>1?'s':'')}</div>`}).join('');
