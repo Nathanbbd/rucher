@@ -96,9 +96,22 @@ nav .dot.on{display:block}
 .dock .bar span{font-size:12px}
 .dhead{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .dhead .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.flow .fr{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
-.flow .fr .bar{height:14px}
-.flow .fr b{font-size:14px;white-space:nowrap}
+.chain #chain{display:grid}
+.cs{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.cs .ci{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cs .ci svg{width:20px;height:20px}
+.cs b{display:block;font-size:15px}
+.cs .ds{font-size:13px;color:var(--mute);line-height:1.35}
+.cs .bd{font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.cs.ok .ci,.cs.ok .bd{background:light-dark(#e3f5ea,#183224);color:var(--ok)}
+.cs.warn .ci,.cs.warn .bd{background:light-dark(#fff3cc,#3a3416);color:light-dark(#9a6b00,var(--yel))}
+.cs.bad{border-color:var(--acc)}
+.cs.bad .ci,.cs.bad .bd{background:light-dark(#ffe6dc,#3a221b);color:var(--acc)}
+.cs .act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.cs .act button{flex:1 1 140px;min-height:44px}
+.cl{display:flex;gap:8px;align-items:center;padding:5px 0 5px 22px;font-size:13px;color:var(--mute)}
+.cl.w{color:var(--acc);font-weight:700}
+.cl::before{content:"↓";font-weight:800}
 .adv{font-weight:700;padding:8px 10px;border-radius:8px;background:light-dark(#fff3cc,#3a3416)}
 .adv.ok{background:light-dark(#e3f5ea,#183224)}
 .yard{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
@@ -119,7 +132,7 @@ nav .dot.on{display:block}
 <button data-a="dout" id="di-bout">Construire<span class="p"></span></button>
 </div>
 </div>
-<div class="card block flow"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">capacité / besoin, pal./min</span></div><div id="flow"></div><div class="adv" id="adv" data-t="advice"></div></div>
+<div class="card block chain"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">en palettes par minute</span></div><div id="chain"></div></div>
 <div class="card block">
 <div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
 <div class="yard" id="yard"></div>
@@ -581,7 +594,16 @@ const FLOW=[['arr','Camions'],['rec','Réception'],['cmd','Commandes'],['pre','P
 function buildStatic(){
  const card=u=>`<div class="card up"><div><h3>${u.n}</h3><div class="lv" data-t="ul-${u.a}"></div><div class="small" data-t="ud-${u.a}"></div></div><button data-a="${u.a}"><span data-t="ub-${u.a}"></span><span class="p"></span></button></div>`;
  document.getElementById('ups').innerHTML=[...new Set(UPS.map(u=>u.c))].map(c=>`<h3 class="cat">${c}</h3><div class="grid2">${UPS.filter(u=>u.c===c).map(card).join('')}</div>`).join('');
- document.getElementById('flow').innerHTML=FLOW.map(f=>`<div class="fr"><span>${f[1]}</span><div class="bar" data-b="f-${f[0]}"><i data-w="f-${f[0]}"></i></div><b data-t="f-${f[0]}"></b></div>`).join('');
+ const IC={arr:'<path d="M1 6h13v10H1zM14 9h5l4 4v3h-9zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',rec:'<path d="M11 2h2v9l3-3 1.4 1.4L12 14.8 6.6 9.4 8 8l3 3zM3 15h4l2 3h6l2-3h4v6H3z"/>',pre:'<path d="M7 3h10v2h3v17H4V5h3zm2 2v2h6V5zm-1 6v2h8v-2zm0 4v2h6v-2z"/>',exp:'<path d="M11 22h2v-9l3 3 1.4-1.4L12 9.2l-5.4 5.4L8 16l3-3zM3 2h18v6h-4l-2-3H9L7 8H3z"/>',cli:'<path d="M3 3h18l-1 6H4zm1 8h16v10H4zm5 3v5h6v-5z"/>'};
+ const step=(k,n,acts)=>`<div class="cs" id="cs-${k}"><div class="ci"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg></div><div><b>${n}</b><div class="ds" data-t="cd-${k}"></div></div><span class="bd" data-t="cb-${k}"></span>${acts?`<div class="act" id="ca-${k}" hidden>${acts}</div>`:''}</div>`;
+ const link=k=>`<div class="cl" id="cl-${k}" data-t="cl-${k}"></div>`;
+ const btn=(a,t,extra='')=>`<button data-a="${a}"${extra}>${t}<span class="p"></span></button>`;
+ const boost=`<button class="alt" data-a="staff" data-boost="1">Renforcer l'équipe en cours</button>`;
+ document.getElementById('chain').innerHTML=step('arr','Camions qui arrivent')+link('park')+
+  step('rec','Réception',btn('ci','Former les caristes réception')+btn('din','Ajouter une porte')+boost)+link('rk')+
+  step('pre','Préparation',btn('pr','Former les préparateurs')+`<button data-a="inv" class="alt" data-inv="1">Inventaire complet<span class="p"></span></button>`+boost)+link('bk')+
+  step('exp','Expédition',btn('co','Former les caristes expédition')+btn('dout','Ajouter une porte')+boost)+link('fill')+
+  step('cli','Clients');
  document.getElementById('rps').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${RPN.map((f,j)=>`<button class="alt" data-a="rp" data-i="${i}" data-k="${j}">${f}</button>`).join('')}</div></div>`).join('');
  document.getElementById('tgs').innerHTML=TG.map((t,j)=>`<button class="alt" data-a="tg" data-k="${j}">${t.n}</button>`).join('');
  document.getElementById('shifts').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg">${STF.map((f,j)=>`<button class="alt" data-a="staff" data-i="${i}" data-k="${j}">${f.n}</button>`).join('')}</div></div>`).join('');
@@ -671,13 +693,36 @@ function update(){
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
   const cap={rec:ciR()*60*okIn(),pre:prR()*60,exp:coR()*60*okOut()},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
-  T['f-arr']=fmt(arr,0);W['f-arr']=1;T['f-cmd']=fmt(cmd,0);W['f-cmd']=1;
-  let worst=null,wr=9;
-  for(const k of ['rec','pre','exp']){const r=need[k]>0?cap[k]/need[k]:9;T['f-'+k]=(cap[k]?fmt(cap[k],0):'main')+' / '+fmt(need[k],0);W['f-'+k]=Math.min(1,r);F['f-'+k]=r<.95;if(r<wr){wr=r;worst=k}}
-  const closed=STF[S.staff[sh]].m===0;
-  const ADV={rec:'Goulot : la réception. Forme des caristes réception ou ajoute une porte.',pre:'Goulot : la préparation. Embauche des préparateurs'+(S.fiab<90?', et fais un inventaire (fiabilité '+fmt(S.fiab,0)+' %)':'')+'.',exp:'Goulot : l\'expédition. Forme des caristes expédition ou ajoute une porte.'};
-  T.advice=closed?'Équipe fermée pendant ce shift : rien n\'avance à part tes tapotements.':wr>=.95?'Ta chaîne suit le rythme. Tu peux signer ou développer un client.':ADV[worst];
-  document.getElementById('adv').classList.toggle('ok',!closed&&wr>=.95);
+  const r={};let worst=null,wr=.95;
+  for(const k of ['rec','pre','exp']){r[k]=need[k]>.1?cap[k]/need[k]:9;if(r[k]<wr){wr=r[k];worst=k}}
+  const closed=STF[S.staff[sh]].m===0,f0=n=>fmt(n,0);
+  const st=(k,cls,badge,txt)=>{const e=document.getElementById('cs-'+k);e.className='cs '+cls;T['cb-'+k]=badge;T['cd-'+k]=txt;const a=document.getElementById('ca-'+k);if(a)a.hidden=cls!=='bad'};
+  st('arr','ok',evArr()>1?'Pic':RPN[S.rp[sh]],f0(arr)+' palettes par minute pendant ce shift ('+SH[sh].toLowerCase()+')');
+  const VERB={rec:['décharges','arrive'],pre:['prépares','les clients en commandent'],exp:['peux charger','il faudrait']};
+  for(const k of ['rec','pre','exp']){
+   const man=!cap[k],cls=k===worst?'bad':r[k]<1?'warn':'ok';
+   let txt=man?'Personne à ce poste : seuls tes tapotements comptent ('+f0(need[k])+' à traiter).':
+    k==='rec'?'Tu décharges '+f0(cap[k])+', il en arrive '+f0(need[k])+'.':k==='pre'?'Tu prépares '+f0(cap[k])+', les clients en commandent '+f0(need[k])+'.':'Tu peux charger '+f0(cap[k])+', il en faudrait '+f0(need[k])+'.';
+   if(!man)txt+=cls==='ok'?' Tu suis.':cls==='bad'?' Ça s\'accumule.':worst&&worst!==k?' Ça passe tant que '+({rec:'la réception',pre:'la préparation',exp:'l\'expédition'})[worst]+' bloque.':' C\'est juste.';
+   if(k==='rec'&&okIn()<S.din.length)txt+=' '+(S.din.length-okIn())+' porte'+((S.din.length-okIn())>1?'s':'')+' en panne.';
+   if(k==='exp'&&okOut()<S.dout.length)txt+=' '+(S.dout.length-okOut())+' porte'+((S.dout.length-okOut())>1?'s':'')+' en panne.';
+   if(k==='pre'&&S.fiab<90)txt+=' Fiabilité du stock '+f0(S.fiab)+' %.';
+   if(closed)txt='Équipe fermée pendant ce shift : rien n\'avance à part tes tapotements.';
+   st(k,closed?'bad':cls,closed?'Fermé':cls==='ok'?'OK':cls==='bad'?'Goulot':'Juste',txt);
+  }
+  document.querySelectorAll('#chain [data-boost]').forEach(b=>{b.dataset.i=sh;b.dataset.k=3;b.hidden=S.staff[sh]===3});
+  document.querySelectorAll('#chain [data-inv]').forEach(b=>b.hidden=S.fiab>=90);
+  const sv=svc();st('cli',sv>=95?'ok':sv>=85?'warn':'bad',fmt(sv,0)+' %','Taux de service sur les 10 dernières minutes.');
+  document.getElementById('cs-cli').querySelector('.bd').textContent=fmt(sv,0)+' %';
+  // liens entre les étapes, avec prévision
+  const lw=(k,txt,w)=>{T['cl-'+k]=txt;document.getElementById('cl-'+k).classList.toggle('w',!!w)};
+  const mx=S.yard.reduce((a,y)=>Math.max(a,y.w),0);
+  lw('park',S.yard.length?'Parking : '+S.yard.length+' camion'+(S.yard.length>1?'s':'')+' en attente, le plus ancien depuis '+dur(mx)+(mx>WAITMAX?' (surestarie)':''):'Parking vide',mx>WAITMAX||S.yard.length>=capY());
+  const inR=Math.min(cap.rec||0,arr),outR=Math.min(cap.pre||0,cmd,S.stock>0?1e9:0),net=(inR-outR)/60,fill=S.stock/capR();
+  lw('rk','Racks : '+f0(S.stock)+' / '+capR()+' palettes ('+f0(fill*100)+' %)'+(net>.05&&fill<1?(capR()-S.stock)/net<5?' · presque pleins':(capR()-S.stock)/net<600?' · pleins dans '+dur((capR()-S.stock)/net):'':fill>=1?' · pleins, la réception est bloquée':S.stock<1?' · vide':''),fill>=1||(net>.05&&(capR()-S.stock)/net<120));
+  const bm=backMax(),grow=(cmd-(cap.pre||0))/60;
+  lw('bk','Commandes en attente : '+f0(S.back)+' palettes'+(S.stock<1&&S.back>1?' · stock vide : rupture client, sans pénalité':S.back>=bm-.5?' · pertes en cours':grow>.05?' · pertes dans '+dur((bm-S.back)/grow):''),S.stock>=1&&(S.back>=bm-.5||(grow>.05&&(bm-S.back)/grow<60)));
+  lw('fill',S.st.tOut?'Camions partis remplis à '+f0(S.st.fillSum/S.st.tOut*100)+' % en moyenne':'Aucun camion parti pour l\'instant',S.st.tOut&&S.st.fillSum/S.st.tOut<.6);
  }
  T.xd=fmt(S.xd,0)+' / '+capX()+' palettes';W.xd=S.xd/Math.max(1,capX());F.xd=S.lv.xdz&&S.xd>=capX();T.xdn=fmt(FEE.xd*negM(),0)+' € par palette';
  T.xdinfo=F.xd?'Zone pleine : les palettes cross-dock partent en stock et perdent leur bonus.':'Ces palettes passent directement de la réception à l\'expédition, sans préparation.';
