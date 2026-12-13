@@ -1037,7 +1037,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='48';
+const APPV='49';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1168,7 +1168,7 @@ function renderAl(){
 }
 const needPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));return nunit==='cam'?v*TRK:v};
 function incoming(){let road=0,load=0;for(const t of net.tr||[]){if(t.vers!==G.me||t.camions_livres>=t.camions)continue;const left=Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK));if(+t.cadence>0){road+=left;continue}const gone=Math.min(left,Math.max(0,(+t.camions_partis||0)-t.camions_livres)*TRK);road+=gone;load+=left-gone}
- const park=G.sites[0].yard.filter(y=>y.src).reduce((a,y)=>a+y.p,0);return{road,load,park,all:road+load+park}}
+ const s0=G.sites[0],park=s0.yard.filter(y=>y.src).reduce((a,y)=>a+y.p,0),dock=s0.din.reduce((a,d)=>a+(d&&d.src?Math.max(0,d.p):0),0);return{road,load,park,dock,all:road+load+park+dock}}
 function siteVal(s,f){const c=S;S=s;const v=f();S=c;return v}
 async function deliver(){
  for(const t of net.tr){
@@ -1361,7 +1361,7 @@ function updNet(){
   document.getElementById('needl').textContent=nunit==='cam'?'Camions':'Palettes';document.querySelectorAll('[data-n=nunit]').forEach(b=>b.classList.toggle('on',b.dataset.k===nunit));
   const q=needPal();set('needconv',q>0?(nunit==='cam'?q+' palettes':'≈ '+Math.ceil(q/TRK)+' camion'+(Math.ceil(q/TRK)>1?'s':''))+' · place libre (en comptant ce qui arrive) : '+fmt(v,0)+' pal. (≈ '+Math.floor(v/TRK)+' camions)':'')}
  {const I=incoming(),cap=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),st=G.sites.reduce((a,s)=>a+s.stock,0),pj=st+I.all;
-  setH(document.getElementById('needproj'),I.all>=1?`<div class="bar"><i class="pj" style="width:${Math.min(100,pj/cap*100)}%"></i><i style="width:${Math.min(100,st/cap*100)}%"></i><span>${fmt(st,0)} → <b style="color:#8e5bd6">${fmt(pj,0)}</b> / ${fmt(cap,0)} pal.</span></div>${pj>cap?`<div class="small" style="color:#c62828">Attention : ${fmt(pj-cap,0)} palettes de plus que ta place, la réception va bloquer.</div>`:''}<div class="small" style="color:#8e5bd6">Projection : ${[I.road?fmt(I.road,0)+' en route':'',I.load?fmt(I.load,0)+' en chargement chez tes cousins':'',I.park?fmt(I.park,0)+' au parking':''].filter(Boolean).join(' · ')}</div>`:'')}
+  setH(document.getElementById('needproj'),I.all>=1?`<div class="bar"><i class="pj" style="width:${Math.min(100,pj/cap*100)}%"></i><i style="width:${Math.min(100,st/cap*100)}%"></i><span>${fmt(st,0)} → <b style="color:#8e5bd6">${fmt(pj,0)}</b> / ${fmt(cap,0)} pal.</span></div>${pj>cap?`<div class="small" style="color:#c62828">Attention : ${fmt(pj-cap,0)} palettes de plus que ta place, la réception va bloquer.</div>`:''}<div class="small" style="color:#8e5bd6">Projection : ${[I.road?fmt(I.road,0)+' en route':'',I.load?fmt(I.load,0)+' en chargement chez tes cousins':'',I.park?fmt(I.park,0)+' au parking':'',I.dock?fmt(I.dock,0)+' en déchargement':''].filter(Boolean).join(' · ')}</div>`:'')}
  set('needinfo',G.need>0?'Ta demande en cours : encore '+fmt(G.need,0)+' palettes. Elle baisse toute seule quand tes cousins t\'envoient du stock.':'Pas de demande en cours.');
  document.getElementById('who').hidden=!!G.me;
 }
