@@ -566,8 +566,9 @@ function assignTr(){
    if(ty==='cli'){if(v>1e-6)return;if((S.ready>=1||S.xd>=1)&&!S.trq.some(t=>t.left>0&&trAvail(t)>=Math.min(TRK,t.left)-1e-6))return;continue}
    const t=S.trq.find(t=>(ty==='evt')===(t.to==='evt')&&t.left>0&&trAvail(t)>=Math.min(TRK,t.left,8));
    if(!t)continue;
-   if(v>1e-6){S.ready+=v;S.dout[k]=0}
+   // d'abord un camion de l'alliance : sans lui, on ne touche pas au camion client à quai
    let f=null;if(alOn()){f=(G.fl||[]).find(x=>!x.u);if(!f){S.noTr=1;continue}f.u=1}
+   if(v>1e-6){S.ready+=v;S.dout[k]=0}
    const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f?f.id:undefined};S.dct[k]=CUT;return;
   }
  });
@@ -1036,7 +1037,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='47';
+const APPV='48';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1069,6 +1070,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
  {id:24,t:'Indicateur hors ligne',l:['Quand tu n\'es plus connecté, un badge rouge « Hors ligne » apparaît en haut à côté des réglages : les envois, événements et l\'alliance attendent le retour du réseau']},
  {id:23,t:'Événements plus clairs',l:['Pour chaque cousin : camions réservés, partis, arrivés et sa part de prime estimée','Pour toi : palettes à quai, prêtes, à préparer, et si tu attends un camion de l\'alliance','La barre distingue arrivé (plein), en route (rayé) et réservé (pâle)','Un historique : qui a réservé, annulé ou fait partir un camion, et à quelle heure']},
  {id:22,t:'Plus de place = plus d\'envoi',l:['La place libre d\'un cousin compte maintenant tout ce qui roule déjà vers lui, de tous les cousins, et garde 10 % de marge pour ses clients','Celui qui reçoit peut « Refuser la suite » d\'un envoi : les camions pas encore partis sont annulés et les palettes restent chez l\'expéditeur']},
