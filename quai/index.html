@@ -50,7 +50,12 @@ button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--asph);color:#fff;border-bottom:6px solid transparent;border-image:repeating-linear-gradient(-45deg,var(--yel) 0 12px,#1d2125 12px 24px) 6}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px}
-header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color:var(--yel)}
+header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color:var(--yel);display:flex;align-items:center;gap:6px}
+.gear{min-height:32px;width:32px;padding:4px;background:none;color:#cfd3d6}
+.gear svg{width:22px;height:22px}
+.upd{background:var(--ok);color:#fff;font-weight:700;font-size:14px}
+.upd .wrap{padding-block:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.upd button{min-height:36px;background:#fff;color:#1d2125}
 .clock{font-size:13px;color:#cfd3d6;font-weight:600}
 .money{font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;text-align:end}
 .money.neg{color:var(--acc)}
@@ -68,7 +73,8 @@ nav .dot{position:absolute;top:4px;right:calc(50% - 20px);width:10px;height:10px
 nav .dot.on{display:block}
 </style>
 <header>
-<div class="wrap"><div><h1>Quai 33</h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div>
+<div class="wrap"><div><h1>Quai 33 <button class="gear" data-n="set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div>
+<div class="upd" id="upd" hidden><div class="wrap"><span>Une nouvelle version du jeu est disponible</span><button data-n="upd">Mettre à jour</button></div></div>
 <div class="ev" id="ev" hidden><div class="wrap"><span data-t="evn"></span><span data-t="evt"></span></div></div>
 </header>
 <div class="sites" id="sites" hidden></div>
@@ -372,6 +378,12 @@ body.qa-on{padding-bottom:166px}
 </nav>
 <div id="toast"></div>
 <div class="pop" id="pop" hidden><div><b id="popt"></b><div class="small" id="popd"></div></div><div class="row2"><button data-n="popgo">Envoyer</button><button class="alt" data-n="popno">Plus tard</button></div></div>
+<div class="who" id="settings" hidden><div class="whob"><h2>Réglages</h2>
+<div class="small" id="setv"></div>
+<button data-n="upcheck">Rechercher une mise à jour</button>
+<button class="alt" data-n="newsall2">Voir les nouveautés</button>
+<div class="small">La sauvegarde (exporter, importer) et la remise à zéro sont en bas de l'onglet KPI.</div>
+<button class="alt" data-n="setclose">Fermer</button></div></div>
 <div class="who" id="news" hidden><div class="whob news"><h2>Quoi de neuf ?</h2><div id="newsl"></div><button data-n="newsok">C'est parti</button></div></div>
 <div class="who" id="who" hidden><div class="whob"><h2>Qui es-tu ?</h2><p class="small">Ton entrepôt fait partie du réseau des cousins.</p>
 <button data-n="me" data-k="nath">Nath · Sud</button><button data-n="me" data-k="nico">Nico · Centre</button><button data-n="me" data-k="lulu">Lulu · Nord</button><p class="small" id="whoc">Attention : ce choix est définitif sur cet appareil.</p></div></div>
@@ -640,7 +652,7 @@ function updatePlan(){
  const $=id=>document.getElementById(id),A=(id,o)=>{const e=$(id);for(const k in o){const v=String(o[k]);if(e.getAttribute(k)!==v)e.setAttribute(k,v)}};
  const vis=(id,b)=>A(id,{visibility:b?'visible':'hidden'});
  const RED='#e53935',GR='var(--line)';
- const big=S.lv.bat>=4;A('plan',{viewBox:big?'-66 0 512 500':'0 0 380 500'});vis('sideIn',big);vis('sideOut',big);
+ const big=S.lv.bat>=4;A('plan',{viewBox:big?'-66 0 512 500':'0 0 380 500'});A('sideIn',{display:big?'inline':'none'});A('sideOut',{display:big?'inline':'none'});
  for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.c<0?'#8e5bd6':y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
  for(let k=0;k<12;k++){
   const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k,out=!own&&k>=maxD(S.din);A('it'+k,{opacity:out?.3:1});
@@ -975,6 +987,19 @@ const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,2
 const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,unit='pal',popQ=[];
+// Version du jeu : à augmenter à chaque mise à jour publiée.
+const APPV='32';
+async function checkUpd(manual){
+ try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
+  if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
+  else if(manual)toast('Tu as déjà la dernière version (v'+APPV+')')}
+ catch(e){if(manual)toast('Impossible de vérifier : pas de connexion')}
+}
+async function doUpd(){
+ save();toast('Mise à jour…');
+ try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+ location.reload();
+}
 // Événements communs : un toutes les 4 h, ouvert 3 h. Tout le monde calcule le même à partir de l'heure.
 const EVP=3600e3,EVA=3*3600e3,EVPRICE=8,EVCOL={nath:'#f5a800',nico:'#2f80ed',lulu:'#8e5bd6'};
 const EVTH=[['Festival d\'été','Scènes, buvettes et merch à livrer'],['Salon de l\'agriculture','Matériel et produits pour les stands'],['Ouverture d\'un hypermarché','Remplir les rayons avant l\'inauguration'],['Black Friday','Rush des commandes en ligne'],['Tour de France','Ravitaillement de la caravane'],['Concert au stade','Boissons et équipements'],['Rentrée scolaire','Fournitures pour tous les magasins'],['Marché de Noël','Chalets et produits de fête']];
@@ -991,6 +1016,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:10,t:'Réglages et mises à jour',l:['Roue dentée à côté de « Quai 33 » : rechercher une mise à jour et revoir les nouveautés','Un bandeau vert te prévient quand une nouvelle version est disponible, un tap et c\'est à jour']},
  {id:9,t:'Priorités par porte',l:['Touche une porte d\'expédition sur le plan pour choisir son ordre : Clients, Événements, Cousins','Un bouton applique le même ordre à toutes tes portes']},
  {id:8,t:'Événements et envois prioritaires',l:['Accepter un camion crée tout de suite 33 palettes à préparer, en priorité sur les commandes clients','Dès qu\'un camion est prêt, il prend une porte d\'expédition sans attendre le flux client']},
  {id:7,t:'Plus d\'événements',l:['Un nouvel événement toutes les heures, chacun ouvert 3 heures : toujours 3 en cours en même temps','La liste montre aussi les 2 prochains événements']}
@@ -1136,6 +1162,11 @@ function updNet(){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.k,a=b.dataset.n,qi=document.getElementById('qty');
+ if(a==='set'){document.getElementById('setv').textContent='Version '+APPV+' · '+(WHO[G.me]?WHO[G.me].n+' · Entrepôt '+WHO[G.me].r:'');document.getElementById('settings').hidden=false;return}
+ if(a==='setclose'){document.getElementById('settings').hidden=true;return}
+ if(a==='upcheck'){checkUpd(true);return}
+ if(a==='upd'){doUpd();return}
+ if(a==='newsall2'){document.getElementById('settings').hidden=true;showNews(true);return}
  if(a==='newsok'){document.getElementById('news').hidden=true;markNews();return}
  if(a==='newsall'){showNews(true);return}
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
@@ -1154,6 +1185,8 @@ document.addEventListener('click',e=>{
 });
 document.getElementById('qty').addEventListener('input',updNet);
 setInterval(sync,15000);
+setInterval(()=>{if(!document.hidden)checkUpd(false)},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd(false)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 
 buildStatic();buildDocks();buildSites();
@@ -1165,6 +1198,7 @@ else if(agg('tIn')===0)toast('Un camion arrive : décharge-le à la main, puis p
 showTab(t0);
 renderNet();sync();
 if(G.me)showNews();
+checkUpd(false);
 
 let last=performance.now(),acc=0,hA=0,hT=0;
 setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-last)/1000);last=now;step(dt);acc+=dt;
