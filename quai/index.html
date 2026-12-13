@@ -253,7 +253,9 @@ nav .dot.on{display:block}
 .tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
 .tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
 .allist{display:grid;gap:6px;margin:8px 0}
-.allist .pr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
+.allist .pr>span:nth-child(2){white-space:nowrap}
+.allist .pr>span:nth-child(3){text-align:right}
+.allist .pr{display:grid;grid-template-columns:28px auto minmax(0,1fr);gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
 #albody{display:grid;gap:8px;margin-top:8px}
 .ev1{border:2px solid #ff8f00;border-radius:12px;padding:10px;display:grid;gap:8px;margin-top:8px}
 .ev1.rush{border-color:#f5c400;background:#fff8d6}
@@ -1019,7 +1021,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='41';
+const APPV='42';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1052,6 +1054,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:20,t:'Camions à vide',l:['Un camion qui revient à vide affiche chez qui il va ensuite, dans l\'ordre de la file d\'attente : « à vide vers Lulu · arrive dans 40 s »']},
  {id:19,t:'Événements jusqu\'à la livraison',l:['Un événement complet reste affiché tant que tous ses camions ne sont pas arrivés : camions arrivés, en route, et il disparaît une fois tout livré']},
  {id:18,t:'Annuler un envoi',l:['Chaque envoi ou participation à un événement en cours affiche ce qu\'il reste : camions à faire, palettes à préparer et prêtes','Un bouton Annuler remet les palettes en stock, libère le quai et le camion de l\'alliance, et retire tes camions restants de l\'objectif']},
  {id:17,t:'Rush et demandes en camions',l:['⚡ Rush : quand au moins 2 cousins sont en ligne, un petit événement toutes les 10 min, camions et prime ×1,5 à deux et ×2,5 à trois','Une pastille verte sur la carte montre qui est en ligne','Demander du stock en palettes ou en camions, avec des raccourcis « Remplir mon stock » et « La moitié »','Carte corrigée : seuls les camions vraiment partis apparaissent en route']},
@@ -1127,8 +1130,10 @@ function renderAl(){
  const A=net.al,now=Date.now(),fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?';let st;
   if(l<=0)st='libre';
   else if(x.etat==='quai'||l>3600e3){const mine=x.par===G.me&&G.sites.some(s=>s.dtr.some(d=>d&&d.fl===x.id));st=x.par===G.me?(mine?'à ton quai, en chargement':'réservé pour toi, arrive à quai'):'à quai chez '+who}
-  else{const tot=(Date.parse(x.libre_a)-Date.parse(x.depart||x.libre_a))/1000,el=(now-Date.parse(x.depart||now))/1000;st=x.depart&&el<tot/2?who+' → '+(x.vers||'?')+' · arrive dans '+dur(Math.ceil(tot/2-el)):'retour à vide · libre dans '+dur(Math.ceil(l/1000))}
-  return{i:i+1,st,free:l<=0}});
+  else{const tot=(Date.parse(x.libre_a)-Date.parse(x.depart||x.libre_a))/1000,el=(now-Date.parse(x.depart||now))/1000;st=x.depart&&el<tot/2?who+' → '+(x.vers||'?')+' · arrive dans '+dur(Math.ceil(tot/2-el)):null}
+  return{i:i+1,st,free:l<=0,l}});
+ // camions qui reviennent à vide : le premier rentré part chez le premier de la file, etc.
+ {const q=(A.file||[]).map(f=>f.joueur);fl.filter(x=>x.st===null).sort((a,b)=>a.l-b.l).forEach((x,k)=>{const nx=q[k];x.st=nx?'à vide vers '+(WHO[nx]?WHO[nx].n:nx)+(nx===G.me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(x.l/1000)):'retour à vide au dépôt · libre dans '+dur(Math.ceil(x.l/1000))})}
  const libres=fl.filter(x=>x.free).length,by={};let pr=0;for(const d of A.dons){if(d.source==='prime')pr+=+d.montant;else by[d.joueur]=(by[d.joueur]||0)+ +d.montant}
  const wait=G.sites.some(s=>s.noTr);
  const html=`<div class="st"><span>Caisse commune</span><b>${fmt(A.caisse,0)} €</b><span>Camions</span><b>${fl.length} · ${libres} libre${libres>1?'s':''}</b><span>Gasoil par trajet</span><b>${AL.gas} €</b></div>`
