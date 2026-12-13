@@ -769,7 +769,7 @@ function updatePlan(){
  sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
  vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
  {const rp=S===G.sites[0]?Object.values(G.repr||{}).reduce((a,b)=>a+b,0):0;sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.'+(rp>=1?' (dont '+fmt(rp,0)+' de cousins)':''))}
- {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/capZ())*12),'Prêtes · '+fmt(S.ready,0)+' / '+capZ()+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
+ {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);const rc=Math.round(readyCap()),lim=rc<capZ();sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/rc)*12),'Prêtes · '+fmt(S.ready,0)+' / '+fmt(rc,0)+(lim?' (limite des portes)':'')+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  const inc=S===G.sites[0]?incoming().sure:0,pj=S.stock+inc;
  for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)});A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
@@ -953,7 +953,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
  T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*60,2)+' € par palette et par minute.';
  T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
  T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?(S.stock<1?' Ça déborde, mais ton stock est vide : c\'est une rupture chez le client, sans pénalité pour toi.':' Ça déborde alors que tu as du stock : commandes perdues !'):'');
- T.zp=fmt(S.ready,0)+' / '+capZ()+' palettes prêtes';W.zp=S.ready/capZ();F.zp=S.ready>=capZ();
+ {const rc=Math.round(readyCap());T.zp=fmt(S.ready,0)+' / '+fmt(rc,0)+' palettes prêtes'+(rc<capZ()?' · zone de '+capZ()+', limitée à 2 min de ce que tes portes sortent':'');W.zp=S.ready/rc;F.zp=S.ready>=rc}
  {const nd=S.trq.reduce((a,t)=>a+(t.need||0),0);T.prinfo=(nd?'Priorité : '+fmt(nd,0)+' palettes pour tes envois et événements. ':'')+(S.inv>0?'Préparation à l\'arrêt pendant l\'inventaire.':S.lv.pr?'Préparation auto : '+fmt(prR()*60)+' palettes/min':'Préparation à la main. Embauche des préparateurs pour automatiser.')}
  T.lit=fmt(S.lit,0)+' / '+capL()+' palettes en litige';W.lit=S.lit/capL();F.lit=S.lit>5;
  T.litinfo='Casse à la réception : '+fmt(brk()*100,1)+' % des palettes.'+(S.lit>5?' Au-delà de 5 litiges, le client te facture '+fmt((S.lit-5)*.05*60)+' €/min.':'')+(S.lv.qa?' Agents qualité : '+fmt(qaR()*60)+' litiges/min.':'');
@@ -1023,7 +1023,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
   b.disabled=!ok;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?(c?fmt(c,0)+' €':'Offert'):'';
  });
  document.querySelector('[data-a=unload]').disabled=!S.din.some((d,j)=>d&&d.p>0&&S.bin[j]<=0);
- document.querySelector('[data-a=prep]').disabled=S.stock<1||S.inv>0||(!S.trq.some(t=>t.need>0)&&(S.back<1||S.ready>=capZ()));
+ document.querySelector('[data-a=prep]').disabled=S.stock<1||S.inv>0||(!S.trq.some(t=>t.need>0)&&(S.back<1||S.ready>=readyCap()));
  document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
  document.querySelector('[data-a=load]').disabled=(S.ready<1&&S.xd<1&&!S.dtr.some(Boolean)&&!S.trq.length)||S.dgap.every(g=>g>0);
  document.querySelector('[data-a=call]').disabled=S.cd>0||S.yard.length>=capY();
@@ -1077,7 +1077,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='66';
+const APPV='67';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1111,7 +1111,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
- {id:36,t:'Préparation calée sur les portes',l:['Tes préparateurs s\'arrêtent quand les palettes prêtes dépassent 2 min de ce que tes portes peuvent sortir : plus de tas de palettes qui ne descendent pas','Les commandes s\'accumulent alors en attente, et c\'est elles que tes cousins peuvent reprendre quand tu déborde']},
+ {id:36,t:'Préparation calée sur les portes',l:['La zone « prêtes » affiche sa vraie limite : « 1 054 / 1 022 (limite des portes) »','Tes préparateurs s\'arrêtent quand les palettes prêtes dépassent 2 min de ce que tes portes peuvent sortir : plus de tas de palettes qui ne descendent pas','Les commandes s\'accumulent alors en attente, et c\'est elles que tes cousins peuvent reprendre quand tu déborde']},
  {id:35,t:'Entraide : quai de l\'alliance et commandes réaffectées',l:['Quai de l\'alliance : la caisse installe une porte en plus chez un cousin (25 000 €). Quand ses palettes prêtes débordent, les camions de l\'alliance viennent les charger et les livrer à ses clients (15 % de la vente pour la caisse)','Commandes à reprendre : quand un cousin est saturé, une partie de ses commandes est proposée aux autres. Celui qui reprend les prépare avec son stock et ses portes, touche la vente et verse 10 % de commission','Tes commandes reprises de cousins sont indiquées sur le plan : « dont X de cousins »']},
  {id:34,t:'Cousin hors ligne',l:['Dans un événement, un cousin qui a réservé des camions mais n\'a pas le jeu ouvert est marqué « hors ligne » : ses camions ne peuvent partir que quand il revient']},
  {id:33,t:'Dépôt de l\'alliance',l:['Tous les camions libres attendent au dépôt de l\'alliance, à égale distance de vous trois : chaque camion réservé met 45 s pour venir à vide, pour tout le monde','Après une livraison : trajet chargé, 30 s de déchargement, puis retour à vide au dépôt (45 s) avant d\'être libre','Le suivi montre chaque étape : à vide vers toi, à quai, en route, en déchargement, retour au dépôt, libre']},
@@ -1260,7 +1260,7 @@ function diagSnap(){const s0=G.sites[0],st=s0.st,now=Date.now(),r=x=>Math.round(
   priorites:S.dpr,
   debitsTheoriquesParMin:{reception:r(ciR()*60*S.din.length),preparation:r(prR()*60),chargement:r(coR()*60*S.dout.length)},
   debitsMesuresParMin:mes,
-  niveauxDeStock:{stock:Math.round(S.stock),capacite:capR(),commandes:Math.round(S.back),pretes:Math.round(S.ready),zonePretesMax:capZ(),crossDock:Math.round(S.xd),parking:S.yard.length,parkingMax:capY()},
+  niveauxDeStock:{stock:Math.round(S.stock),capacite:capR(),commandes:Math.round(S.back),pretes:Math.round(S.ready),zonePretesMax:capZ(),limitePortes:Math.round(readyCap()),crossDock:Math.round(S.xd),parking:S.yard.length,parkingMax:capY()},
   envois:{enCours:S.trq.length,palettesAPreparer:Math.round(S.trq.reduce((a,t)=>a+(t.need||0),0)),palettesPretes:Math.round(S.trq.reduce((a,t)=>a+(t.ready||0),0)),camionsAlliance:(G.fl||[]).length,attenteCamion:S.noTr||0},
   attenteMoyenneCamionsS:st.waitN?r(st.waitSum/st.waitN):0,fiabilite:r(S.fiab),argent:Math.round(G.money),cumuls:cum}))}
 // Commandes réaffectées : quand ma zone « prêtes » est pleine et que les commandes s'accumulent, j'en propose une partie aux cousins
