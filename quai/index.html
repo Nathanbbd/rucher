@@ -303,6 +303,11 @@ button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 <div id="evlist"></div>
 <div class="small" id="evnext"></div>
 </div>
+<div class="card block" id="offcard" hidden>
+<div class="dhead"><h3>📦 Commandes à reprendre</h3><span class="small">entraide quand un cousin déborde</span></div>
+<div class="small">Quand un cousin a trop de commandes pour ses portes, il en propose une partie. Tu les prépares avec ton stock, tu les expédies avec tes portes et tu touches la vente, moins une commission de 10 % pour lui.</div>
+<div id="offbody" style="display:grid;gap:6px;margin-top:8px"></div>
+</div>
 <div class="card block" id="alcard" hidden>
 <div class="dhead"><h3>🤝 L'alliance</h3><span class="small">caisse et camions communs</span></div>
 <div class="small">Les navettes entre cousins et les événements roulent avec les camions de l'alliance. Chaque trajet coûte du gasoil à la caisse, et 20 % des primes d'événements y retournent.</div>
@@ -573,6 +578,18 @@ function holdDocks(){
   if(!ks.length)break;S.hold[ks[0]]=x.id}
  for(const k in S.hold){const x=cl.find(y=>y.id===S.hold[k]),eta=Math.max(0,((x.arr||0)-now)/1000);if(eta>0){S.dgap[k]=Math.max(S.dgap[k],eta);S.dout[k]>1e-6&&(S.ready+=S.dout[k],S.dout[k]=0)}}
 }
+// Quai de l'alliance : une porte en plus, payée par la caisse, où les camions de l'alliance emportent les palettes clients en trop
+const QAP=25000,QACOM=.15,QATRIP=60;
+const qaOn=()=>S===G.sites[0]&&!!G.qal&&alNeed();
+const qaOver=()=>S.ready>=Math.max(TRK,OUT*S.dout.length);
+const qaNeed=()=>qaOn()&&!(S.qa&&S.qa.fl)&&qaOver();
+function qaStep(dt){
+ if(!qaOn()){return}S.qa=S.qa||{};const q=S.qa;
+ if(!q.fl){if(!qaOver())return;const f=(G.fl||[]).find(x=>!x.u&&(x.arr||0)<=Date.now());if(!f)return;f.u=1;q.fl=f.id;q.p=0;q.t=0;return}
+ q.t+=dt;const m=Math.min(coR()*dt,S.ready,TRK-q.p);if(m>0){S.ready-=m;q.p+=m;S.st.outPal+=m}
+ if(q.p>=TRK-1e-6||(q.t>120&&q.p>=1)){const pal=Math.round(q.p),v=pal*FEE.out*negM(),c=v*QACOM;gain(v-c,'caOut');S.st.tOut++;(G.alq=G.alq||[]).push(Math.round(c));
+  alFree(q.fl,QATRIP+UNL+DEP,true,'clients de '+meN(),'cli',pal);S.qa={};if(!quiet)toast('🚛 Quai de l\'alliance : '+pal+' palettes parties chez tes clients')}
+}
 function assignTr(){
  fixTr();S.noTr=0;holdDocks();
  S.dout.forEach((v,k)=>{
@@ -610,7 +627,7 @@ function loadOut(k,n){
  if(S.dout[k]>=OUT-1e-6)depart(k);
  return fx+fr;
 }
-function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,capZ()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;S.fiab=Math.max(60,S.fiab-.004*n);return n}
+function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,capZ()-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
 function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 0;S.lit-=n;S.stock+=n;S.st.litT+=n;return n}
 
 function stepSite(dt){
@@ -633,7 +650,7 @@ function stepSite(dt){
  const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;S.sv.l+=l;pen(4*l,'penLost')}}
  for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
  S.dout.forEach((_,k)=>{if(S.dgap[k]>0)S.dgap[k]=Math.max(0,S.dgap[k]-dt);else S.dct[k]-=dt});
- assignTr();
+ assignTr();qaStep(dt);
  {const ok=S.dout.map((_,k)=>k).filter(k=>S.dgap[k]===0&&S.bout[k]<=0),r=coR()*dt;
   // L'ordonnanceur sert d'abord le camion qui part le plus tôt (niv. 1) et y réaffecte les caristes (niv. 2).
   if(S.lv.ord)ok.sort((a,b)=>S.dct[a]-S.dct[b]);
@@ -747,7 +764,7 @@ function updatePlan(){
  const sq=(id,n,t)=>{$(id+'t').textContent=t;for(let i=0;i<12;i++)vis(id+'s'+i,i<n)};
  sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
  vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
- sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.');
+ {const rp=S===G.sites[0]?Object.values(G.repr||{}).reduce((a,b)=>a+b,0):0;sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.'+(rp>=1?' (dont '+fmt(rp,0)+' de cousins)':''))}
  {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/capZ())*12),'Prêtes · '+fmt(S.ready,0)+' / '+capZ()+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  const inc=S===G.sites[0]?incoming().sure:0,pj=S.stock+inc;
@@ -890,7 +907,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
  const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
  if(tab==='quais')updatePlan();
  if(tab==='grp'&&Math.floor(Date.now()/1000)!==update.ns){renderEvt();update.ns=Math.floor(Date.now()/1000);renderNet()}
- T.rates=(S.yard.concat(S.din).some(x=>x&&x.c<0)?'Cabines violettes : camions envoyés par tes cousins. ':'')+'Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
+ T.rates=(qaOn()?'🤝 Quai de l\'alliance : '+(S.qa&&S.qa.fl?'camion chargé '+Math.floor(S.qa.p)+' / '+TRK+' pal.':qaOver()?'débord, un camion de l\'alliance arrive':'en attente (pas de débord)')+'. ':'')+(S.yard.concat(S.din).some(x=>x&&x.c<0)?'Cabines violettes : camions envoyés par tes cousins. ':'')+'Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
   const cap={rec:ciR()*60*okIn(),pre:prR()*60,exp:coR()*60*okOut()},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
@@ -1056,7 +1073,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='64';
+const APPV='65';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1090,6 +1107,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:35,t:'Entraide : quai de l\'alliance et commandes réaffectées',l:['Quai de l\'alliance : la caisse installe une porte en plus chez un cousin (25 000 €). Quand ses palettes prêtes débordent, les camions de l\'alliance viennent les charger et les livrer à ses clients (15 % de la vente pour la caisse)','Commandes à reprendre : quand un cousin est saturé, une partie de ses commandes est proposée aux autres. Celui qui reprend les prépare avec son stock et ses portes, touche la vente et verse 10 % de commission','Tes commandes reprises de cousins sont indiquées sur le plan : « dont X de cousins »']},
  {id:34,t:'Cousin hors ligne',l:['Dans un événement, un cousin qui a réservé des camions mais n\'a pas le jeu ouvert est marqué « hors ligne » : ses camions ne peuvent partir que quand il revient']},
  {id:33,t:'Dépôt de l\'alliance',l:['Tous les camions libres attendent au dépôt de l\'alliance, à égale distance de vous trois : chaque camion réservé met 45 s pour venir à vide, pour tout le monde','Après une livraison : trajet chargé, 30 s de déchargement, puis retour à vide au dépôt (45 s) avant d\'être libre','Le suivi montre chaque étape : à vide vers toi, à quai, en route, en déchargement, retour au dépôt, libre']},
  {id:31,t:'Corrections de l\'audit',l:['La prime d\'un événement se partage selon les camions ARRIVÉS avant la fin, plus selon les réservations','Un camion parti juste après un « Refuser la suite » est quand même livré, il n\'est plus perdu','Chaque camion envoyé à un cousin indique son vrai chargement : un camion à moitié plein livre la moitié','Quand tu passes sur une autre appli, tu restes « en ligne » 3 min : le Rush garde son multiplicateur']},
@@ -1157,6 +1175,7 @@ async function alTick(){
  if(G.fl.length)await rpc('alliance_garder',{j:G.me});
  // besoin stable : camions encore à charger, plafonné au nombre de portes d'expédition (pas aux portes libres à l'instant, qui changent sans arrêt)
  let want=0,since=Infinity;for(const s of G.sites){let dem=0;for(const t of s.trq)if(t.left>0){dem+=Math.ceil(t.left/TRK);since=Math.min(since,t.at||1)}want+=Math.min(Math.max(1,s.dout.length),dem)}
+ if(siteVal(G.sites[0],()=>qaNeed())){want++;if(since===Infinity)since=Date.now()}
  // demandes servies dans l'ordre : on prend sa place dans la file dès qu'on a un envoi, on rend les camions dont on n'a plus besoin
  // on ne rend un camion réservé que s'il est en trop depuis 30 s : pas de va-et-vient d'attribution
  {const un=G.fl.filter(x=>!x.u).sort((a,b)=>(b.arr||0)-(a.arr||0)),extra=un.length-Math.max(0,want);un.forEach((x,i)=>{if(i<extra){x.idle=x.idle||now;if(now-x.idle>30e3)alFree(x.id,0,false)}else x.idle=0})}
@@ -1164,6 +1183,7 @@ async function alTick(){
  want-=G.fl.filter(x=>!x.u&&!x.idle).length;net.alWhy='';
  if(want<=0)await rpc('alliance_reserver',{j:G.me,d:null});
  while(want>0){const r=await rpc('alliance_reserver',{j:G.me,d:new Date(since).toISOString()});if(!r||!r.id){net.alWhy=r&&r.why||'camion';break}G.fl.push({id:r.id,resa:r.resa,at:Date.now(),arr:Date.now()+(+r.eta||0)*1e3});want--}
+ while(G.alq&&G.alq.length){await rpc('alliance_don',{j:G.me,m:G.alq[0],src:'commission'});G.alq.shift()}
  try{net.al.file=await sb('attente?select=joueur,depuis&order=depuis')||[]}catch(_){net.al.file=[]}
  const t2=await sb('flotte?select=*&order=id');net.al.fl=t2||net.al.fl;const a2=await sb('alliance?select=caisse&id=eq.1');if(a2&&a2[0])net.al.caisse=+a2[0].caisse;
 }
@@ -1187,9 +1207,9 @@ function renderAl(){
  const A=net.al,now=Date.now(),lieuN=l=>l==='evt'?'sur un événement':WHO[l]?'chez '+WHO[l].n:'au dépôt',myDock=id=>{for(const st of G.sites)for(let k=0;k<st.dout.length;k++){const d=st.dtr[k];if(d&&d.fl===id)return Math.floor(st.dout[k])+' / '+d.cap+' pal.'}return null};
  const fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='';
   if(res){const a=Date.parse(x.arrive||0)-now;if(a>0){st='à vide vers '+who+(me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(a/1000));cls='ap'}else{const ld=me?myDock(x.id):null;st=me?(ld?'à ton quai · chargé '+ld:'à ton entrepôt, attend une porte libre'):'à quai chez '+who+', en chargement';cls='q'}}
-  else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
+  else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:x.lieu==='cli'?QATRIP:WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
    if(trip&&el<trip){st=who+' → '+(x.vers||'?')+(x.charge?' · '+x.charge+' pal.':'')+' · arrive dans '+dur(Math.ceil(trip-el));cls='rt'}
-   else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q'}
+   else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q'}
    else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap'}}
   else{st='libre · au dépôt';cls='lb'}
   return{i:i+1,st,cls,free:!res&&!(x.etat==='route'&&l>0)}});
@@ -1201,6 +1221,7 @@ function renderAl(){
   +(wait||net.alWhy?`<div class="small dinfo" style="color:var(--warn,#c62828)">⏳ Un envoi est prêt mais ${G.sites.some(s=>s.noTr===2)&&!net.alWhy?'un camion de l\'alliance arrive à vide vers toi':net.alWhy==='caisse'?'la caisse n\'a plus de quoi payer le gasoil':net.alWhy==='file'?'un cousin a demandé un camion avant toi : tu es dans la file':'aucun camion de l\'alliance n\'est libre'}.</div>`:'')
   +`<div class="small">Verser de ton argent (tu as ${fmt(G.money,0)} €)</div><div class="row2"><button class="alt" data-n="aldon" data-k="1000">1 000 €</button><button class="alt" data-n="aldon" data-k="10000">10 000 €</button><button class="alt" data-n="aldon" data-k="50000">50 000 €</button></div>`
   +`<button data-n="albuy" ${A.caisse<AL.prix?'disabled':''}>Acheter un camion · ${fmt(AL.prix,0)} €</button>`
+  +`<div class="small"><b>Quais de l'alliance</b> : une porte en plus chez chacun, où les camions de l'alliance emportent les palettes clients en trop (${Math.round(QACOM*100)} % de la vente pour la caisse).</div><div class="row2">${Object.keys(WHO).map(j=>{const pj=net.players.find(x=>x.id===j),on=pj&&+pj.quai_al>0;return on?`<button class="alt" disabled>✓ ${WHO[j].n}</button>`:`<button class="alt" data-n="alquai" data-k="${j}" ${A.caisse<QAP?'disabled':''}>${WHO[j].n} · ${fmt(QAP,0)} €</button>`}).join('')}</div>`
   +`<div class="small">Versements : ${Object.keys(WHO).map(j=>WHO[j].n+' '+fmt(by[j]||0,0)+' €').join(' · ')}${pr?' · primes d\'événements '+fmt(pr,0)+' €':''}</div>`;
  if(body._h!==html){body.innerHTML=html;body._h=html}
 }
@@ -1237,6 +1258,42 @@ function diagSnap(){const s0=G.sites[0],st=s0.st,now=Date.now(),r=x=>Math.round(
   niveauxDeStock:{stock:Math.round(S.stock),capacite:capR(),commandes:Math.round(S.back),pretes:Math.round(S.ready),zonePretesMax:capZ(),crossDock:Math.round(S.xd),parking:S.yard.length,parkingMax:capY()},
   envois:{enCours:S.trq.length,palettesAPreparer:Math.round(S.trq.reduce((a,t)=>a+(t.need||0),0)),palettesPretes:Math.round(S.trq.reduce((a,t)=>a+(t.ready||0),0)),camionsAlliance:(G.fl||[]).length,attenteCamion:S.noTr||0},
   attenteMoyenneCamionsS:st.waitN?r(st.waitSum/st.waitN):0,fiabilite:r(S.fiab),argent:Math.round(G.money),cumuls:cum}))}
+// Commandes réaffectées : quand ma zone « prêtes » est pleine et que les commandes s'accumulent, j'en propose une partie aux cousins
+const OFFCOM=.10,OFFTTL=10*60e3;
+async function offTick(){
+ const s0=G.sites[0];let off;try{off=await sb('offres?select=*&or=(statut.eq.ouvert,de.eq.'+G.me+')&order=quand.desc&limit=30')}catch(_){net.off=null;return}
+ net.off=off||[];G.offMine=G.offMine||{};
+ for(const o of net.off){if(o.de!==G.me)continue;const m=G.offMine[o.id];
+  if(o.statut==='pris'&&!o.paye){const ok=await sb('offres?id=eq.'+o.id+'&paye=eq.false',{method:'PATCH',body:JSON.stringify({paye:true})});if(ok&&ok.length){G.money+=+o.commission;toast('🤝 '+(WHO[o.preneur]?WHO[o.preneur].n:'Un cousin')+' reprend '+o.palettes+' pal. de tes commandes · commission +'+fmt(+o.commission,0)+' €')}delete G.offMine[o.id]}
+  else if(o.statut==='ouvert'&&m&&Date.now()-m.at>OFFTTL){const ok=await sb('offres?id=eq.'+o.id+'&statut=eq.ouvert',{method:'PATCH',body:JSON.stringify({statut:'expire'})});if(ok&&ok.length){s0.back+=m.n;delete G.offMine[o.id];toast('Personne n\'a repris tes '+m.n+' palettes de commandes : elles reviennent chez toi')}}}
+ const open=net.off.some(o=>o.de===G.me&&o.statut==='ouvert');
+ const sat=siteVal(s0,()=>S.ready>=capZ()*.8&&S.back>=100);
+ if(!open&&sat&&Date.now()-(G.offLast||0)>5*60e3&&net.players.some(p=>p.id!==G.me&&Date.now()-Date.parse(p.maj||0)<180e3)){
+  const n=Math.min(300,Math.floor(s0.back/2),Math.max(50,Math.floor(siteVal(s0,()=>backMax())/2))),com=Math.round(n*FEE.out*siteVal(s0,()=>negM())*OFFCOM);
+  const r=await sb('offres',{method:'POST',body:JSON.stringify({de:G.me,palettes:n,commission:com})});
+  if(r&&r[0]){s0.back-=n;G.offMine[r[0].id]={n,at:Date.now()};G.offLast=Date.now();post(meN()+' déborde : '+n+' pal. de commandes à reprendre 📦');net.off.unshift(r[0])}}
+}
+async function offTake(id){
+ const o=(net.off||[]).find(x=>x.id===id);if(!o||!net.ok)return;const s0=G.sites[0];
+ if(s0.stock<o.palettes){toast('Il te faut au moins '+o.palettes+' palettes en stock');return}
+ const room=siteVal(s0,()=>backMax()-S.back);if(room<o.palettes){toast('Ta file de commandes est trop pleine : place pour '+Math.max(0,Math.floor(room))+' palettes');return}
+ if(!confirm('Reprendre '+o.palettes+' palettes de commandes de '+WHO[o.de].n+' ? Tu les prépares et les expédies avec ton stock et tes portes, et tu lui verses '+fmt(+o.commission,0)+' € de commission.'))return;
+ try{const ok=await sb('offres?id=eq.'+id+'&statut=eq.ouvert',{method:'PATCH',body:JSON.stringify({statut:'pris',preneur:G.me})});
+  if(!ok||!ok.length){toast('Trop tard : quelqu\'un l\'a déjà reprise');await offTick();renderOff();return}
+  s0.back+=o.palettes;G.repr=(G.repr||{});G.repr[o.de]=(G.repr[o.de]||0)+o.palettes;G.money-=+o.commission;o.statut='pris';
+  post(meN()+' reprend '+o.palettes+' pal. de commandes de '+WHO[o.de].n);toast(o.palettes+' palettes de commandes de '+WHO[o.de].n+' ajoutées à tes commandes');save()}
+ catch(e){toast('Impossible : '+(e.message||'pas de connexion'))}
+ renderOff();
+}
+function renderOff(){
+ const el=document.getElementById('offcard');if(!el)return;el.hidden=!G.me||net.off===null||net.off===undefined;if(el.hidden)return;
+ const now=Date.now(),others=(net.off||[]).filter(o=>o.statut==='ouvert'&&o.de!==G.me),mine=(net.off||[]).filter(o=>o.de===G.me).slice(0,3),s0=G.sites[0],nm=siteVal(s0,()=>negM());
+ const rp=G.repr||{},rpt=Object.keys(rp).filter(k=>rp[k]>=1);
+ const h=(others.length?others.map(o=>`<div class="pend"><span>📦 <b>${WHO[o.de].n}</b> déborde : ${o.palettes} pal. de commandes · tu gagnes ≈ ${fmt(o.palettes*FEE.out*nm-(+o.commission),0)} € (commission ${fmt(+o.commission,0)} € pour ${WHO[o.de].n}) · reste ${dur(Math.max(0,Math.ceil((Date.parse(o.quand)+OFFTTL-now)/1000)))}</span><button class="alt" data-n="offtake" data-k="${o.id}" ${s0.stock<o.palettes||siteVal(s0,()=>backMax()-S.back)<o.palettes?'disabled':''}>Reprendre</button></div>`).join(''):'<div class="small">Aucune commande à reprendre pour l\'instant.</div>')
+  +(rpt.length?`<div class="small">En cours chez toi : ${rpt.map(k=>fmt(rp[k],0)+' pal. de commandes de '+WHO[k].n).join(' · ')}</div>`:'')
+  +(mine.length?`<div class="small">Tes propositions : ${mine.map(o=>o.palettes+' pal. · '+(o.statut==='ouvert'?'en attente':o.statut==='pris'?'reprises par '+(WHO[o.preneur]?WHO[o.preneur].n:'?'):'personne')).join(' · ')}</div>`:'');
+ const b=document.getElementById('offbody');if(b._h!==h){b.innerHTML=h;b._h=h}
+}
 async function sync(){
  if(net.busy||!G.me)return;net.busy=true;
  try{
@@ -1246,6 +1303,7 @@ async function sync(){
   try{await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({diag:diagSnap()})})}catch(_){}
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
+  {const mep=net.players.find(x=>x.id===G.me);if(mep&&mep.quai_al!==undefined)G.qal=+mep.quai_al||0}
   try{const all=await sb('transferts?select=id,de,vers,palettes,camions,camions_livres&order=envoye.desc&limit=100');net.inc={};for(const t of all||[]){if(t.camions_livres>=t.camions)continue;net.inc[t.vers]=(net.inc[t.vers]||0)+Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK))}}catch(_){}
   // un cousin a refusé la suite de mon envoi : j'annule ce qui n'est pas encore parti
   for(const t of [...S.trq]){if(t.to==='evt')continue;const r=net.tr.find(x=>String(x.id)===String(t.id));if(r&&+r.camions<t.n){cancelTr(t.id);toast((WHO[t.to]?WHO[t.to].n:'Ton cousin')+' n\'a plus de place : la suite de ton envoi est annulée')}}
@@ -1271,6 +1329,7 @@ async function sync(){
   showPop();
   await deliver();
   try{await alTick()}catch(_){}
+  try{await offTick()}catch(_){}
   try{while(G.evq&&G.evq.length){const q=G.evq[0];await sb('contributions',{method:'POST',body:JSON.stringify(typeof q==='object'?{evt:q.e,joueur:G.me,camions:1,parti:true}:{evt:q,joueur:G.me,camions:1})});if(typeof q==='object'){(evLiv[q.e]=evLiv[q.e]||[]).push(Date.now());(evRows[q.e]=evRows[q.e]||[]).push({evt:q.e,joueur:G.me,camions:1,parti:true,quand:new Date().toISOString()})}G.evq.shift()}}catch(_){}
  for(const id in (G.trfix||{})){const v=G.trfix[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions:v.c,palettes:v.c?v.p:0})});delete G.trfix[id]}catch(e){}}
   for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});if(v.c)try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({charges:v.c})})}catch(_){}delete G.trp[id]}catch(e){}}
@@ -1359,7 +1418,7 @@ function renderEvt(){
 }
 function offBadge(){const b=document.getElementById('offb');if(!b)return;const off=!navigator.onLine||net.ok===false;b.hidden=!off||!G.me;if(off){b.textContent='⚠️ Hors ligne';b.title=net.err||''}}
 addEventListener('online',()=>{offBadge();sync()});addEventListener('offline',offBadge);
-function renderNet(){renderEvt();renderAl();offBadge();
+function renderNet(){renderEvt();renderAl();renderOff();offBadge();
  const st=net.ok?'en ligne':net.ok===false?'hors ligne · '+net.err:'connexion…';
  const el=document.querySelector('[data-t=netst]');if(el)el.textContent=(WHO[G.me]?meN()+' · '+WHO[G.me].r+' · ':'')+st;
  const P={};for(const p of net.players)P[p.id]=p;
@@ -1447,6 +1506,8 @@ document.addEventListener('click',e=>{
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
  else if(a==='aldon')alDon(+k);
  else if(a==='albuy')alBuy();
+ else if(a==='alquai'){if(confirm('Installer un quai de l\'alliance chez '+WHO[k].n+' pour '+fmt(QAP,0)+' € pris dans la caisse ?'))rpc('alliance_quai',{j:G.me,cible:k}).then(r=>{if(r){post(meN()+' installe un quai de l\'alliance chez '+WHO[k].n+' 🏗️');toast('Quai de l\'alliance installé chez '+WHO[k].n);sync()}else toast('Pas assez dans la caisse, ou déjà installé')}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}
+ else if(a==='offtake')offTake(+k);
  else if(a==='need'){const v=needPal();G.need=v;G.needInit=v;G.needAt=Date.now();G.needDirty=true;if(v)post(meN()+' demande '+v+' palettes');save();sync()}
  else if(a==='nunit'){const q=needPal();nunit=k;document.getElementById('needq').value=nunit==='cam'?Math.max(1,Math.round(q/TRK)):q}
  else if(a==='nfill'){document.getElementById('needq').value=nunit==='cam'?Math.max(1,Math.round(+k/TRK)):+k}
