@@ -241,7 +241,8 @@ nav .dot.on{display:block}
 .trh{font-weight:800;margin-top:8px;text-transform:none}
 .tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
 .tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
-.evt{border-color:#ff8f00}
+.ev1{border:2px solid #ff8f00;border-radius:12px;padding:10px;display:grid;gap:8px;margin-top:8px}
+.ev1 h4{margin:0;font:800 18px/1.1 "Barlow Condensed",system-ui}
 .evbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--line)}
 .evbar i{display:block;height:100%}
 .pop{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:15;background:var(--card);border:3px solid #8e5bd6;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 8px 24px #0005;max-width:520px;margin:0 auto}
@@ -261,13 +262,10 @@ nav .dot.on{display:block}
 <section class="tab" id="t-grp" hidden>
 <h2>Le groupe</h2>
 <p class="sub">Ton réseau avec tes cousins, les appels d'offres et les trophées. Pour grandir, agrandis ton bâtiment dans Améliorer.</p>
-<div class="card block evt" id="evtcard" hidden>
-<div class="dhead"><h3 id="evtt"></h3><span class="small" id="evtl"></span></div>
-<div class="small" id="evtd"></div>
-<div class="evbar" id="evbar"></div>
-<div class="small" id="evtp"></div>
-<div class="row2"><button data-n="evadd" data-k="1">+1 camion</button><button data-n="evadd" data-k="2">+2 camions</button><button data-n="evadd" data-k="3">+3 camions</button></div>
-<div class="small" id="evtme"></div>
+<div class="card block" id="evtcard" hidden>
+<div class="dhead"><h3>Événements en cours</h3><span class="small" id="evtn"></span></div>
+<div id="evlist"></div>
+<div class="small" id="evnext"></div>
 </div>
 <div class="card block">
 <div class="dhead"><h3>Le réseau des cousins</h3><span class="small" data-t="netst"></span></div>
@@ -954,11 +952,13 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,unit='pal',popQ=[];
 // Événements communs : un toutes les 4 h, ouvert 3 h. Tout le monde calcule le même à partir de l'heure.
-const EVP=4*3600e3,EVA=3*3600e3,EVPRICE=8,EVCOL={nath:'#f5a800',nico:'#2f80ed',lulu:'#8e5bd6'};
+const EVP=3600e3,EVA=3*3600e3,EVPRICE=8,EVCOL={nath:'#f5a800',nico:'#2f80ed',lulu:'#8e5bd6'};
 const EVTH=[['Festival d\'été','Scènes, buvettes et merch à livrer'],['Salon de l\'agriculture','Matériel et produits pour les stands'],['Ouverture d\'un hypermarché','Remplir les rayons avant l\'inauguration'],['Black Friday','Rush des commandes en ligne'],['Tour de France','Ravitaillement de la caravane'],['Concert au stade','Boissons et équipements'],['Rentrée scolaire','Fournitures pour tous les magasins'],['Marché de Noël','Chalets et produits de fête']];
 function rnd(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function evtAt(now=Date.now()){const id=Math.floor(now/EVP),r=rnd(id*7919),th=EVTH[Math.floor(r()*EVTH.length)];return{id,t:th[0],d:th[1],start:id*EVP,end:id*EVP+EVA,goal:Math.round(15+r()*25),prime:Math.round((8000+r()*12000)/500)*500}}
-let evNet={id:null,by:{}};
+function evtById(id){const r=rnd(id*7919),th=EVTH[(id*5)%EVTH.length];return{id,t:th[0],d:th[1],start:id*EVP,end:id*EVP+EVA,goal:Math.round(8+r()*14),prime:Math.round((3000+r()*6000)/500)*500}}
+function evtActive(now=Date.now()){const c=Math.floor(now/EVP),o=[];for(let id=c-Math.ceil(EVA/EVP)+1;id<=c;id++){const e=evtById(id);if(now>=e.start&&now<e.end)o.push(e)}return o}
+const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
+let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
  {id:1,t:'Le réseau des cousins',l:['Carte de France avec les 3 entrepôts, classement et fil du réseau','Envoi de palettes à un cousin, en palettes ou en camions, avec un bouton « Remplir son entrepôt »','Camions envoyés en vert, reçus en violet']},
@@ -966,14 +966,15 @@ const NEWS=[
  {id:3,t:'Agrandissement du bâtiment',l:['Plus de sites en plus : tu agrandis ton bâtiment (Améliorer → Bâtiment)','Jusqu\'à la Méga-plateforme : 12 portes de chaque côté, dont 4 sur les flancs']},
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
- {id:6,t:'Événements communs',l:['Toutes les 4 heures, un événement (festival, Black Friday, salon…) est ouvert pendant 3 heures','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']}
+ {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:7,t:'Plus d\'événements',l:['Un nouvel événement toutes les heures, chacun ouvert 3 heures : toujours 3 en cours en même temps','La liste montre aussi les 2 prochains événements']}
 ];
 const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-news';
 function newsSeen(){try{return +localStorage.getItem(NKEY)||0}catch(e){return NEWSV}}
 function showNews(all){const seen=all?0:newsSeen(),items=NEWS.filter(n=>n.id>seen).reverse();if(!items.length)return;
  document.getElementById('newsl').innerHTML=items.map(n=>`<h3>${n.t}</h3><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');document.getElementById('news').hidden=false}
 function markNews(){try{localStorage.setItem(NKEY,NEWSV)}catch(e){}}
-function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.querySelector('[data-n=popgo]').textContent=x.evt!==undefined?'Participer':'Envoyer';if(x.evt!==undefined){const e=evtAt();document.getElementById('popt').textContent='🎪 Événement : '+e.t;document.getElementById('popd').textContent='Objectif : '+e.goal+' camions à vous trois avant '+new Date(e.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · prime '+fmt(e.prime,0)+' €';return}document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
+function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.querySelector('[data-n=popgo]').textContent=x.evt!==undefined?'Participer':'Envoyer';if(x.evt!==undefined){const e=evtById(x.evt);document.getElementById('popt').textContent='🎪 Événement : '+e.t;document.getElementById('popd').textContent='Objectif : '+e.goal+' camions à vous trois avant '+new Date(e.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · prime '+fmt(e.prime,0)+' €';return}document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
 const qtyPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('qty').value||0));return Math.min(unit==='cam'?v*33:v,Math.floor(S.stock))};
 const setQty=(pal,down)=>{pal=Math.max(0,Math.floor(pal));document.getElementById('qty').value=unit==='cam'?Math.max(down?0:1,(down?Math.floor:Math.ceil)(pal/33)):pal};
 let net={ok:null,last:0,players:[],tr:[],feed:[],busy:false,err:''},dest=null;
@@ -1007,10 +1008,11 @@ async function sync(){
   await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
-  try{const e=evtAt();if(Date.now()<e.end){const c=await sb('contributions?select=joueur,camions&evt=eq.'+e.id);const by={};for(const x of c||[])by[x.joueur]=(by[x.joueur]||0)+x.camions;evNet={id:e.id,by}}
-   if(Date.now()<e.end&&G.evSeen!==e.id){G.evSeen=e.id;popQ.push({evt:e.id})}
+  try{const act=evtActive(),now=Date.now();
+   if(act.length){const c=await sb('contributions?select=evt,joueur,camions&evt=in.('+act.map(e=>e.id).join(',')+')');const m={};for(const x of c||[]){const by=m[x.evt]||(m[x.evt]={});by[x.joueur]=(by[x.joueur]||0)+x.camions}evNet=m}
+   {const nw=act.filter(e=>e.id>(G.evSeen||0));if(nw.length){const e=nw[nw.length-1];if(now-e.start<EVA-600e3)popQ.push({evt:e.id});G.evSeen=e.id}}
    // fin d'un événement auquel on a participé : partage de la prime si l'objectif est atteint
-   for(const id in (G.evMine||{})){if(+id===e.id&&Date.now()<e.end)continue;if((G.evDone||{})[id])continue;const pe=evtAt(+id*EVP);const c=await sb('contributions?select=camions&evt=eq.'+id);const tot=(c||[]).reduce((a,x)=>a+x.camions,0);(G.evDone=G.evDone||{})[id]=1;
+   for(const id in (G.evMine||{})){const pe=evtById(+id);if(now<pe.end)continue;if((G.evDone||{})[id])continue;const c=await sb('contributions?select=camions&evt=eq.'+id);const tot=(c||[]).reduce((a,x)=>a+x.camions,0);(G.evDone=G.evDone||{})[id]=1;
     if(tot>=pe.goal){const part=Math.round(pe.prime*G.evMine[id]/tot);G.money+=part;S.st.caEv+=part;G.life+=part;G.runCa+=part;toast('🎉 '+pe.t+' réussi ! Ta part de la prime : '+fmt(part,0)+' €')}else toast(pe.t+' : objectif manqué ('+tot+' / '+pe.goal+' camions), pas de prime.')}}catch(_){}
   G.seenNeed=G.seenNeed||{};
   for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
@@ -1038,17 +1040,22 @@ async function sendPal(){
  }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
  b.disabled=false;update();
 }
+let evKey='';
 function renderEvt(){
- const e=evtAt(),on=Date.now()<e.end,card=document.getElementById('evtcard');card.hidden=!on||!G.me;if(card.hidden)return;
- const by=evNet.id===e.id?evNet.by:{},tot=Object.values(by).reduce((a,b)=>a+b,0),mine=(G.evMine||{})[e.id]||0;
- const q=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id).reduce((a,t)=>a+t.n-t.sent,0);
- const set=(id,v)=>{const el=document.getElementById(id);if(el.textContent!==v)el.textContent=v};
- set('evtt','🎪 '+e.t);set('evtl','fin dans '+dur((e.end-Date.now())/1000));
- set('evtd',e.d+' · objectif : '+e.goal+' camions à vous trois · prime de '+fmt(e.prime,0)+' € partagée selon vos camions · '+fmt(TRK*EVPRICE*negM(),0)+' € par camion envoyé.');
- setH(document.getElementById('evbar'),Object.keys(WHO).map(k=>by[k]?`<i style="width:${Math.min(100,by[k]/e.goal*100)}%;background:${EVCOL[k]}" title="${WHO[k].n}"></i>`:'').join(''));
- set('evtp',(tot>=e.goal?'Objectif atteint ✓ ':'')+tot+' / '+e.goal+' camions · '+Object.keys(WHO).map(k=>WHO[k].n+' '+(by[k]||0)).join(' · '));
- set('evtme','Toi : '+mine+' camion'+(mine>1?'s':'')+' parti'+(mine>1?'s':'')+(q?' · '+q+' en chargement à tes quais':'')+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.');
+ const act=evtActive().sort((a,b)=>a.end-b.end),card=document.getElementById('evtcard');card.hidden=!act.length||!G.me;if(card.hidden)return;
+ const key=act.map(e=>e.id).join(',');
+ if(key!==evKey){evKey=key;document.getElementById('evlist').innerHTML=act.map(e=>`<div class="ev1"><div class="dhead"><h4>🎪 ${e.t}</h4><span class="small" id="evl${e.id}"></span></div><div class="small">${e.d} · objectif ${e.goal} camions à vous trois · prime ${fmt(e.prime,0)} €</div><div class="evbar" id="evb${e.id}"></div><div class="small" id="evp${e.id}"></div><div class="row2">${[1,2,3].map(n=>`<button data-n="evadd" data-e="${e.id}" data-k="${n}">+${n} camion${n>1?'s':''}</button>`).join('')}</div><div class="small" id="evm${e.id}"></div></div>`).join('')}
+ const set=(id,v)=>{const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v};
+ set('evtn',act.length+' en cours · '+fmt(TRK*EVPRICE*negM(),0)+' € par camion');
+ for(const e of act){const by=evNet[e.id]||{},tot=Object.values(by).reduce((a,b)=>a+b,0),mine=(G.evMine||{})[e.id]||0,q=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id).reduce((a,t)=>a+t.n-t.sent,0);
+  set('evl'+e.id,'fin dans '+dur((e.end-Date.now())/1000));
+  setH(document.getElementById('evb'+e.id),Object.keys(WHO).map(k=>by[k]?`<i style="width:${Math.min(100,by[k]/e.goal*100)}%;background:${EVCOL[k]}"></i>`:'').join(''));
+  set('evp'+e.id,(tot>=e.goal?'Objectif atteint ✓ ':'')+tot+' / '+e.goal+' camions · '+Object.keys(WHO).map(k=>WHO[k].n+' '+(by[k]||0)).join(' · '));
+  set('evm'+e.id,'Toi : '+mine+' parti'+(mine>1?'s':'')+(q?' · '+q+' en chargement':''));
+ }
  document.querySelectorAll('[data-n=evadd]').forEach(b=>b.disabled=S.stock<TRK*+b.dataset.k);
+ const c=Math.floor(Date.now()/EVP),nx=[1,2].map(i=>evtById(c+i));
+ set('evnext','À venir : '+nx.map(e=>e.t+' à '+new Date(e.start).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})).join(' · '));
 }
 function renderNet(){renderEvt();
  const st=net.ok?'en ligne':net.ok===false?'hors ligne · '+net.err:'connexion…';
@@ -1108,8 +1115,8 @@ document.addEventListener('click',e=>{
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
  else if(a==='popno'){popQ.shift();showPop()}
- else if(a==='evadd'){const e=evtAt(),n=+k,q=n*TRK;if(Date.now()<e.end&&S.stock>=q&&G.me){S.stock-=q;S.trq.push({id:'e'+e.id+'-'+Date.now(),to:'evt',evt:e.id,left:q,n,sent:0});post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);toast(n+' camion'+(n>1?'s':'')+' à charger pour l\'événement');save()}}
- else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>document.getElementById('evtcard').scrollIntoView({block:'center'}),50)}
+ else if(a==='evadd'){const e=evtById(+b.dataset.e),n=+k,q=n*TRK;if(Date.now()<e.end&&S.stock>=q&&G.me){S.stock-=q;S.trq.push({id:'e'+e.id+'-'+Date.now(),to:'evt',evt:e.id,left:q,n,sent:0});post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);toast(n+' camion'+(n>1?'s':'')+' à charger pour l\'événement');save()}}
+ else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>{const el=document.getElementById('evtcard');window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-90)},50)}
  else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
  else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
  else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
