@@ -226,7 +226,9 @@ nav .dot.on{display:block}
 .seg2 button.on{background:var(--asph);color:var(--yel)}
 .qty{display:flex;align-items:center;gap:10px;font-weight:700}
 .qty input{flex:1;font:700 16px Barlow,system-ui;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink)}
-.row2{display:flex;flex-wrap:wrap;gap:6px}.row2 button{flex:1 1 90px}
+.row2{display:flex;flex-wrap:wrap;gap:6px}
+.dinfo{padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--ink)}
+.unit button.on{background:var(--asph);color:var(--yel)}.row2 button{flex:1 1 90px}
 #map{width:100%;height:auto;max-height:300px}
 #map text{font:700 12px Barlow,system-ui;fill:var(--ink)}#map text.m{fill:var(--mute);font-weight:600}
 .rank{display:grid;gap:6px}
@@ -260,8 +262,11 @@ nav .dot.on{display:block}
 <h3>Envoyer des palettes</h3>
 <div class="small" data-t="sendsrc"></div>
 <div class="seg2" id="dests"></div>
-<label class="qty"><span>Palettes</span><input type="number" id="qty" inputmode="numeric" min="1" step="1" value="165"></label>
-<div class="row2"><button class="alt" data-n="q" data-k="33">+33</button><button class="alt" data-n="q" data-k="165">+165</button><button class="alt" data-n="q" data-k="all">Tout</button></div>
+<div class="small dinfo" data-t="destinfo"></div>
+<div class="row2" id="fills"></div>
+<div class="seg2 unit"><button class="alt" data-n="unit" data-k="pal">En palettes</button><button class="alt" data-n="unit" data-k="cam">En camions</button></div>
+<label class="qty"><span id="qtyl">Palettes</span><input type="number" id="qty" inputmode="numeric" min="1" step="1" value="165"></label>
+<div class="row2" id="qbtn"></div>
 <div class="small" data-t="sendinfo"></div>
 <button data-n="send"><span data-t="sendl">Envoyer</span></button>
 </div>
@@ -897,7 +902,9 @@ const WHO={nath:{n:'Nath',r:'Sud'},nico:{n:'Nico',r:'Centre'},lulu:{n:'Lulu',r:'
 const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,238]};
 const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
-let meArm=null;
+let meArm=null,unit='pal';
+const qtyPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('qty').value||0));return Math.min(unit==='cam'?v*33:v,Math.floor(S.stock))};
+const setQty=(pal,down)=>{pal=Math.max(0,Math.floor(pal));document.getElementById('qty').value=unit==='cam'?Math.max(down?0:1,(down?Math.floor:Math.ceil)(pal/33)):pal};
 let net={ok:null,last:0,players:[],tr:[],feed:[],busy:false,err:''},dest=null;
 function meN(){return WHO[G.me]?WHO[G.me].n:'?'}
 function post(m){if(G.me&&m){(G.outbox=G.outbox||[]).push(m);if(G.outbox.length>20)G.outbox.shift()}}
@@ -934,7 +941,7 @@ async function sync(){
 }
 async function sendPal(){
  if(!G.me||!dest||!net.ok)return;
- const q=Math.min(Math.floor(+document.getElementById('qty').value||0),Math.floor(S.stock));if(q<1)return;
+ const q=qtyPal();if(q<1)return;
  const n=Math.ceil(q/TRK);
  const b=document.querySelector('[data-n=send]');b.disabled=true;
  try{
@@ -976,8 +983,15 @@ function renderNet(){
  updNet();
 }
 function updNet(){
- const q=Math.min(Math.floor(+document.getElementById('qty').value||0),Math.floor(S.stock)),n=Math.ceil(Math.max(0,q)/TRK);
  const set=(k,v)=>{const e=document.querySelector('[data-t='+k+']');if(e&&e.textContent!==v)e.textContent=v};
+ const q=qtyPal(),n=Math.ceil(Math.max(0,q)/TRK);
+ const P={};for(const p of net.players)P[p.id]=p;const d=P[dest];
+ const free=d&&+d.capacite>0?Math.max(0,+d.capacite-+d.stock):null,ask=d?+d.besoin||0:0;
+ set('destinfo',!dest?'':d&&free!==null?WHO[dest].n+' : '+fmt(+d.stock,0)+' / '+fmt(+d.capacite,0)+' palettes · place libre '+fmt(free,0)+' pal. (≈ '+Math.ceil(free/TRK)+' camion'+(Math.ceil(free/TRK)>1?'s':'')+')'+(ask?' · demande '+fmt(ask,0)+' pal.':''):WHO[dest].n+' n\'a pas encore joué : sa place libre n\'est pas connue.');
+ setH(document.getElementById('fills'),(free?`<button class="alt" data-n="fill" data-k="${free}">Remplir son entrepôt · ${fmt(Math.min(free,Math.floor(S.stock)),0)} pal.</button>`:'')+(ask?`<button class="alt" data-n="fill" data-k="${ask}">Sa demande · ${fmt(Math.min(ask,Math.floor(S.stock)),0)} pal.</button>`:''));
+ document.getElementById('qtyl').textContent=unit==='cam'?'Camions':'Palettes';
+ document.querySelectorAll('[data-n=unit]').forEach(b=>b.classList.toggle('on',b.dataset.k===unit));
+ setH(document.getElementById('qbtn'),unit==='cam'?'<button class="alt" data-n="q" data-k="1">+1 camion</button><button class="alt" data-n="q" data-k="5">+5 camions</button><button class="alt" data-n="q" data-k="all">Tout</button>':'<button class="alt" data-n="q" data-k="33">+33</button><button class="alt" data-n="q" data-k="165">+165</button><button class="alt" data-n="q" data-k="all">Tout</button>');
  set('sendsrc','Depuis '+S.name+' · '+fmt(S.stock,0)+' palettes en stock.');
  set('sendinfo',q>0&&dest?q+' palettes = '+n+' camion'+(n>1?'s':'')+(n>1?' (le dernier avec '+(q-TRK*(n-1))+')':'')+' · trajet '+dur(Math.max(1,TRAVEL(G.me||'nath',dest)))+', puis 4 camions par minute · tu touches '+fmt(q*TRPRICE*negM(),0)+' €, transport '+fmt(n*FREIGHT,0)+' €':'Choisis un cousin et une quantité.');
  set('sendl',net.ok?q>0&&dest?'Envoyer à '+WHO[dest].n:'Envoyer':'Hors ligne');
@@ -989,7 +1003,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.k,a=b.dataset.n,qi=document.getElementById('qty');
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
- else if(a==='q'){qi.value=k==='all'?Math.floor(S.stock):Math.floor(+qi.value||0)+(+k)}
+ else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
+ else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
+ else if(a==='fill'){setQty(Math.min(+k,Math.floor(S.stock)),true)}
  else if(a==='send')sendPal();
  else if(a==='need'){const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));G.need=v;if(v)post(meN()+' demande '+v+' palettes');save();sync()}
  else if(a==='needoff'){G.need=0;save();sync()}
