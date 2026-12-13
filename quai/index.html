@@ -565,9 +565,11 @@ function fixTr(){
 function holdDocks(){
  S.hold=S.hold||{};const now=Date.now(),cl=S===G.sites[0]&&alNeed()?(G.fl||[]).filter(x=>!x.u):[];
  for(const k in S.hold)if(!cl.some(x=>x.id===S.hold[k])||S.dtr[k]||k>=S.dout.length)delete S.hold[k];
+ // l'envoi qui prendra le camion : seules les portes où ce type d'envoi passe avant les clients peuvent être réservées
+ const nt=S.trq.find(t=>t.left>0),ty=nt?(nt.to==='evt'?'evt':'cou'):null,prio=k=>{const o=prOf(k);return ty&&o.indexOf(ty)<o.indexOf('cli')};
  for(const x of cl.sort((a,b)=>(a.arr||0)-(b.arr||0))){if(Object.values(S.hold).includes(x.id))continue;
   // la porte qui se libère le plus tôt : en attente de remorque, ou à quai mais encore vide
-  const ks=S.dout.map((_,k)=>k).filter(k=>S.hold[k]===undefined&&!S.dtr[k]&&S.bout[k]<=0&&(S.dgap[k]>0||S.dout[k]<1e-6)).sort((a,b)=>S.dgap[a]-S.dgap[b]);
+  const ks=S.dout.map((_,k)=>k).filter(k=>S.hold[k]===undefined&&prio(k)&&!S.dtr[k]&&S.bout[k]<=0&&(S.dgap[k]>0||S.dout[k]<1e-6)).sort((a,b)=>S.dgap[a]-S.dgap[b]);
   if(!ks.length)break;S.hold[ks[0]]=x.id}
  for(const k in S.hold){const x=cl.find(y=>y.id===S.hold[k]),eta=Math.max(0,((x.arr||0)-now)/1000);if(eta>0){S.dgap[k]=Math.max(S.dgap[k],eta);S.dout[k]>1e-6&&(S.ready+=S.dout[k],S.dout[k]=0)}}
 }
@@ -1054,7 +1056,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='57';
+const APPV='58';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1088,7 +1090,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
- {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai']},
+ {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai','Seulement une porte où les événements (ou les cousins) passent avant les clients : une porte « clients en premier » n\'est jamais réservée']},
  {id:29,t:'Camions qui ne changent plus d\'attribution',l:['Un camion réservé reste à celui qui l\'a réservé : le jeu ne le rend que si on n\'en a vraiment plus besoin depuis 30 s, au lieu de le rendre et le reprendre en boucle']},
  {id:28,t:'Navettes toujours en camion de l\'alliance',l:['Corrigé : à l\'ouverture du jeu ou hors ligne, un envoi pouvait partir sans camion de l\'alliance (gratuit et invisible dans le suivi)','Un camion qui arrive décharge 30 s chez le destinataire (« en déchargement chez Nico ») avant d\'être libre']},
  {id:27,t:'Compte à rebours d\'arrivée',l:['Sur les quais d\'expédition, « arrive » est remplacé par le compte à rebours avant l\'arrivée de la remorque','En vert quand c\'est un camion de l\'alliance qui arrive pour un événement ou un cousin']},
