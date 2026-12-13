@@ -241,6 +241,8 @@ nav .dot.on{display:block}
 .trh{font-weight:800;margin-top:8px;text-transform:none}
 .tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
 .tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
+.pop{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:15;background:var(--card);border:3px solid #8e5bd6;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 8px 24px #0005;max-width:520px;margin:0 auto}
+.pop #popt{font-size:17px}
 .who{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
 .whob{background:var(--card);border-radius:16px;padding:20px;display:grid;gap:10px;width:min(360px,100%)}
 .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
@@ -350,6 +352,7 @@ body.qa-on{padding-bottom:166px}
 <button data-tab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></svg>KPI</button>
 </nav>
 <div id="toast"></div>
+<div class="pop" id="pop" hidden><div><b id="popt"></b><div class="small" id="popd"></div></div><div class="row2"><button data-n="popgo">Envoyer</button><button class="alt" data-n="popno">Plus tard</button></div></div>
 <div class="who" id="who" hidden><div class="whob"><h2>Qui es-tu ?</h2><p class="small">Ton entrepôt fait partie du réseau des cousins.</p>
 <button data-n="me" data-k="nath">Nath · Sud</button><button data-n="me" data-k="nico">Nico · Centre</button><button data-n="me" data-k="lulu">Lulu · Nord</button><p class="small" id="whoc">Attention : ce choix est définitif sur cet appareil.</p></div></div>
 
@@ -871,7 +874,7 @@ function update(){
  if(tab==='up')seenAff=new Set(affNow);
  document.getElementById('d-up').classList.toggle('on',!!afford&&tab!=='up');
  document.getElementById('d-cli').classList.toggle('on',!!sign&&tab!=='cli');
- document.getElementById('d-grp').classList.toggle('on',G.runCa>=5e5&&tab!=='grp');
+ document.getElementById('d-grp').classList.toggle('on',(G.runCa>=5e5||net.players.some(p=>p.id!==G.me&&+p.besoin>0))&&tab!=='grp');
  if(tab==='stats'){
   const s=S.st;
   kv(document.getElementById('st1'),[['Camions reçus',fmt(s.tIn,0)],['Palettes reçues',fmt(s.inPal,0)],['Palettes préparées et expédiées',fmt(s.outPal,0)],['Palettes en cross-dock',fmt(s.xdPal,0)],['Camions expédiés',fmt(s.tOut,0)],['Remplissage moyen',s.tOut?fmt(s.fillSum/s.tOut*100,0)+' %':'—'],['Temps d\'activité',dur(s.play)]]);
@@ -912,7 +915,8 @@ const WHO={nath:{n:'Nath',r:'Sud'},nico:{n:'Nico',r:'Centre'},lulu:{n:'Lulu',r:'
 const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,238]};
 const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
-let meArm=null,unit='pal';
+let meArm=null,unit='pal',popQ=[];
+function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
 const qtyPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('qty').value||0));return Math.min(unit==='cam'?v*33:v,Math.floor(S.stock))};
 const setQty=(pal,down)=>{pal=Math.max(0,Math.floor(pal));document.getElementById('qty').value=unit==='cam'?Math.max(down?0:1,(down?Math.floor:Math.ceil)(pal/33)):pal};
 let net={ok:null,last:0,players:[],tr:[],feed:[],busy:false,err:''},dest=null;
@@ -944,6 +948,9 @@ async function sync(){
   await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
+  G.seenNeed=G.seenNeed||{};
+  for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
+  showPop();
   await deliver();
   while(G.outbox&&G.outbox.length){await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})});G.outbox.shift()}
   net.ok=true;net.last=Date.now();net.err='';
@@ -1018,6 +1025,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.k,a=b.dataset.n,qi=document.getElementById('qty');
  if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
  else if(a==='dest'){dest=k;renderNet()}
+ else if(a==='popno'){popQ.shift();showPop()}
+ else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
  else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
  else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
  else if(a==='fill'){setQty(Math.min(+k,Math.floor(S.stock)),true)}
