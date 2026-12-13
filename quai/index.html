@@ -262,6 +262,7 @@ nav .dot.on{display:block}
 .ev1.rush{border-color:#f5c400;background:#fff8d6}
 .pend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:13px;margin-top:6px}
 .pend button{padding:6px 10px;min-height:0}
+button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 .ev1 h4{margin:0;font:800 18px/1.1 "Barlow Condensed",system-ui}
 .evbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--line)}
 .evbar i{display:block;height:100%}
@@ -1024,7 +1025,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='44';
+const APPV='45';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1057,6 +1058,7 @@ const NEWS=[
  {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:22,t:'Plus de place = plus d\'envoi',l:['La place libre d\'un cousin compte maintenant tout ce qui roule déjà vers lui, de tous les cousins, et garde 10 % de marge pour ses clients','Celui qui reçoit peut « Refuser la suite » d\'un envoi : les camions pas encore partis sont annulés et les palettes restent chez l\'expéditeur']},
  {id:21,t:'Projection de stock',l:['En violet : ton stock une fois arrivés les camions de tes cousins (en route, en chargement chez eux ou au parking)','Visible sur les racks du plan, la barre des racks, la carte du réseau et la demande de stock']},
  {id:20,t:'Camions à vide',l:['Un camion qui revient à vide affiche chez qui il va ensuite, dans l\'ordre de la file d\'attente : « à vide vers Lulu · arrive dans 40 s »']},
  {id:19,t:'Événements jusqu\'à la livraison',l:['Un événement complet reste affiché tant que tous ses camions ne sont pas arrivés : camions arrivés, en route, et il disparaît une fois tout livré']},
@@ -1175,6 +1177,9 @@ async function sync(){
   await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
   const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
+  try{const all=await sb('transferts?select=id,de,vers,palettes,camions,camions_livres&order=envoye.desc&limit=100');net.inc={};for(const t of all||[]){if(t.camions_livres>=t.camions)continue;net.inc[t.vers]=(net.inc[t.vers]||0)+Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK))}}catch(_){}
+  // un cousin a refusé la suite de mon envoi : j'annule ce qui n'est pas encore parti
+  for(const t of [...S.trq]){if(t.to==='evt')continue;const r=net.tr.find(x=>String(x.id)===String(t.id));if(r&&+r.camions<t.n){cancelTr(t.id);toast((WHO[t.to]?WHO[t.to].n:'Ton cousin')+' n\'a plus de place : la suite de ton envoi est annulée')}}
   try{const now=Date.now(),cs=Math.floor(now/RP),on=onlineIds();
    try{let rs=await sb('rush?select=*&slot=gte.'+(cs-2));const cur=(rs||[]).find(x=>+x.slot===cs);
     if(on.length>=2&&!cur){try{await sb('rush',{method:'POST',body:JSON.stringify({slot:cs,joueurs:on.length,par:G.me})})}catch(_){}rs=await sb('rush?select=*&slot=gte.'+(cs-2))}
@@ -1288,9 +1293,9 @@ function renderNet(){renderEvt();renderAl();
  const pl=[...net.players].sort((a,b)=>b.ca-a.ca);
  setH(document.getElementById('rank'),pl.length?pl.map((p,i)=>`<div class="rk${p.id===G.me?' me':''}"><span class="pos">${i+1}</span><div><b>${esc(p.nom)}</b> <span class="small">${esc(p.region)} · bâtiment niv. ${p.sites} · ${p.trophees} trophées · réputation ${p.reputation}</span></div><span class="v">${fmt(+p.ca,0)} €<br><span class="small">${fmt(+p.service,0)} % service</span></span></div>`).join(''):'<div class="small">Le classement apparaît dès la première connexion.</div>');
  // camions en route
- const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,pt=t.camions_partis,ld=+t.cadence===0;
+ const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,pt=t.camions_partis,ld=+t.cadence===0,rf=!out&&ld&&pt<t.camions?` <button class="alt mini" data-n="trrefuse" data-k="${t.id}">Refuser la suite</button>`:'';
   const eta=ld?(t.depart?TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.depart))/1000:1e9):TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
-  if(ld&&left&&pt<t.camions)return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. · <b>${pt} / ${t.camions}</b> camion${t.camions>1?'s':''} partis${out?' (chargement à tes portes d\'expé)':' (chargement chez '+esc(o)+')'}${t.camions_livres?' · '+t.camions_livres+' arrivés':''}</div>`;
+  if(ld&&left&&pt<t.camions)return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. · <b>${pt} / ${t.camions}</b> camion${t.camions>1?'s':''} partis${out?' (chargement à tes portes d\'expé)':' (chargement chez '+esc(o)+')'}${t.camions_livres?' · '+t.camions_livres+' arrivés':''}${rf}</div>`;
   return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):t.camions_livres+' / '+t.camions+' arrivés':'terminé'}</div>`};
  const tin=net.tr.filter(t=>t.vers===G.me).slice(0,6),tout=net.tr.filter(t=>t.de===G.me).slice(0,6);
  setH(document.getElementById('trlist'),(tin.length||tout.length)?'<div class="small trh">Tu reçois</div>'+(tin.map(line).join('')||'<div class="li small">Rien en route vers toi.</div>')+'<div class="small trh">Tu envoies</div>'+(tout.map(line).join('')||'<div class="li small">Aucun envoi.</div>'):'<div class="small">Aucun transfert pour l\'instant.</div>');
@@ -1304,10 +1309,11 @@ function updNet(){
  const set=(k,v)=>{const e=document.querySelector('[data-t='+k+']');if(e&&e.textContent!==v)e.textContent=v};
  const q=qtyPal(),n=Math.ceil(Math.max(0,q)/TRK);
  const P={};for(const p of net.players)P[p.id]=p;const d=P[dest];
- const enr=net.tr.filter(t=>t.de===G.me&&t.vers===dest).reduce((a,t)=>a+Math.max(0,t.palettes-t.camions_livres*TRK),0);
- const free=d&&+d.capacite>0?Math.max(0,+d.capacite-+d.stock-enr):null,ask=d?+d.besoin||0:0;
+ // tout ce qui roule déjà vers lui, de tous les cousins, et 10 % de marge : ses propres clients continuent de le livrer
+ const enr=(net.inc||{})[dest]!==undefined?net.inc[dest]:net.tr.filter(t=>t.de===G.me&&t.vers===dest).reduce((a,t)=>a+Math.max(0,t.palettes-t.camions_livres*TRK),0);
+ const free=d&&+d.capacite>0?Math.max(0,Math.floor(+d.capacite*.9-+d.stock-enr)):null,ask=d?+d.besoin||0:0;
  maxSend=free;
- set('destinfo',!dest?'':d&&free!==null?WHO[dest].n+' : '+fmt(+d.stock,0)+' / '+fmt(+d.capacite,0)+' palettes · place libre '+fmt(free,0)+' pal. (≈ '+Math.ceil(free/TRK)+' camion'+(Math.ceil(free/TRK)>1?'s':'')+')'+(ask?' · demande '+fmt(ask,0)+' pal.':''):WHO[dest].n+' n\'a pas encore joué : sa place libre n\'est pas connue.');
+ set('destinfo',!dest?'':d&&free!==null?WHO[dest].n+' : '+fmt(+d.stock,0)+' / '+fmt(+d.capacite,0)+' palettes'+(enr>=1?' · '+fmt(enr,0)+' déjà en route vers lui':'')+' · place libre '+fmt(free,0)+' pal. (≈ '+Math.ceil(free/TRK)+' camion'+(Math.ceil(free/TRK)>1?'s':'')+')'+(ask?' · demande '+fmt(ask,0)+' pal.':''):WHO[dest].n+' n\'a pas encore joué : sa place libre n\'est pas connue.');
  setH(document.getElementById('fills'),(free?`<button class="alt" data-n="fill" data-k="${free}">Remplir son entrepôt · ${fmt(Math.min(free,Math.floor(S.stock)),0)} pal.</button>`:'')+(ask?`<button class="alt" data-n="fill" data-k="${ask}">Sa demande · ${fmt(Math.min(ask,Math.floor(S.stock)),0)} pal.</button>`:''));
  document.getElementById('qtyl').textContent=unit==='cam'?'Camions':'Palettes';
  document.querySelectorAll('[data-n=unit]').forEach(b=>b.classList.toggle('on',b.dataset.k===unit));
@@ -1350,6 +1356,7 @@ document.addEventListener('click',e=>{
  else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
  else if(a==='fill'){setQty(Math.min(+k,Math.floor(S.stock)),true)}
  else if(a==='send')sendPal();
+ else if(a==='trrefuse'){const t=net.tr.find(x=>String(x.id)===String(k));if(t&&confirm('Refuser les camions de '+WHO[t.de].n+' pas encore partis ? Ceux déjà en route arrivent quand même.')){const pt=+t.camions_partis||0;sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:Math.min(t.palettes,pt*TRK)})}).then(()=>{post(meN()+' refuse la suite de l\'envoi de '+WHO[t.de].n+' (plus de place)');toast('Suite refusée : '+(t.camions-pt)+' camion'+(t.camions-pt>1?'s':'')+' annulé'+(t.camions-pt>1?'s':''));sync()}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}}
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
  else if(a==='aldon')alDon(+k);
  else if(a==='albuy')alBuy();
