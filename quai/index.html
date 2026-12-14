@@ -51,6 +51,7 @@ button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--asph);color:#fff;border-bottom:6px solid transparent;border-image:repeating-linear-gradient(-45deg,var(--yel) 0 12px,#1d2125 12px 24px) 6}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px}
+header .onl{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}header .onl button{min-height:0;padding:2px 7px;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:800;flex-direction:row;gap:4px;border-radius:999px;letter-spacing:.5px}header .onl i{width:8px;height:8px;border-radius:50%;background:#6b7076}header .onl i.on{background:#2ecc71;box-shadow:0 0 0 2px rgba(46,204,113,.3)}
 header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color:var(--yel);display:flex;align-items:center;gap:6px}
 .gear{min-height:32px;width:32px;padding:4px;background:none;color:#cfd3d6}
 .gear svg{width:22px;height:22px}
@@ -74,7 +75,7 @@ nav .dot{position:absolute;top:4px;right:calc(50% - 20px);width:10px;height:10px
 nav .dot.on{display:block}
 </style>
 <header>
-<div class="wrap"><div><h1>Quai 33 <button class="gear" data-n="set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><span id="offb" hidden>⚠️ Hors ligne</span></h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div></div></div>
+<div class="wrap"><div><h1>Quai 33 <button class="gear" data-n="set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><span id="offb" hidden>⚠️ Hors ligne</span></h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div><div class="onl" id="onl"></div></div></div>
 <div class="upd" id="upd" hidden><div class="wrap"><span>Une nouvelle version du jeu est disponible</span><button data-n="upd">Mettre à jour</button></div></div>
 <div class="ev" id="ev" hidden><div class="wrap"><span data-t="evn"></span><span data-t="evt"></span></div></div>
 </header>
@@ -896,7 +897,10 @@ function showTab(n){
 const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');if(el.innerHTML!==h)el.innerHTML=h};
 const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
 let inc=0,seenAff=new Set();
-function update(){if(!document.getElementById('t-al').hidden){renderAl();renderOff()}
+// pastilles en haut : NA, NI, LU avec un rond vert si le cousin est en ligne
+function renderOnl(){const el=document.getElementById('onl');if(!el)return;const on=onlineIds();
+ setH(el,Object.keys(WHO).map(k=>{const me=k===G.me,o=me?net.ok===true:on.includes(k);return `<button data-n="onl" aria-label="${WHO[k].n} ${o?'en ligne':'hors ligne'}"><i class="${o?'on':''}"></i>${WHO[k].n.slice(0,2).toUpperCase()}</button>`}).join(''))}
+function update(){renderOnl();if(!document.getElementById('t-al').hidden){renderAl();renderOff()}
  const T={},W={},F={},SV={};
  const sh=shift(),hr=(G.clock/30+6)%24,day=Math.floor((G.clock/30+6)/24)+1;
  T.clock=(WHO[G.me]?'Entrepôt '+WHO[G.me].r:S.name)+' · Jour '+day+' · '+String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0')+' · '+SH[sh];
@@ -1086,7 +1090,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='70';
+const APPV='71';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1113,6 +1117,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:39,t:'Qui est en ligne',l:['En haut, sous ton argent : NA, NI et LU avec un rond vert quand le cousin a le jeu ouvert (gris sinon)','Touche les pastilles pour ouvrir l\'onglet Alliance']},
  {id:1,t:'Le réseau des cousins',l:['Carte de France avec les 3 entrepôts, classement et fil du réseau','Envoi de palettes à un cousin, en palettes ou en camions, avec un bouton « Remplir son entrepôt »','Camions envoyés en vert, reçus en violet']},
  {id:2,t:'Demandes de stock',l:['Une pop-up s\'affiche quand un cousin demande du stock, quel que soit l\'onglet','La demande baisse dès qu\'on t\'envoie des palettes et disparaît une fois remplie','Suivi : qui t\'a envoyé quoi, en route ou arrivé']},
  {id:3,t:'Agrandissement du bâtiment',l:['Plus de sites en plus : tu agrandis ton bâtiment (Améliorer → Bâtiment)','Jusqu\'à la Méga-plateforme : 12 portes de chaque côté, dont 4 sur les flancs']},
@@ -1521,6 +1526,7 @@ document.addEventListener('click',e=>{
  else if(a==='dest'){dest=k;renderNet()}
  else if(a==='popno'){popQ.shift();showPop()}
  else if(a==='evadd'){evAdd(+b.dataset.e,+k,b)}
+ else if(a==='onl'){showTab('al')}
  else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>{const el=document.getElementById('evtcard');window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-90)},50)}
  else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
  else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
