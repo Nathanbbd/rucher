@@ -1,10 +1,11 @@
 // Garde les deux jeux en mémoire pour pouvoir jouer sans réseau.
-const CACHE = 'jeux-v70';
+const CACHE = 'jeux-v71';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   './quai/', './quai/index.html', './quai/manifest.webmanifest',
-  './quai/icons/icon-180.png', './quai/icons/icon-192.png', './quai/icons/icon-512.png'
+  './quai/icons/icon-180.png', './quai/icons/icon-192.png', './quai/icons/icon-512.png',
+  './s2/', './s2/index.html', './s2/manifest.webmanifest', './s2/icons/icon-192.png', './s2/icons/icon-512.png'
 ];
 
 self.addEventListener('install', e => {
