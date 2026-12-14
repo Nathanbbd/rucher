@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Quai 33</title>
+<meta name="claude:search" content="Un jeu de gestion idle et tycoon sur un réseau d'entrepôts logistiques 3PL. On reçoit des camions sur rendez-vous, on décharge les palettes, on gère la casse, l'inventaire, le cross-dock, les équipes par shift, la préparation et l'expédition, on affronte des pics saisonniers, on signe des clients, on ouvre de nouveaux sites et on remporte des appels d'offres. Ambiance quai de chargement gris bitume et jaune sécurité, onglets, camions dessinés, KPI et trophées.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#2b2f33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quai 33">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3ef,#15171a);--ink:light-dark(#1d2125,#eef0ec);--card:light-dark(#fff,#22262b);--line:light-dark(#dcdcd4,#363b42);--asph:#2b2f33;--yel:#ffc400;--acc:#ff5a1f;--ok:#2e9d5b;--mute:light-dark(#6b7076,#a6acb2);--trl:light-dark(#fff,#e9ebe6);--pal:#b07a3c;--xd:#2f80ed}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html,body{overscroll-behavior:none}button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+h2{font:800 30px/1.05 "Barlow Condensed",system-ui,sans-serif;margin:0 0 4px}
+h3{margin:0;font:800 20px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+button{font:700 14px/1.2 Barlow,system-ui,sans-serif;min-height:44px;border:0;border-radius:10px;padding:8px 12px;background:var(--yel);color:#1d2125;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+button:disabled{opacity:.42;cursor:default}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button .p{font-size:13px;font-weight:800}
+button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.big{font-size:17px;min-height:60px;background:var(--asph);color:var(--yel)}
+.bar{position:relative;height:22px;border-radius:6px;background:light-dark(#dcdcd4,#8c939a);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--yel);transition:width .2s}
+.bar i.pj{background:#8e5bd6;opacity:.55}
+.bar.full i{background:var(--acc)}
+.bar.xd i{background:var(--xd)}
+.bar span{position:relative;display:block;text-align:center;font-size:13px;font-weight:700;line-height:22px;color:#1d2125}
+.small{font-size:13px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
+.chip{background:var(--line);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700}
+.chip.late{background:var(--acc);color:#fff}
+[hidden]{display:none!important}
+.cat{margin:18px 0 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--asph);color:#fff;border-bottom:6px solid transparent;border-image:repeating-linear-gradient(-45deg,var(--yel) 0 12px,#1d2125 12px 24px) 6}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px}
+header .onl{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}header .onl button{min-height:0;padding:2px 7px;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:800;flex-direction:row;gap:4px;border-radius:999px;letter-spacing:.5px}header .onl i{width:8px;height:8px;border-radius:50%;background:#6b7076}header .onl i.on{background:#2ecc71;box-shadow:0 0 0 2px rgba(46,204,113,.3)}
+header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color:var(--yel);display:flex;align-items:center;gap:6px}
+.gear{min-height:32px;width:32px;padding:4px;background:none;color:#cfd3d6}
+.gear svg{width:22px;height:22px}
+.upd{background:var(--ok);color:#fff;font-weight:700;font-size:14px}
+.upd .wrap{padding-block:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.upd button{min-height:36px;background:#fff;color:#1d2125}
+.clock{font-size:13px;color:#cfd3d6;font-weight:600}
+.money{font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;text-align:end}
+.money.neg{color:var(--acc)}
+.inc{font-size:13px;font-weight:700;text-align:end;color:#cfd3d6}
+.ev{background:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.ev .wrap{padding-block:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sites{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;max-width:1000px;margin:0 auto}
+.sites button{flex:none;min-height:36px;padding:4px 12px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.sites button.on{background:var(--asph);color:var(--yel);border-color:var(--asph)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mute);border-radius:10px;font-size:13px;padding:6px 1px;min-height:62px;gap:4px;position:relative}
+nav button svg{width:28px;height:28px}
+nav button[aria-current=page]{background:var(--asph);color:var(--yel)}
+nav .dot{position:absolute;top:4px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--acc);display:none}
+nav .dot.on{display:block}
+</style>
+<header>
+<div class="wrap"><div><h1>Quai 33 <button class="gear" data-n="set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><span id="offb" hidden>⚠️ Hors ligne</span></h1><div class="clock" data-t="clock"></div></div><div><div class="money" data-t="money" id="money">0 €</div><div class="inc" data-t="inc">+0 €/s</div><div class="onl" id="onl"></div></div></div>
+<div class="upd" id="upd" hidden><div class="wrap"><span>Une nouvelle version du jeu est disponible</span><button data-n="upd">Mettre à jour</button></div></div>
+<div class="ev" id="ev" hidden><div class="wrap"><span data-t="evn"></span><span data-t="evt"></span></div></div>
+</header>
+<div class="sites" id="sites" hidden></div>
+
+<div class="wrap">
+
+<style>
+.docks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
+.dock{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:4px}
+.dock .tr{height:46px;display:flex;align-items:center}
+.dock .tr svg{width:100%;height:46px}
+.dock .dhead{font-size:14px}
+.dock .dhead>span:first-child{white-space:nowrap;flex:none}
+.plan{padding:8px}
+#plan{width:100%;height:auto;display:block}
+#plan text{font:600 11px Barlow,system-ui,sans-serif;fill:var(--ink)}
+#plan text.m{fill:var(--mute)}
+#plan text.w{fill:#e53935}
+#plan [data-pick]{cursor:pointer}
+#plan .sel{stroke:var(--xd)!important;stroke-width:3!important}
+.prio{grid-column:1/-1;display:grid;gap:6px}
+.prio .pr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
+.prio .pr button{min-height:36px;padding:2px 12px}
+.prio .n{font:800 18px "Barlow Condensed",system-ui;text-align:center}
+.dockinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.dock.broken{border-color:var(--acc);background:light-dark(#fff1ec,#3a221b)}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--acc)}
+.fix button{min-height:40px;padding:4px 10px;font-size:13px}
+.dock .bar span{font-size:12px}
+.dhead{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.dhead .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain #chain{display:grid}
+.cs{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.cs .ci{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cs .ci svg{width:20px;height:20px}
+.cs b{display:block;font-size:15px}
+.cs .ds{font-size:13px;color:var(--mute);line-height:1.35}
+.cs .bd{font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.cs.ok .ci,.cs.ok .bd{background:light-dark(#e3f5ea,#183224);color:var(--ok)}
+.cs.warn .ci,.cs.warn .bd{background:light-dark(#fff3cc,#3a3416);color:light-dark(#9a6b00,var(--yel))}
+.cs.bad{border-color:var(--acc)}
+.cs.bad .ci,.cs.bad .bd{background:light-dark(#ffe6dc,#3a221b);color:var(--acc)}
+.cs .act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.cs .act button{flex:1 1 140px;min-height:44px}
+.cl{display:flex;gap:8px;align-items:center;padding:5px 0 5px 22px;font-size:13px;color:var(--mute)}
+.cl.w{color:var(--acc);font-weight:700}
+.cl::before{content:"↓";font-weight:800}
+.adv{font-weight:700;padding:8px 10px;border-radius:8px;background:light-dark(#fff3cc,#3a3416)}
+.adv.ok{background:light-dark(#e3f5ea,#183224)}
+.yard{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
+.block{margin-bottom:20px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btnrow button{flex:1 1 200px}
+</style>
+<section class="tab" id="t-quais">
+<h2>Les quais</h2>
+<p class="sub">Touche une porte pour voir son détail, la réparer ou la construire.</p>
+<div class="card block plan">
+<svg id="plan" viewBox="0 0 380 500" role="img" aria-label="Plan de l'entrepôt vu de dessus"></svg>
+<div class="small" data-t="rates"></div>
+<div class="dockinfo" id="dockinfo" hidden>
+<div><b id="di-t"></b><div class="small" id="di-d"></div></div>
+<div id="di-pr" class="prio"></div>
+<button data-a="fix" id="di-fix">Technicien<span class="p">200 €</span></button>
+<button data-a="din" id="di-bin">Construire<span class="p"></span></button>
+<button data-a="dout" id="di-bout">Construire<span class="p"></span></button>
+</div>
+</div>
+<div class="card block chain"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">en palettes par minute</span></div><div id="chain"></div></div>
+<div class="card block">
+<div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
+<div class="yard" id="yard"></div>
+<div class="small" data-t="yardinfo"></div>
+<div class="small" data-t="rdvinfo"></div>
+<button data-a="call"><span data-t="calll"></span></button>
+</div>
+<div class="card block">
+<h3>Programmation des réceptions</h3>
+<div class="small">Choisis combien de camions tu acceptes à chaque shift. Fais rentrer du stock la nuit pour attaquer le matin, ou lève le pied quand une équipe est réduite.</div>
+<div id="rps"></div>
+<div class="shift"><b>Stock cible</b><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="tgs"></div></div>
+<div class="small" data-t="tginfo"></div>
+</div>
+<div class="card block" id="xdcard">
+<div class="dhead"><h3>Zone cross-dock</h3><span class="small" data-t="xdn"></span></div>
+<div class="bar xd" data-b="xd"><i data-w="xd"></i><span data-t="xd"></span></div>
+<div class="small" data-t="xdinfo"></div>
+</div>
+<p class="small">Chaque camion d'expédition part à son heure (2 min après sa mise à quai) ou dès qu'il est plein, avec 26 palettes. Tu es payé à la palette, et chaque départ coûte 30 € de transport : un camion à moitié vide rapporte peu. Le cross-dock part en premier.</p>
+</section>
+
+<section class="tab" id="t-ent" hidden>
+<h2>L'entrepôt</h2>
+<p class="sub">La casse part en litige. Le stock qui bouge perd en fiabilité. Une commande qui déborde sans stock est une rupture client, sans pénalité.</p>
+<div class="grid2">
+<div class="card">
+<h3>Racks</h3>
+<div class="bar" data-b="rk"><i class="pj" id="rkpj"></i><i data-w="rk"></i><span data-t="rk"></span></div>
+<div class="small" data-t="rkinfo"></div>
+</div>
+<div class="card">
+<h3>Commandes en attente</h3>
+<div class="bar" data-b="bk"><i data-w="bk"></i><span data-t="bk"></span></div>
+<div class="small" data-t="bkinfo"></div>
+</div>
+<div class="card">
+<h3>Zone de préparation</h3>
+<div class="bar" data-b="zp"><i data-w="zp"></i><span data-t="zp"></span></div>
+<div class="small" data-t="prinfo"></div>
+</div>
+<div class="card">
+<h3>Litiges et casse</h3>
+<div class="bar" data-b="lit"><i data-w="lit"></i><span data-t="lit"></span></div>
+<button class="alt" data-a="treat">Traiter un litige</button>
+<div class="small" data-t="litinfo"></div>
+</div>
+<div class="card">
+<h3>Fiabilité du stock</h3>
+<div class="bar" data-b="fiab"><i data-w="fiab"></i><span data-t="fiab"></span></div>
+<button class="alt" data-a="inv"><span data-t="invl"></span><span class="p"></span></button>
+<div class="small" data-t="invinfo"></div>
+</div>
+</div>
+</section>
+
+<style>
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.up button{min-width:110px}
+.lv{font-size:13px;color:light-dark(#9a6b00,var(--yel));font-weight:800}
+.shift{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.shift .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.seg button{min-height:40px;font-size:13px;padding:4px}
+.seg button.on{background:var(--asph);color:var(--yel)}
+.shift.now b::after{content:" · en cours";color:var(--acc)}
+</style>
+<section class="tab" id="t-up" hidden>
+<h2>Les améliorations</h2>
+<p class="sub">Les améliorations et le planning valent pour le site affiché.</p>
+<div class="card" style="margin-bottom:12px">
+<h3>Planning des équipes</h3>
+<div class="small">Une journée de jeu dure 12 minutes. Le matin est chargé, la nuit est calme. Une équipe renforcée va 50 % plus vite mais coûte 70 % plus cher.</div>
+<div id="shifts"></div>
+<div class="small" data-t="payinfo"></div>
+</div>
+<div id="ups"></div>
+</section>
+
+<style>
+.ct{display:grid;gap:8px}
+.flux{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<section class="tab" id="t-cli" hidden>
+<h2>Les clients</h2>
+<p class="sub">Chaque site signe ses propres contrats. Les plus gros clients demandent un bon taux de service. Développer un client augmente ses camions et ses commandes de 40 %.</p>
+<div class="grid2" id="cts"></div>
+</section>
+
+<style>
+.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg2 button.on{background:var(--asph);color:var(--yel)}
+.qty{display:flex;align-items:center;gap:10px;font-weight:700}
+.qty input{flex:1;font:700 16px Barlow,system-ui;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink)}
+.row2{display:flex;flex-wrap:wrap;gap:6px}
+.dinfo{padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--ink)}
+.unit button.on{background:var(--asph);color:var(--yel)}.row2 button{flex:1 1 90px}
+#map{width:100%;height:auto;max-height:300px}
+#map text{font:700 12px Barlow,system-ui;fill:var(--ink)}#map text.m{fill:var(--mute);font-weight:600}
+.rank{display:grid;gap:6px}
+.rk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.rk.me{outline:2px solid var(--yel)}
+.rk .pos{font:800 22px "Barlow Condensed",system-ui;text-align:center}
+.rk .v{font-weight:800;text-align:end}
+.li{padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.li:first-child{border-top:0}
+.trh{font-weight:800;margin-top:8px;text-transform:none}
+.tr .tg{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff}
+.tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
+.allist{display:grid;gap:6px;margin:8px 0}
+.allist .pr>span:nth-child(2){white-space:nowrap}
+.alsum{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;font-weight:700}
+.alsum i,.aldots i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.aldots{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0}
+.aldots i{margin:0;width:14px;height:10px}
+.alall summary{cursor:pointer;font-weight:700;font-size:13px;margin-top:6px}
+.allist .pr.lb{opacity:.75}
+.allist .pr.rt{box-shadow:inset 4px 0 0 var(--ok)}
+.allist .pr.ap{box-shadow:inset 4px 0 0 #8e5bd6}
+.allist .pr.q{box-shadow:inset 4px 0 0 var(--acc)}
+.allist .pr>span:nth-child(3){text-align:right}
+.allist .pr{display:grid;grid-template-columns:28px auto minmax(0,1fr);gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
+#albody{display:grid;gap:8px;margin-top:8px}
+.ev1{border:2px solid #ff8f00;border-radius:12px;padding:10px;display:grid;gap:8px;margin-top:8px}
+.ev1.rush{border-color:#f5c400;background:#fff8d6}
+.pend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:13px;margin-top:6px}
+.pend button{padding:6px 10px;min-height:0}
+button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
+#offb{display:inline-block;white-space:nowrap;vertical-align:middle;margin-left:6px;padding:3px 8px;border-radius:8px;background:#c62828;color:#fff;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+#offb[hidden]{display:none}
+.ev1 h4{margin:0;font:800 18px/1.1 "Barlow Condensed",system-ui}
+.evbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--line)}
+.evbar i{display:block;height:100%}
+.evbar i.rd{opacity:.7;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 4px,transparent 4px 8px)!important}
+.evbar i.rs{opacity:.35}
+.evwho{display:grid;gap:4px}
+.ew{display:grid;grid-template-columns:12px minmax(0,1fr);gap:8px;align-items:start;padding:4px 6px;border-radius:8px}
+.ew.me{background:var(--bg)}
+.ew>i{width:12px;height:12px;border-radius:50%;margin-top:4px}
+.evh summary{cursor:pointer;font-weight:700;font-size:13px}
+.evleg{font-size:12px;color:var(--mute)}
+.pop{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:15;background:var(--card);border:3px solid #8e5bd6;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 8px 24px #0005;max-width:520px;margin:0 auto}
+.pop #popt{font-size:17px}
+.news{max-height:80vh;overflow-y:auto}
+.news h3{margin:10px 0 4px;font-size:16px}
+.news ul{margin:0;padding-left:18px}
+.news li{margin:3px 0}
+.who{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
+.whob{background:var(--card);border-radius:16px;padding:20px;display:grid;gap:10px;width:min(360px,100%)}
+.tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.tro{border:2px solid var(--line);border-radius:10px;padding:10px;opacity:.55}
+.tro.got{opacity:1;border-color:var(--yel);background:light-dark(#fff8d6,#3a3416)}
+.tro b{display:block}
+.prest b.big2{font:800 34px/1 "Barlow Condensed",system-ui,sans-serif}
+</style>
+<section class="tab" id="t-grp" hidden>
+<h2>Le groupe</h2>
+<p class="sub">Ton réseau avec tes cousins : la carte, les événements et tes envois. La caisse et les camions communs sont dans l'onglet Alliance.</p>
+<div class="card block" id="evtcard" hidden>
+<div class="dhead"><h3>Événements en cours</h3><span class="small" id="evtn"></span></div>
+<div class="evleg">Barre : plein = arrivé · rayé = en route · pâle = réservé, pas encore parti</div>
+<div id="evlist"></div>
+<div class="small" id="evnext"></div>
+</div>
+<div class="card block">
+<div class="dhead"><h3>Le réseau des cousins</h3><span class="small" data-t="netst"></span></div>
+<svg id="map" viewBox="0 0 310 295" role="img" aria-label="Carte des trois entrepôts"></svg>
+<div class="small"><b style="color:var(--ok)">→ Vert</b> : tes envois · <b style="color:#8e5bd6">← Violet</b> : ce qu'on t'envoie</div>
+<div class="rank" id="rank"></div>
+</div>
+<div class="card block">
+<h3>Envoyer des palettes</h3>
+<div class="small" data-t="sendsrc"></div>
+<div id="trpend"></div>
+<div class="seg2" id="dests"></div>
+<div class="small dinfo" data-t="destinfo"></div>
+<div class="row2" id="fills"></div>
+<div class="seg2 unit"><button class="alt" data-n="unit" data-k="pal">En palettes</button><button class="alt" data-n="unit" data-k="cam">En camions</button></div>
+<label class="qty"><span id="qtyl">Palettes</span><input type="number" id="qty" inputmode="numeric" min="1" step="1" value="165"></label>
+<div class="row2" id="qbtn"></div>
+<div class="small" data-t="sendinfo"></div>
+<button data-n="send"><span data-t="sendl">Envoyer</span></button>
+</div>
+<div class="card block">
+<h3>Demander du stock</h3>
+<div class="small">Tes cousins verront ta demande sur la carte.</div>
+<div class="seg2 unit"><button class="alt" data-n="nunit" data-k="pal">En palettes</button><button class="alt" data-n="nunit" data-k="cam">En camions</button></div>
+<label class="qty"><span id="needl">Palettes</span><input type="number" id="needq" inputmode="numeric" min="0" step="1" value="500"></label>
+<div class="row2" id="nfills"></div>
+<div class="small" data-t="needconv"></div>
+<div class="row2"><button data-n="need">Publier la demande</button><button class="alt" data-n="needoff">Plus besoin</button></div>
+<div class="small" data-t="needinfo"></div>
+<div id="needproj"></div>
+<div id="needtrack"></div>
+</div>
+<div class="card block"><h3>Camions entre entrepôts</h3><div id="trlist"></div></div>
+<div class="card block"><h3>Fil du réseau</h3><div id="feed"></div></div>
+<div id="sitelist" hidden></div>
+<div class="card prest" style="margin-bottom:12px">
+<h3>Appel d'offres</h3>
+<div class="small">Tu cèdes tout le réseau à un repreneur et tu repars de zéro avec une réputation qui augmente définitivement tous tes revenus de 10 % par point. Il faut 500 k € de chiffre d'affaires depuis le dernier appel d'offres.</div>
+<div><b class="big2" data-t="rep"></b> <span class="small">points de réputation</span></div>
+<div class="small" data-t="repinfo"></div>
+<button data-a="prestige"><span data-t="prestl"></span></button>
+</div>
+<h3 style="margin-bottom:8px">Trophées <span class="small" data-t="tron"></span></h3>
+<div class="tros" id="tros"></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font:800 28px/1.05 "Barlow Condensed",system-ui,sans-serif}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}
+.chart i{flex:1;background:var(--yel);border-radius:3px 3px 0 0;min-height:2px}
+.chart i.n{background:var(--acc)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}
+.st span:nth-child(even){font-weight:800;text-align:end}
+.reset{margin-top:16px;font-size:13px}
+#toast{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;max-width:92vw;width:max-content;box-shadow:0 4px 14px #0004;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+.qa{position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 8px;background:var(--bg);border-top:2px solid var(--line)}
+.qa button{min-height:50px;background:var(--asph);color:var(--yel);font-size:15px}
+body.qa-on{padding-bottom:166px}
+#toast.show{opacity:1}
+</style>
+<section class="tab" id="t-al" hidden>
+<h2>L'alliance</h2>
+<p class="sub">Ce qu'on partage : la caisse, les camions, les quais de l'alliance et les commandes à reprendre.</p>
+<div class="card block" id="alcard" hidden>
+<div class="dhead"><h3>🤝 L'alliance</h3><span class="small">caisse et camions communs</span></div>
+<div class="small">Les navettes entre cousins et les événements roulent avec les camions de l'alliance. Chaque trajet coûte du gasoil à la caisse, et 20 % des primes d'événements y retournent.</div>
+<div id="albody"></div>
+</div>
+<div class="card block" id="offcard" hidden>
+<div class="dhead"><h3>📦 Commandes à reprendre</h3><span class="small">entraide quand un cousin déborde</span></div>
+<div class="small">Quand un cousin a trop de commandes pour ses portes, il en propose une partie. Tu les prépares avec ton stock, tu les expédies avec tes portes et tu touches la vente, moins une commission de 10 % pour lui.</div>
+<div id="offbody" style="display:grid;gap:6px;margin-top:8px"></div>
+</div>
+</section>
+<section class="tab" id="t-stats" hidden>
+<h2>Les KPI</h2>
+<p class="sub" data-t="kpisub"></p>
+<div class="kpis">
+<div class="kpi"><b data-t="k-svc"></b><span class="small">taux de service (10 min)</span></div>
+<div class="kpi"><b data-t="k-rdv"></b><span class="small">camions à l'heure</span></div>
+<div class="kpi"><b data-t="k-wait"></b><span class="small">attente moyenne</span></div>
+<div class="kpi"><b data-t="k-res"></b><span class="small">résultat net</span></div>
+</div>
+<div class="grid2">
+<div class="card">
+<h3>Résultat net du groupe, 20 dernières minutes</h3>
+<div class="chart" id="chart"></div>
+<div class="small">Une barre toutes les 30 secondes. En orange, les périodes à perte.</div>
+</div>
+<div class="card"><h3>Flux</h3><div class="st" id="st1"></div></div>
+<div class="card"><h3>Compte de résultat</h3><div class="st" id="st2"></div></div>
+<div class="card"><h3>Qualité</h3><div class="st" id="st3"></div></div>
+</div>
+</section>
+
+</div>
+
+<div class="qa" id="qa"><button data-a="unload">Décharger</button><button data-a="prep">Préparer</button><button data-a="load">Charger</button></div>
+<nav>
+<button data-tab="quais" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 6h13v10H1zM14 9h5l4 4v3h-9zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Quais<span class="dot" id="d-quais"></span></button>
+<button data-tab="ent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21V9l10-6 10 6v12h-3v-9H5v9zm5-7h4v3H7zm6 0h4v3h-4zm-6 4h4v3H7zm6 0h4v3h-4z"/></svg>Entrepôt<span class="dot" id="d-ent"></span></button>
+<button data-tab="up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 5 11h4v6h6v-6h4zM5 19h14v2H5z"/></svg>Améliorer<span class="dot" id="d-up"></span></button>
+<button data-tab="cli"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v4H4zm0 6h7v10H4zm9 0h7v4h-7zm0 6h7v4h-7z"/></svg>Clients<span class="dot" id="d-cli"></span></button>
+<button data-tab="grp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v3h4v3a5 5 0 0 1-5 5h-.5A5 5 0 0 1 13 16.9V19h4v2H7v-2h4v-2.1A5 5 0 0 1 8.5 14H8a5 5 0 0 1-5-5V6h4zm-2 5v1a3 3 0 0 0 2 2.8V8zm14 0h-2v3.8A3 3 0 0 0 19 9z"/></svg>Groupe<span class="dot" id="d-grp"></span></button>
+<button data-tab="al"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12l4-4 4 2 2-2 4 1 6 3v2l-3 1-5 5-2-1-3 2-3-3-3-1zM9 13l3 3m-1-5 4 4"/></svg>Alliance<span class="dot" id="d-al"></span></button>
+</nav>
+<div id="toast"></div>
+<div class="pop" id="pop" hidden><div><b id="popt"></b><div class="small" id="popd"></div></div><div class="row2"><button data-n="popgo">Envoyer</button><button class="alt" data-n="popno">Plus tard</button></div></div>
+<div class="who" id="settings" hidden><div class="whob" style="max-height:88vh;overflow:auto"><h2>Réglages</h2>
+<div class="small" id="setv"></div>
+<button data-n="upcheck">Rechercher une mise à jour</button>
+<button class="alt" data-n="newsall2">Voir les nouveautés</button>
+<div style="display:grid;gap:8px;margin-top:6px">
+<h3>Sauvegarde</h3>
+<div class="small">Exporte un code et garde-le dans tes Notes. Colle-le ici pour retrouver ta partie, même sur un autre appareil.</div>
+<button data-x="export">Exporter ma partie</button>
+<textarea id="savebox" rows="3" placeholder="Colle ici un code de sauvegarde" style="width:100%;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical;word-break:break-all"></textarea>
+<button class="alt" data-x="import" id="impbtn">Importer ce code</button>
+<div class="small" id="savemsg" aria-live="polite"></div>
+</div>
+<button class="alt reset" data-a="reset" data-t="resetl">Tout recommencer à zéro</button>
+<button class="alt" data-n="setclose">Fermer</button></div></div>
+<div class="who" id="news" hidden><div class="whob news"><h2>Quoi de neuf ?</h2><div id="newsl"></div><button data-n="newsok">C'est parti</button></div></div>
+<div class="who" id="who" hidden><div class="whob"><h2>Qui es-tu ?</h2><p class="small">Ton entrepôt fait partie du réseau des cousins.</p>
+<button data-n="me" data-k="nath">Nath · Sud</button><button data-n="me" data-k="nico">Nico · Centre</button><button data-n="me" data-k="lulu">Lulu · Nord</button><p class="small" id="whoc">Attention : ce choix est définitif sur cet appareil.</p></div></div>
+
+<script>
+{
+const C=[
+ {n:'Épicerie régionale',d:'Produits secs, petits camions réguliers.',pal:12,every:60,dem:12,xd:0,cost:0,svc:0},
+ {n:'Brasserie artisanale',d:'Fûts et bouteilles, une partie en cross-dock.',pal:26,every:90,dem:17,xd:.25,cost:2500,svc:85},
+ {n:'Boutique en ligne',d:'Gros volumes, beaucoup de cross-dock.',pal:33,every:100,dem:20,xd:.4,cost:12000,svc:90},
+ {n:'Enseigne de bricolage',d:'Palettes lourdes, flux soutenu.',pal:33,every:70,dem:28,xd:.2,cost:60000,svc:92},
+ {n:'Centrale d\'achat',d:'Grande distribution en flux tendu.',pal:33,every:40,dem:50,xd:.35,cost:300000,svc:95}
+];
+const SITES=['Entrepôt principal','Site Nord','Site Sud','Site Est'];
+const SITECOST=[0,50000,400000,3000000];
+// Agrandissement du bâtiment : plus de portes possibles, plus de place en racks et en préparation, un parking plus grand.
+const BAT=[{n:'Entrepôt d\'origine',d:4,r:1,z:1,pk:2},{n:'Extension 1',d:6,r:1.5,z:1.3,pk:3,c:30000},{n:'Extension 2',d:8,r:2.2,z:1.6,pk:4,c:250000},{n:'Plateforme XXL',d:8,r:3.2,z:2,pk:4,c:2000000},{n:'Méga-plateforme',d:12,r:4.5,z:2.5,pk:4,c:15000000}];
+const maxD=(arr)=>Math.max(BAT[S.lv.bat].d,arr?arr.length:0);
+const SH=['Matin','Après-midi','Nuit'];
+const SHARR=[1.3,1,.4],SHDEM=[1.2,1.1,.5];
+const STF=[{n:'Fermé',m:0,c:0},{n:'Réduite',m:.5,c:.5},{n:'Normale',m:1,c:1},{n:'Renforcée',m:1.5,c:1.7}];
+const EV=[
+ {n:'Soldes',d:'commandes ×2',dem:2,arr:1,dur:90},
+ {n:'Promo fournisseur',d:'camions ×2',dem:1,arr:2,dur:90},
+ {n:'Rush de Noël',d:'commandes et camions ×1,7',dem:1.7,arr:1.7,dur:120}
+];
+const OUT=26,WAITMAX=120,RDVWIN=60,DAY=720,CUT=120,GAP=15,FREIGHT=30;
+const KEY='quai33-v3';
+const st0=()=>({ca:0,caIn:0,caOut:0,caSto:0,caXd:0,caRdv:0,pen:0,penWait:0,penRef:0,penLost:0,penLit:0,wage:0,inv:0,play:0,inPal:0,outPal:0,xdPal:0,tIn:0,tOut:0,refused:0,lost:0,waitSum:0,waitN:0,rdvOk:0,lit:0,litT:0,rupt:0,freight:0,fillSum:0,brk:0,repair:0,caTr:0,trOut:0,trIn:0,caEv:0});
+const lv0=()=>({ci:0,pr:0,co:0,rk:0,zp:0,pk:0,neg:0,wms:0,rdv:0,xdz:0,qa:0,secu:0,itr:0,nav:0,mnt:0,ord:0,bat:0});
+const freshSite=n=>({name:n,c:[1,0,0,0,0],nx:[10,0,0,0,0],cv:[0,0,0,0,0],yard:[],din:[null],dout:[0],dct:[CUT],dgap:[0],dpp:[0],bin:[0],bout:[0],dtr:[],trq:[],dpr:[],stock:0,ready:0,back:0,xd:0,lit:0,litAcc:0,fiab:100,inv:0,lv:lv0(),staff:[2,2,1],rp:[1,1,1],tg:1,cd:0,sv:{o:0,l:0},st:st0()});
+const freshG=(keep)=>({money:300,sites:[freshSite(SITES[0])],cur:0,clock:0,ev:null,evT:300,gs:{evWon:0,evN:0,bonus:0},runCa:0,rep:keep?keep.rep:0,pres:keep?keep.pres:0,life:keep?keep.life:0,tro:keep?keep.tro:{},me:keep?keep.me:null,need:0,outbox:[],hist:[],best:0,t:Date.now()});
+let G=null;
+try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!G||!G.sites){
+ let old=null;
+ G=freshG();
+ if(old&&old.lv){const s=freshSite(SITES[0]);Object.assign(s,{c:old.c,yard:old.yard||[],din:old.din,dout:old.dout,stock:old.stock,ready:old.ready,back:old.back});Object.assign(s.lv,old.lv);Object.assign(s.st,old.st||{});s.yard.forEach(y=>y.x=y.x||0);s.din=s.din.map(d=>d&&Object.assign({x:0},d));G.sites=[s];G.money=old.money;G.runCa=G.life=(old.st&&old.st.ca)||0;G.t=old.t}
+}
+G.sites=G.sites.map(s=>{const f=freshSite(s.name);const m=Object.assign(f,s);m.lv=Object.assign(lv0(),s.lv);m.st=Object.assign(st0(),s.st);m.dout.forEach((_,k)=>{if(m.dct[k]==null)m.dct[k]=CUT*(k+1)/m.dout.length;if(m.dgap[k]==null)m.dgap[k]=0;if(m.bout[k]==null)m.bout[k]=0;if(m.dpp[k]==null)m.dpp[k]=0});m.din.forEach((_,k)=>{if(m.bin[k]==null)m.bin[k]=0});return m});
+G=Object.assign(freshG(),G);
+let S=G.sites[G.cur]||G.sites[0];
+
+// ---- formules (S = site en cours de calcul)
+const shift=()=>{const h=(G.clock/30+6)%24;return h>=6&&h<14?0:h>=14&&h<22?1:2};
+const repM=()=>1+.1*G.rep;
+const wmsM=()=>1.2**S.lv.wms;
+const negM=()=>1.15**S.lv.neg*repM();
+const stM=()=>STF[S.staff[shift()]].m;
+const rb=l=>l?.3*1.35**(l-1):0, pb=l=>l?.22*1.35**(l-1):0;
+const ciR=(l=S.lv.ci)=>rb(l)*wmsM()*stM();
+const cb=l=>l?.25*1.35**(l-1):0;
+const coR=(l=S.lv.co)=>cb(l)*wmsM()*stM()*(1+.15*S.lv.ord);
+const prR=(l=S.lv.pr)=>pb(l)*wmsM()*stM()*S.fiab/100;
+const payR=()=>STF[S.staff[shift()]].c*.3*(rb(S.lv.ci)*S.din.length+pb(S.lv.pr)*1.5+cb(S.lv.co)*S.dout.length);
+const capR=(l=S.lv.rk,b=S.lv.bat)=>Math.round(80*1.6**l*BAT[b].r);
+const capZ=(l=S.lv.zp,b=S.lv.bat)=>Math.round(20*1.6**l*BAT[b].z);
+const capY=(l=S.lv.pk)=>4+2*l;
+const capX=(l=S.lv.xdz)=>l?Math.round(15*1.6**(l-1)):0;
+const capL=()=>15;
+const qaR=(l=S.lv.qa)=>l?.05*1.5**(l-1):0;
+const brk=(l=S.lv.secu)=>.03*.7**l;
+const itrR=(l=S.lv.itr)=>l?.02*l:0;
+const evDem=()=>G.ev?EV[G.ev.i].dem:1, evArr=()=>G.ev?EV[G.ev.i].arr:1;
+const dem=()=>C.reduce((a,c,i)=>a+(S.c[i]?c.dem*1.4**S.cv[i]:0),0);
+const growCost=i=>(i?C[i].cost*.5:400)*2.2**S.cv[i];
+const backMax=()=>Math.max(40,Math.round(dem()*3));
+const FEE={in:2,out:5,sto:.01,xd:9,rdv:15};
+const svcOf=s=>{const t=s.sv.o+s.sv.l;return t<5?100:s.sv.o/t*100};
+const svc=()=>svcOf(S);
+
+const cost={
+ din:()=>S.din.length<BAT[S.lv.bat].d?400*2.4**(S.din.length-1):Infinity,
+ dout:()=>S.dout.length<BAT[S.lv.bat].d?400*2.4**(S.dout.length-1):Infinity,
+ bat:()=>S.lv.bat<BAT.length-1?BAT[S.lv.bat+1].c:Infinity,
+ ci:()=>80*1.7**S.lv.ci, pr:()=>80*1.7**S.lv.pr, co:()=>80*1.7**S.lv.co,
+ rk:()=>150*1.9**S.lv.rk, zp:()=>100*1.9**S.lv.zp,
+ pk:()=>S.lv.pk<BAT[S.lv.bat].pk?200*2**S.lv.pk:Infinity,
+ nav:()=>S.lv.nav<4?1500*2.5**S.lv.nav:Infinity,
+ mnt:()=>S.lv.mnt<5?800*2.4**S.lv.mnt:Infinity,
+ ord:()=>S.lv.ord<2?[2000,8000][S.lv.ord]:Infinity,
+ neg:()=>1000*2.6**S.lv.neg, wms:()=>5000*3**S.lv.wms,
+ rdv:()=>S.lv.rdv?Infinity:3000,
+ xdz:()=>S.lv.xdz?2000*1.9**S.lv.xdz:5000,
+ qa:()=>300*1.8**S.lv.qa,
+ secu:()=>S.lv.secu<6?500*2**S.lv.secu:Infinity,
+ itr:()=>S.lv.itr<5?1500*2**S.lv.itr:Infinity
+};
+
+function fmt(n,d){if(!isFinite(n))return '—';const s=n<0?'-':'';n=Math.abs(n);if(n<10&&d!==0)return s+n.toFixed(d??1).replace('.',',');if(n<1e3)return s+Math.floor(n);const u=['k','M','Md','T'];let i=-1;while(n>=1e3&&i<3){n/=1e3;i++}return s+n.toFixed(n<10?2:n<100?1:0).replace('.',',')+' '+u[i]}
+function dur(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m?m+' min '+String(s%60).padStart(2,'0'):s+' s'}
+
+let earned=0,quiet=false;
+function gain(x,k){G.money+=x;earned+=x;S.st.ca+=x;S.st[k]+=x;G.runCa+=x;G.life+=x}
+function cost_(x,k){G.money-=x;earned-=x;S.st[k]+=x}
+function pen(x,k){if(quiet)return;G.money-=x;earned-=x;S.st.pen+=x;S.st[k]+=x}
+
+// Les clients réapprovisionnent plus que ce qu'ils commandent tant que le stock est bas, et lèvent le pied quand les racks se remplissent.
+const RPM=[.5,1,1.7],RPN=['Peu','Normal','Beaucoup'];
+const TG=[{n:'Bas',v:.3},{n:'Moyen',v:.55},{n:'Haut',v:.85}];
+const inbF=()=>{const t=capR()*TG[S.tg].v;return S.stock<t?1.6-.6*S.stock/t:Math.max(.4,1-.6*(S.stock-t)/Math.max(1,capR()-t))};
+const inbM=()=>SHARR[shift()]*evArr()*RPM[S.rp[shift()]]*inbF();
+const callCd=()=>60*.75**S.lv.nav;
+const adminR=(l=S.lv.ord)=>.07*l;
+// Pannes de portes : une porte tombe en panne en moyenne toutes les 10 min, moins avec la maintenance préventive.
+const brkP=(l=S.lv.mnt)=>1/600*.6**l, fixT=(l=S.lv.mnt)=>90*.8**l, FIXC=200;
+const okIn=()=>S.bin.filter(b=>b<=0).length, okOut=()=>S.bout.filter(b=>b<=0).length;
+function nextArr(i){const c=C[i];const j=S.lv.rdv?.9+.2*Math.random():.4+1.2*Math.random();return c.every*j}
+function unload(d,n){
+ let a=Math.min(n,d.p);if(a<=0)return 0;
+ const xp=Math.min(a,d.x,Math.max(0,capX()-S.xd));a-=xp;
+ const np=Math.min(a,d.p-d.x,Math.max(0,capR()-S.stock));a-=np;
+ const ox=Math.min(a,d.x-xp,Math.max(0,capR()-S.stock-np));
+ const tot=xp+np+ox;if(tot<=0)return 0;
+ d.x-=xp+ox;d.p-=tot;S.xd+=xp;S.stock+=np+ox;S.st.inPal+=tot;
+ S.litAcc+=(np+ox)*brk();
+ while(S.litAcc>=1&&S.stock>=1){S.litAcc--;S.stock--;S.lit++;S.st.lit++}
+ S.fiab=Math.max(60,S.fiab-.004*(np+ox));
+ gain(tot*FEE.in*negM(),'caIn');return tot;
+}
+function depart(k){
+ const L=S.dout[k];
+ if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(L*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
+ S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
+}
+// Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
+// need = palettes encore à préparer, ready = préparées et pas encore chargées (anciens transferts : déjà prélevés du stock)
+const trAvail=t=>t.need===undefined?1e9:t.ready;
+const PRDEF=['evt','cou','cli'],PRN={cli:'Clients',evt:'Événements',cou:'Cousins'};
+const prOf=k=>S.dpr[k]||PRDEF;
+// Garde-fou : ce qui est préparé pour un envoi doit toujours avoir une place dans un camion.
+// Palettes en trop (camion parti avant la fin, ancienne sauvegarde…) → remises en stock ; camion qui attend des palettes qui n'existent plus → il part avec ce qu'il a.
+function fixTr(){
+ for(const t of [...S.trq]){
+  if(t.need===undefined)continue;
+  let dock=0;const ks=[];S.dout.forEach((v,k)=>{const d=S.dtr[k];if(d&&d.id===t.id){dock+=d.cap-v;ks.push(k)}});
+  const have=t.ready+t.need,room=t.left+dock;
+  if(have>room+.5){let x=have-room;const r=Math.min(x,t.ready);t.ready-=r;S.stock+=r;x-=r;t.need=Math.max(0,t.need-x);if(S===G.sites[G.cur]&&!quiet&&r>=1)toast(Math.round(r)+' palettes sans camion remises en stock')}
+  else if(room>have+.5){let x=room-have;const l=Math.min(x,t.left);t.left-=l;x-=l;for(const k of ks){if(x<=0)break;const d=S.dtr[k],c=Math.min(x,d.cap-S.dout[k]);d.cap-=c;x-=c;if(S.dout[k]>=d.cap-1e-6){if(S.dout[k]<.5){if(S.dtr[k].fl)alFree(S.dtr[k].fl,0,false);S.dtr[k]=null;S.dout[k]=0;t.n=Math.max(t.sent,t.n-1)}else departTr(k)}}}
+  if(t.left<=0&&!S.dtr.some(d=>d&&d.id===t.id)&&S.trq.includes(t)){S.stock+=t.ready;S.trq.splice(S.trq.indexOf(t),1);if(t.to!=='evt'&&t.sent<t.n)(G.trfix=G.trfix||{})[t.id]={c:t.sent,p:t.shipped||t.sent*TRK}}
+ }
+}
+// Chaque camion de l'alliance en approche réserve une porte d'expédition : elle reste vide jusqu'à son arrivée (rendez-vous à quai)
+function holdDocks(){
+ S.hold=S.hold||{};const now=Date.now(),cl=S===G.sites[0]&&alNeed()?(G.fl||[]).filter(x=>!x.u):[];
+ for(const k in S.hold)if(!cl.some(x=>x.id===S.hold[k])||S.dtr[k]||k>=S.dout.length)delete S.hold[k];
+ // l'envoi qui prendra le camion : seules les portes où ce type d'envoi passe avant les clients peuvent être réservées
+ const nt=S.trq.find(t=>t.left>0),ty=nt?(nt.to==='evt'?'evt':'cou'):null,prio=k=>{const o=prOf(k);return ty&&o.indexOf(ty)<o.indexOf('cli')};
+ for(const x of cl.sort((a,b)=>(a.arr||0)-(b.arr||0))){if(Object.values(S.hold).includes(x.id))continue;
+  // la porte qui se libère le plus tôt : en attente de remorque, ou à quai mais encore vide
+  const ks=S.dout.map((_,k)=>k).filter(k=>S.hold[k]===undefined&&prio(k)&&!S.dtr[k]&&S.bout[k]<=0&&(S.dgap[k]>0||S.dout[k]<1e-6)).sort((a,b)=>S.dgap[a]-S.dgap[b]);
+  if(!ks.length)break;S.hold[ks[0]]=x.id}
+ for(const k in S.hold){const x=cl.find(y=>y.id===S.hold[k]),eta=Math.max(0,((x.arr||0)-now)/1000);if(eta>0){S.dgap[k]=Math.max(S.dgap[k],eta);S.dout[k]>1e-6&&(S.ready+=S.dout[k],S.dout[k]=0)}}
+}
+// Quai de l'alliance : une porte en plus, payée par la caisse, où les camions de l'alliance emportent les palettes clients en trop
+const QAP=25000,QACOM=.15,QATRIP=60;
+const qaOn=()=>S===G.sites[0]&&!!G.qal&&alNeed();
+const qaOver=()=>S.ready>=Math.max(TRK,outC()*S.dout.length);
+const qaNeed=()=>qaOn()&&!(S.qa&&S.qa.fl)&&qaOver();
+function qaStep(dt){
+ if(!qaOn()){return}S.qa=S.qa||{};const q=S.qa;
+ if(!q.fl){if(!qaOver())return;const f=(G.fl||[]).find(x=>!x.u&&(x.arr||0)<=Date.now());if(!f)return;f.u=1;q.fl=f.id;q.p=0;q.t=0;return}
+ q.t+=dt;const m=Math.min(coR()*dt,S.ready,TRK-q.p);if(m>0){S.ready-=m;q.p+=m;S.st.outPal+=m}
+ if(q.p>=TRK-1e-6||(q.t>120&&q.p>=1)){const pal=Math.round(q.p),v=pal*FEE.out*negM(),c=v*QACOM;gain(v-c,'caOut');S.st.tOut++;(G.alq=G.alq||[]).push(Math.round(c));
+  alFree(q.fl,QATRIP+UNL+DEP,true,'clients de '+meN(),'cli',pal);S.qa={};if(!quiet)toast('🚛 Quai de l\'alliance : '+pal+' palettes parties chez tes clients')}
+}
+function assignTr(){
+ fixTr();S.noTr=0;holdDocks();
+ S.dout.forEach((v,k)=>{
+  if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0)return;
+  // porte réservée par un camion de l'alliance qui vient d'arriver : on y met l'envoi, quel que soit l'ordre de priorité
+  if(S.hold&&S.hold[k]!==undefined){const f=(G.fl||[]).find(x=>x.id===S.hold[k]&&!x.u&&(x.arr||0)<=Date.now()),t=S.trq.find(t=>t.left>0);if(f&&t){f.u=1;if(v>1e-6){S.ready+=v;S.dout[k]=0}const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f.id};S.dct[k]=CUT;delete S.hold[k]}return}
+  for(const ty of prOf(k)){
+   // Clients en premier : la porte reste aux clients, sauf quand elle est vide et qu'un envoi a déjà un camion complet prêt (sinon il attendrait pour toujours).
+   if(ty==='cli'){if(v>1e-6)return;if((S.ready>=1||S.xd>=1)&&!S.trq.some(t=>t.left>0&&trAvail(t)>=Math.min(TRK,t.left)-1e-6))return;continue}
+   const t=S.trq.find(t=>(ty==='evt')===(t.to==='evt')&&t.left>0&&trAvail(t)>=Math.min(TRK,t.left,8));
+   if(!t)continue;
+   // d'abord un camion de l'alliance : sans lui, on ne touche pas au camion client à quai
+   let f=null;if(alNeed()){f=(G.fl||[]).find(x=>!x.u&&(x.arr||0)<=Date.now());if(!f){S.noTr=(G.fl||[]).some(x=>!x.u)?2:1;continue}f.u=1}
+   if(v>1e-6){S.ready+=v;S.dout[k]=0}
+   const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f?f.id:undefined};S.dct[k]=CUT;return;
+  }
+ });
+}
+function prepTr(n){let used=0;if(S.inv>0)return 0;for(const t of S.trq){if(n<=0)break;if(!t.need)continue;const m=Math.min(n,t.need,S.stock);if(m<=0)continue;t.need-=m;t.ready+=m;S.stock-=m;n-=m;used+=m;S.fiab=Math.max(60,S.fiab-.004*m)}return used}
+function departTr(k){
+ const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id),ev=d.to==='evt';
+ if(t)t.shipped=(t.shipped||0)+pal;
+ gain(pal*(ev?EVPRICE*((t&&evtById(t.evt).mult)||1):TRPRICE)*negM(),ev?'caEv':'caTr');if(d.fl)alFree(d.fl,(ev?EVTRIP:TRAVEL(G.me,d.to))+UNL+DEP,true,ev?(t?evtById(t.evt).t:'un événement'):(WHO[d.to]?WHO[d.to].n:'un cousin'),ev?'evt':d.to,pal);else cost_(FREIGHT,'freight');S.st.trOut+=pal;
+ if(t){t.sent++;if(ev&&t.res)(G.evq=G.evq||[]).push({e:t.evt,l:1});if(ev&&!t.res){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else{(t.loads=t.loads||[]).push(pal);(G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString(),c:[...t.loads]}}if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
+ if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti '+(ev?'pour l\'événement':'vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin')));
+ S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
+}
+function loadOut(k,n){
+ if(S.dgap[k]>0)return 0;
+ if(S.dtr[k]){const t=S.trq.find(x=>x.id===S.dtr[k].id),m=Math.max(0,Math.min(n,S.dtr[k].cap-S.dout[k],t?trAvail(t):1e9));if(t&&t.need!==undefined)t.ready-=m;S.dout[k]+=m;if(S.dout[k]>=S.dtr[k].cap-1e-6)departTr(k);return m}
+ const oc=outC(),fx=Math.min(n,S.xd,oc-S.dout[k]);
+ if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
+ const fr=Math.min(n-fx,S.ready,oc-S.dout[k]);
+ if(fr>0){S.ready-=fr;S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
+ if(S.dout[k]>=oc-1e-6)depart(k);
+ return fx+fr;
+}
+// remorque client : 26 palettes au départ, plus grande avec le niveau du bâtiment (semi, méga-remorque…) et du chargement
+const outC=()=>Math.round(OUT*(1+.5*S.lv.bat+.06*S.lv.co));
+// ce que les portes d'expédition peuvent vraiment sortir par minute (remorque de OUT pal. + GAP s d'attente entre deux)
+const doorCap=()=>{const r=coR(),o=outC();return r>0?S.dout.length*o*60/(GAP+o/r):0};
+// la zone « prêtes » ne dépasse pas 2 min de ce que les portes peuvent sortir : au-delà, les préparateurs attendent
+const readyCap=()=>Math.min(capZ(),Math.max(outC()*S.dout.length,2*doorCap()));
+function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,(S.back>=backMax()*.9?capZ():readyCap())-S.ready);if(n<=0)return 0;S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
+function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 0;S.lit-=n;S.stock+=n;S.st.litT+=n;return n}
+
+function stepSite(dt){
+ S.st.play+=dt;
+ if(S.cd>0)S.cd=Math.max(0,S.cd-dt);
+ {const kd=Math.exp(-dt/600);S.sv.o*=kd;S.sv.l*=kd}
+ C.forEach((c,i)=>{if(!S.c[i])return;S.nx[i]-=dt*inbM()*1.4**S.cv[i];while(S.nx[i]<=0){S.nx[i]+=nextArr(i);
+  const x=S.lv.xdz?Math.round(c.pal*c.xd):0;
+  if(S.yard.length<capY())S.yard.push({p:c.pal,tot:c.pal,x,w:0,c:i});else if(!quiet){S.st.refused++;pen(80,'penRef')}}
+  S.back+=c.dem*1.4**S.cv[i]/60*SHDEM[shift()]*evDem()*dt});
+ S.din.forEach((d,k)=>{if(!d&&S.bin[k]<=0&&S.yard.length){const y=S.yard.shift();S.st.waitSum+=y.w;S.st.waitN++;if(y.w<=RDVWIN){S.st.rdvOk++;gain(FEE.rdv*(S.lv.rdv?2:1)*negM(),'caRdv')}S.din[k]={p:y.p,tot:y.tot,x:y.x||0,c:y.c,src:y.src}}});
+ for(const y of S.yard){y.w+=dt;if(y.w>WAITMAX)pen(.3*dt,'penWait')}
+ S.din.forEach((d,k)=>{if(!d||S.bin[k]>0)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
+ if(S.stock>0)gain(S.stock*FEE.sto*negM()*dt,'caSto');
+ if(S.inv>0){S.inv-=dt;if(S.inv<=0){S.inv=0;S.fiab=100}}
+ {const cap=prR()*dt,u=prepTr(cap/2),c=prep(cap-u);if(cap-u-c>1e-9)prepTr(cap-u-c)}
+ treat(qaR()*dt);
+ if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
+ if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
+ const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;if(S.stock<1)S.st.rupt+=l;else if(!quiet){S.st.lost+=l;S.sv.l+=l;pen(4*l,'penLost')}}
+ for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
+ S.dout.forEach((_,k)=>{if(S.dgap[k]>0)S.dgap[k]=Math.max(0,S.dgap[k]-dt);else S.dct[k]-=dt});
+ assignTr();qaStep(dt);
+ {const ok=S.dout.map((_,k)=>k).filter(k=>S.dgap[k]===0&&S.bout[k]<=0),r=coR()*dt;
+  // L'ordonnanceur sert d'abord le camion qui part le plus tôt (niv. 1) et y réaffecte les caristes (niv. 2).
+  if(S.lv.ord)ok.sort((a,b)=>S.dct[a]-S.dct[b]);
+  if(S.lv.ord>=2){let pool=r*ok.length;for(const k of ok){if(pool<=0)break;pool-=loadOut(k,Math.min(pool,r*2))}}
+  else for(const k of ok)loadOut(k,r);
+ }
+ S.dout.forEach((_,k)=>{if(S.dtr[k]){S.dct[k]=CUT;return}if(S.dgap[k]===0&&S.dct[k]<=0){if(S.lv.ord>=2&&!S.dpp[k]&&S.dout[k]<outC()/2&&S.dout[k]>=1){S.dpp[k]=1;S.dct[k]+=60}else depart(k)}});
+ const pay=(payR()+adminR())*dt;if(pay>0)cost_(pay,'wage');
+}
+const agg=k=>G.sites.reduce((a,s)=>a+s.st[k],0);
+function step(dt){
+ G.clock+=dt;
+ if(!quiet){
+  if(G.ev){G.ev.t-=dt;if(G.ev.t<=0)endEvent()}
+  else{G.evT-=dt;if(G.evT<=0){const i=Math.floor(Math.random()*EV.length);G.ev={i,t:EV[i].dur,lost0:agg('lost'),ref0:agg('refused')};G.gs.evN++;toast('Pic d\'activité : '+EV[i].n+' ('+EV[i].d+') ! Zéro commande perdue = prime.')}}
+ }
+ const cur=S;for(const s of G.sites){S=s;stepSite(dt)}S=cur;
+}
+function endEvent(){
+ const e=G.ev;G.ev=null;G.evT=240+Math.random()*240;
+ if(agg('lost')-e.lost0<.5&&agg('refused')===e.ref0){const b=Math.round((300+60*Math.max(0,inc))*G.sites.length);G.money+=b;G.gs.bonus+=b;G.runCa+=b;G.life+=b;G.gs.evWon++;post(meN()+' maîtrise un pic : '+EV[e.i].n);toast('Pic maîtrisé ! Prime client : +'+fmt(b,0)+' €')}
+ else toast('Pic terminé, mais des commandes ont été perdues : pas de prime.');
+}
+
+// ---- trophées
+const TRO=[
+ {id:'t1',n:'Premier camion',d:'Recevoir un camion',f:()=>agg('tIn')>=1,r:50},
+ {id:'t2',n:'Rodage',d:'100 camions reçus',f:()=>agg('tIn')>=100,r:1000},
+ {id:'t3',n:'Plateforme',d:'1 000 camions reçus',f:()=>agg('tIn')>=1000,r:20000},
+ {id:'t4',n:'Ça part !',d:'1 000 palettes expédiées',f:()=>agg('outPal')+agg('xdPal')>=1000,r:2000},
+ {id:'t5',n:'Hub logistique',d:'10 000 palettes expédiées',f:()=>agg('outPal')+agg('xdPal')>=10000,r:30000},
+ {id:'t6',n:'Ponctuel',d:'50 camions reçus sans aucune surestarie',f:()=>agg('tIn')>=50&&agg('penWait')<.01,r:3000},
+ {id:'t7',n:'Service irréprochable',d:'99 % de taux de service après 500 palettes',f:()=>G.sites.some(s=>s.st.outPal>=500&&svcOf(s)>=99),r:5000},
+ {id:'t8',n:'Carnet plein',d:'Tous les clients signés sur un site',f:()=>G.sites.some(s=>s.c.every(Boolean)),r:50000},
+ {id:'t9',n:'Flux tendu',d:'500 palettes en cross-dock',f:()=>agg('xdPal')>=500,r:5000},
+ {id:'t10',n:'Sang-froid',d:'Maîtriser un pic d\'activité',f:()=>G.gs.evWon>=1,r:1000},
+ {id:'t11',n:'Habitué des rushs',d:'Maîtriser 5 pics',f:()=>G.gs.evWon>=5,r:10000},
+ {id:'t12',n:'Zéro défaut',d:'Traiter 50 litiges',f:()=>agg('litT')>=50,r:2000},
+ {id:'t13',n:'On s\'agrandit',d:'Premier agrandissement du bâtiment',f:()=>G.sites[0].lv.bat>=1,r:5000},
+ {id:'t14',n:'Plateforme XXL',d:'Atteindre la Plateforme XXL',f:()=>G.sites[0].lv.bat>=3,r:200000},
+ {id:'t17',n:'Méga-plateforme',d:'Agrandir le bâtiment au maximum',f:()=>G.sites[0].lv.bat>=4,r:1000000},
+ {id:'t15',n:'Millionnaire',d:'1 M € de chiffre d\'affaires cumulé',f:()=>G.life>=1e6,r:0},
+ {id:'t16',n:'Appel d\'offres',d:'Remporter un premier appel d\'offres',f:()=>G.pres>=1,r:0}
+];
+function checkTro(){for(const t of TRO)if(!G.tro[t.id]&&t.f()){G.tro[t.id]=1;G.money+=t.r;post(meN()+' décroche le trophée « '+t.n+' »');toast('Trophée : '+t.n+(t.r?' (+'+fmt(t.r,0)+' €)':''))}}
+
+// ---- dessin
+function truckSVG(fill,tot,cab,xd){
+ const cols=13,n=Math.round(fill/tot*cols),nx=Math.round((xd||0)/tot*cols);
+ let s=`<svg viewBox="0 0 170 64" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Camion ${Math.round(fill)} palettes sur ${tot}">`;
+ s+=`<rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><rect x="6" y="6" width="116" height="40" rx="2" fill="var(--trl)" stroke="var(--asph)" stroke-width="2"/>`;
+ for(let k=0;k<cols;k++)if(k<n){const c=k>=n-nx?'var(--xd)':'var(--pal)';s+=`<rect x="${10+k*8.6}" y="24" width="7" height="18" rx="1" fill="${c}"/><rect x="${10+k*8.6}" y="20" width="7" height="4" fill="#8a5a28"/>`}
+ s+=`<rect x="124" y="14" width="34" height="32" rx="4" fill="${cab}"/><rect x="146" y="18" width="10" height="11" rx="2" fill="#bfe3ff"/><rect x="122" y="44" width="40" height="5" fill="var(--asph)"/>`;
+ for(const x of [26,44,136,152])s+=`<circle cx="${x}" cy="52" r="6" fill="#1d2125"/><circle cx="${x}" cy="52" r="2.5" fill="#9aa0a6"/>`;
+ return s+'</svg>';
+}
+const EMPTY=`<svg viewBox="0 0 170 64" role="img" aria-label="Porte libre"><rect x="0" y="2" width="6" height="58" fill="var(--asph)"/><path d="M14 58h150" stroke="var(--line)" stroke-width="3" stroke-dasharray="10 8"/></svg>`;
+
+const sideY=j=>170+j*56;
+function buildPlan(){
+ const P=[];const dx=k=>22+k*43;
+ // Une remorque vue de dessus : 2 palettes côte à côte, sur toute la longueur.
+ const slots=(id,x,n)=>{let o='';for(let i=0;i<n;i++)o+=`<rect id="${id}-${i}" x="${x+3+(i%2)*10.5}" y="0" width="9.5" height="1" rx=".8" visibility="hidden"/>`;return o};
+ P.push('<rect x="10" y="4" width="360" height="54" rx="4" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="18" y="16" class="m">Parking</text>');
+ for(let i=0;i<12;i++){const x=18+(i%6)*58,y=22+Math.floor(i/6)*17;P.push(`<g id="pk${i}"><rect x="${x}" y="${y}" width="52" height="14" rx="2" fill="none" stroke="var(--line)"/><g id="pkt${i}"><rect x="${x+2}" y="${y+2}" width="36" height="10" rx="1" fill="var(--trl)" stroke="var(--asph)"/><rect id="pkc${i}" x="${x+38}" y="${y+2}" width="11" height="10" rx="2"/></g></g>`)}
+ for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="in-${k}"><rect x="${x-6}" y="60" width="38" height="90" fill="transparent"/><text id="il${k}" x="${x+13}" y="71" text-anchor="middle"></text><rect id="ic${k}" x="${x-2}" y="74" width="30" height="11" rx="3" fill="var(--yel)"/><rect id="it${k}" x="${x}" y="85" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("ip"+k,x,34)}<rect id="id${k}" x="${x}" y="142" width="26" height="5" rx="1"/></g>`)}
+ // Flancs du bâtiment (Méga-plateforme) : 4 portes de réception à gauche, 4 d'expédition à droite.
+ const hs=(id,n)=>{let o='';for(let i=0;i<n;i++)o+=`<rect id="${id}-${i}" x="0" y="0" width="1" height="9.5" rx=".8" visibility="hidden"/>`;return o};
+ let si='<g id="sideIn">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);si+=`<g data-pick="in-${k}"><rect x="-62" y="${y-12}" width="74" height="40" fill="transparent"/><text id="il${k}" x="-22" y="${y-3}" text-anchor="middle"></text><rect id="ic${k}" x="-58" y="${y}" width="12" height="24" rx="3" fill="var(--yel)"/><rect id="it${k}" x="-46" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("ip"+k,34)}<rect id="id${k}" x="5" y="${y}" width="5" height="24" rx="1"/></g>`}P.push(si+'</g>');
+ P.push('<rect x="10" y="147" width="360" height="252" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/>');
+ const zone=(id,x,y,w,h,c,t)=>{let z=`<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/><text id="${id}t" x="${x+8}" y="${y+14}"></text>`;for(let i=0;i<12;i++)z+=`<rect id="${id}s${i}" x="${x+8+i*13}" y="${y+21}" width="11" height="11" rx="2" fill="${c}"/>`;return z+'</g>'};
+ P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--xd)'));
+ for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/><rect id="rv${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="#8e5bd6" opacity=".55"/>`)}
+ P.push('<text id="rkt" x="22" y="326" class="m"></text>');
+ P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
+ let so='<g id="sideOut">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);so+=`<g data-pick="out-${k}"><rect x="368" y="${y-12}" width="76" height="52" fill="transparent"/><rect id="od${k}" x="370" y="${y}" width="5" height="24" rx="1"/><rect id="ot${k}" x="376" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("op"+k,26)}<rect id="oc${k}" x="426" y="${y}" width="12" height="24" rx="3" fill="var(--acc)"/><text id="ol${k}" x="401" y="${y-3}" text-anchor="middle"></text><text id="om${k}" x="401" y="${y+36}" text-anchor="middle" class="m"></text></g>`}P.push(so+'</g>');
+ for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("op"+k,x,26)}<rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
+ document.getElementById('plan').innerHTML=P.join('');
+}
+let pick=null;
+function updatePlan(){
+ const $=id=>document.getElementById(id),A=(id,o)=>{const e=$(id);for(const k in o){const v=String(o[k]);if(e.getAttribute(k)!==v)e.setAttribute(k,v)}};
+ const vis=(id,b)=>A(id,{visibility:b?'visible':'hidden'});
+ const RED='#e53935',GR='var(--line)';
+ const big=S.lv.bat>=4;A('plan',{viewBox:big?'-66 0 512 500':'0 0 380 500'});A('sideIn',{display:big?'inline':'none'});A('sideOut',{display:big?'inline':'none'});
+ for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.c<0?'#8e5bd6':y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
+ for(let k=0;k<12;k++){
+  const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k,out=!own&&k>=maxD(S.din);A('it'+k,{opacity:out?.3:1});
+  $('il'+k).textContent=own?'R'+(k+1):'';
+  vis('ic'+k,own&&!!d);if(d)A('ic'+k,{fill:d.c<0?'#8e5bd6':'var(--yel)'});vis('it'+k,!own||!!d||sel);
+  A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
+  {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
+   const sh=k>=8,sw=48/Math.max(1,Math.ceil(tot/2)),y0=sh?sideY(k-8):0;
+   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
+  A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
+ }
+ const nxTr={};for(const k in (S.hold||{}))nxTr[k]=S.dgap[k];
+ for(let k=0;k<12;k++){
+  const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
+  const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<outC()/2;
+  vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':'var(--acc)'});vis('ot'+k,!own||!gap||sel);
+  A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
+  {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/outC()*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
+   const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0;
+   for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:'var(--pal)'}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
+  A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
+  $('ol'+k).textContent=own?'E'+(k+1):'';
+  $('om'+k).textContent=!own?'':S.dtr[k]?(S.dtr[k].to==='evt'?'→ événement':'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin')):gap?dur(Math.ceil(nxTr[k]!==undefined?nxTr[k]:S.dgap[k])).replace(' min ',':').replace(' s','s'):b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
+  A('om'+k,{class:warn||b?'w':'m',style:gap&&nxTr[k]!==undefined?'fill:var(--ok);font-weight:800':''});
+ }
+ const sq=(id,n,t)=>{$(id+'t').textContent=t;for(let i=0;i<12;i++)vis(id+'s'+i,i<n)};
+ sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
+ vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
+ {const rp=S===G.sites[0]?Object.values(G.repr||{}).reduce((a,b)=>a+b,0):0;sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.'+(rp>=1?' (dont '+fmt(rp,0)+' de cousins)':''))}
+ {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);const rc=Math.round(readyCap()),lim=rc<capZ();sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/rc)*12),'Prêtes · '+fmt(S.ready,0)+' / '+fmt(rc,0)+(lim?' (limite des portes)':'')+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
+ const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
+ const inc=S===G.sites[0]?incoming().sure:0,pj=S.stock+inc;
+ for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)});A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
+ $('rkt').innerHTML='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' <tspan style="fill:#8e5bd6;font-weight:700">→ '+fmt(pj,0)+' avec les '+fmt(inc,0)+' qui arrivent'+(pj>capR()?' (trop : +'+fmt(pj-capR(),0)+')':'')+'</tspan>':'');
+ // détail de la porte choisie
+ const box=$('dockinfo');box.hidden=!pick;
+ if(pick){const [w,ks]=pick.split('-'),k=+ks,inb=w==='in',own=inb?k<S.din.length:k<S.dout.length;let t,d,brk=0;
+  const locked=!own&&k>=maxD(inb?S.din:S.dout);
+  if(!own){t=(inb?'Porte R':'Porte E')+(k+1)+(locked?' · hors bâtiment':' · emplacement libre');d=locked?'Agrandis le bâtiment (Améliorer → Bâtiment) pour pouvoir construire cette porte.':'Construis une porte de '+(inb?'réception':'expédition')+' en plus.'}
+  else if(inb){brk=S.bin[k];const x=S.din[k];t='Porte R'+(k+1)+(x?' · '+tname(x):'');d=brk>0?'En panne · réparée seule dans '+dur(brk):x?Math.ceil(x.p)+' palettes à décharger'+(x.x>=1?' dont '+Math.ceil(x.x)+' en cross-dock':''):'Libre, en attente d\'un camion'}
+  else{brk=S.bout[k];t='Porte E'+(k+1)+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées'+(S.dtr[k].fl?' · camion de l\'alliance':'')+' · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
+  $('di-t').textContent=t;$('di-d').textContent=d;
+  $('di-fix').hidden=!(brk>0);$('di-fix').dataset.k=w+'-'+k;
+  {const pr=$('di-pr');pr.hidden=inb||!own;if(!inb&&own){const o=prOf(k);setH(pr,'<div class="small">Ordre de chargement de cette porte</div>'+o.map((ty,i)=>`<div class="pr"><span class="n">${i+1}</span><span>${PRN[ty]}</span>${i?`<button class="alt" data-a="prio" data-k="${k}-${ty}">Monter ▲</button>`:'<span class="small">en premier</span>'}</div>`).join('')+(S.dout.length>1?`<button class="alt" data-a="prioall" data-k="${k}">Appliquer à toutes les portes d'expé</button>`:''))}}
+  $('di-bin').hidden=!(inb&&!own&&!locked);$('di-bout').hidden=!(!inb&&!own&&!locked);
+ }
+}
+function buildDocks(){
+ buildPlan();pick=null;
+ const fix=(w,k)=>`<div class="fix" data-fx="${w}-${k}" hidden><span data-t="fx-${w}-${k}"></span><button data-a="fix" data-k="${w}-${k}">Technicien<span class="p">${FIXC} €</span></button></div>`;
+ if(!document.getElementById('din'))return;
+ document.getElementById('din').innerHTML=S.din.map((_,k)=>`<div class="dock" data-dk="in-${k}"><div class="dhead"><span>Porte R${k+1}</span><span class="small" data-t="dinc${k}"></span></div><div class="tr" data-s="din${k}"></div><div class="bar"><i data-w="din${k}"></i><span data-t="din${k}"></span></div>${fix('in',k)}</div>`).join('');
+ document.getElementById('dout').innerHTML=S.dout.map((_,k)=>`<div class="dock" data-dk="out-${k}"><div class="dhead"><span>Porte E${k+1}</span><span class="small" data-t="doc${k}"></span></div><div class="tr" data-s="dout${k}"></div><div class="bar" data-b="dout${k}"><i data-w="dout${k}"></i><span data-t="dout${k}"></span></div>${fix('out',k)}</div>`).join('');
+}
+function buildSites(){
+ const el=document.getElementById('sites');el.hidden=true;
+ el.innerHTML=G.sites.map((s,i)=>`<button data-a="site" data-k="${i}">${s.name}</button>`).join('');
+ const n=G.sites.length;
+ document.getElementById('sitelist').innerHTML='';if(0)G.sites.map((s,i)=>`<div class="card"><h3>${s.name}</h3><div class="st"><span>Chiffre d'affaires</span><span data-t="sca${i}"></span><span>Taux de service</span><span data-t="ssv${i}"></span><span>Clients</span><span data-t="scl${i}"></span></div><button class="alt" data-a="site" data-k="${i}">Voir ce site</button></div>`).join('')+
+ (n<4?`<div class="card"><h3>${SITES[n]}</h3><div class="small">Un nouvel entrepôt avec 1 porte de chaque côté et l'épicerie régionale comme premier client. Il tourne en même temps que les autres.</div><button data-a="newsite">Ouvrir ce site<span class="p"></span></button></div>`:'');
+}
+const UPS=[
+ {c:'Bâtiment',a:'bat',n:'Agrandissement du bâtiment'},
+ {c:'Équipes',a:'ci',n:'Caristes réception'},{c:'Équipes',a:'pr',n:'Préparateurs de commandes'},{c:'Équipes',a:'co',n:'Caristes expédition'},{c:'Équipes',a:'ord',n:'Ordonnanceur'},
+ {c:'Quais',a:'din',n:'Porte de quai réception'},{c:'Quais',a:'dout',n:'Porte de quai expédition'},{c:'Quais',a:'rdv',n:'Prise de rendez-vous'},{c:'Quais',a:'pk',n:'Parking poids lourds'},{c:'Quais',a:'nav',n:'Transport dédié'},{c:'Quais',a:'mnt',n:'Maintenance préventive'},
+ {c:'Stockage',a:'rk',n:'Racks de stockage'},{c:'Stockage',a:'zp',n:'Zone de préparation'},{c:'Stockage',a:'xdz',n:'Zone cross-dock'},
+ {c:'Qualité',a:'secu',n:'Formation sécurité'},{c:'Qualité',a:'qa',n:'Agents qualité'},{c:'Qualité',a:'itr',n:'Inventaire tournant'},
+ {c:'Direction',a:'neg',n:'Négociation tarifaire'},{c:'Direction',a:'wms',n:'WMS et scanners'}
+];
+const FLOW=[['arr','Camions'],['rec','Réception'],['cmd','Commandes'],['pre','Préparation'],['exp','Expédition']];
+function buildStatic(){
+ const card=u=>`<div class="card up"><div><h3>${u.n}</h3><div class="lv" data-t="ul-${u.a}"></div><div class="small" data-t="ud-${u.a}"></div></div><button data-a="${u.a}"><span data-t="ub-${u.a}"></span><span class="p"></span></button></div>`;
+ document.getElementById('ups').innerHTML=[...new Set(UPS.map(u=>u.c))].map(c=>`<h3 class="cat">${c}</h3><div class="grid2">${UPS.filter(u=>u.c===c).map(card).join('')}</div>`).join('');
+ const IC={arr:'<path d="M1 6h13v10H1zM14 9h5l4 4v3h-9zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',rec:'<path d="M11 2h2v9l3-3 1.4 1.4L12 14.8 6.6 9.4 8 8l3 3zM3 15h4l2 3h6l2-3h4v6H3z"/>',pre:'<path d="M7 3h10v2h3v17H4V5h3zm2 2v2h6V5zm-1 6v2h8v-2zm0 4v2h6v-2z"/>',exp:'<path d="M11 22h2v-9l3 3 1.4-1.4L12 9.2l-5.4 5.4L8 16l3-3zM3 2h18v6h-4l-2-3H9L7 8H3z"/>',cli:'<path d="M3 3h18l-1 6H4zm1 8h16v10H4zm5 3v5h6v-5z"/>'};
+ const step=(k,n,acts)=>`<div class="cs" id="cs-${k}"><div class="ci"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg></div><div><b>${n}</b><div class="ds" data-t="cd-${k}"></div></div><span class="bd" data-t="cb-${k}"></span>${acts?`<div class="act" id="ca-${k}" hidden>${acts}</div>`:''}</div>`;
+ const link=k=>`<div class="cl" id="cl-${k}" data-t="cl-${k}"></div>`;
+ const btn=(a,t,extra='')=>`<button data-a="${a}"${extra}>${t}<span class="p"></span></button>`;
+ const boost=`<button class="alt" data-a="staff" data-boost="1">Renforcer l'équipe en cours</button>`;
+ document.getElementById('chain').innerHTML=step('arr','Camions qui arrivent')+link('park')+
+  step('rec','Réception',btn('ci','Former les caristes réception')+btn('din','Ajouter une porte')+boost)+link('rk')+
+  step('pre','Préparation',btn('pr','Former les préparateurs')+`<button data-a="inv" class="alt" data-inv="1">Inventaire complet<span class="p"></span></button>`+boost)+link('bk')+
+  step('exp','Expédition',btn('co','Former les caristes expédition')+btn('dout','Ajouter une porte')+boost)+link('fill')+
+  step('cli','Clients');
+ document.getElementById('rps').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${RPN.map((f,j)=>`<button class="alt" data-a="rp" data-i="${i}" data-k="${j}">${f}</button>`).join('')}</div></div>`).join('');
+ document.getElementById('tgs').innerHTML=TG.map((t,j)=>`<button class="alt" data-a="tg" data-k="${j}">${t.n}</button>`).join('');
+ document.getElementById('shifts').innerHTML=SH.map((n,i)=>`<div class="shift" data-sh="${i}"><b>${n}</b><div class="seg">${STF.map((f,j)=>`<button class="alt" data-a="staff" data-i="${i}" data-k="${j}">${f.n}</button>`).join('')}</div></div>`).join('');
+ document.getElementById('cts').innerHTML=C.map((c,i)=>`<div class="card ct"><h3>${c.n}</h3><div class="small">${c.d}</div>
+<div class="flux"><span class="chip">1 camion de ${c.pal} pal. / ${c.every} s</span><span class="chip">${c.dem} pal./min à expédier</span>${c.xd?`<span class="chip">${Math.round(c.xd*100)} % cross-dock</span>`:''}</div>
+<div class="small" data-t="cs${i}"></div>
+<button data-a="sign" data-k="${i}"><span data-t="cb${i}"></span><span class="p"></span></button>
+<button class="alt" data-a="grow" data-k="${i}"><span data-t="cg${i}"></span><span class="p"></span></button></div>`).join('');
+ document.getElementById('tros').innerHTML=TRO.map(t=>`<div class="tro" data-tro="${t.id}"><b>${t.n}</b><span class="small">${t.d}${t.r?' · '+fmt(t.r,0)+' €':''}</span></div>`).join('');
+}
+
+function costOf(a,k){
+ if(cost[a])return cost[a]();
+ if(a==='sign')return S.c[k]?Infinity:C[k].cost;
+ if(a==='newsite')return G.sites.length<4?SITECOST[G.sites.length]:Infinity;
+ if(a==='inv')return 100;
+ if(a==='grow')return S.c[k]?growCost(+k):Infinity;
+ return null;
+}
+let resetArm=0,presArm=0;
+function pay(c){if(G.money<c)return false;G.money-=c;return true}
+function act(a,k,i){
+ switch(a){
+  case 'unload':{const d=S.din.find((x,j)=>x&&x.p>0&&S.bin[j]<=0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
+  case 'prep':{const f=S.fiab/100;S.pt=!S.pt;if(S.pt){if(!prepTr(f))prep(f)}else if(!prep(f))prepTr(f);break}
+  case 'load':{assignTr();const jt=S.dout.findIndex((v,x)=>S.dtr[x]&&S.dgap[x]===0&&S.bout[x]<=0);if(jt>=0){loadOut(jt,1);break}let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
+  case 'treat':treat(1);break;
+  case 'inv':if(!S.inv&&pay(100)){S.inv=20;S.st.inv+=100}break;
+  case 'din':if(pay(cost.din())){S.din.push(null);S.bin.push(0);buildDocks()}break;
+  case 'fix':{const [w,j]=k.split('-');const arr=w==='in'?S.bin:S.bout;if(arr[+j]>0&&pay(FIXC)){arr[+j]=0;S.st.repair+=FIXC;toast('Technicien d\'urgence : porte réparée')}break}
+  case 'dout':if(pay(cost.dout())){S.dout.push(0);S.dct.push(CUT);S.dgap.push(GAP);S.bout.push(0);S.dpp.push(0);buildDocks()}break;
+  case 'staff':S.staff[+i]=+k;break;
+  case 'prio':{const [d,ty]=k.split('-'),o=[...prOf(+d)],j=o.indexOf(ty);if(j>0){[o[j-1],o[j]]=[o[j],o[j-1]];S.dpr[+d]=o}break}
+  case 'prioall':{const o=[...prOf(+k)];S.dout.forEach((_,j)=>S.dpr[j]=[...o]);toast('Priorité appliquée à toutes les portes d\'expédition');break}
+  case 'rp':S.rp[+i]=+k;break;
+  case 'tg':S.tg=+k;break;
+  case 'call':{if(S.cd>0||S.yard.length>=capY())break;const ids=C.map((c,j)=>j).filter(j=>S.c[j]);const j=ids.reduce((b,x)=>C[x].pal>C[b].pal?x:b,ids[0]);const c=C[j];S.yard.push({p:c.pal,tot:c.pal,x:S.lv.xdz?Math.round(c.pal*c.xd):0,w:0,c:j});S.cd=callCd();toast('Camion express en route : '+c.pal+' palettes de '+c.n);break}
+  case 'grow':{const j=+k;if(S.c[j]&&pay(growCost(j))){S.cv[j]++;toast(C[j].n+' : volume ×'+fmt(1.4**S.cv[j],2))}break}
+  case 'sign':{const j=+k;if(!S.c[j]&&svc()>=C[j].svc&&pay(C[j].cost)){S.c[j]=1;S.nx[j]=C[j].every*.5;toast('Contrat signé : '+C[j].n);post(meN()+' signe '+C[j].n)}break}
+  case 'site':G.cur=+k;S=G.sites[G.cur];buildDocks();buildSites();break;
+  case 'newsite':{const n=G.sites.length;if(n<4&&pay(SITECOST[n])){G.sites.push(freshSite(SITES[n]));G.cur=n;S=G.sites[n];buildDocks();buildSites();toast(SITES[n]+' ouvert !');post(meN()+' ouvre un '+(n+1)+'e site')}break}
+  case 'prestige':if(G.runCa>=5e5){if(presArm>Date.now()){const p=Math.floor(Math.sqrt(G.runCa/5e4));const keep={rep:G.rep+p,pres:G.pres+1,life:G.life,tro:G.tro,me:G.me};post(WHO[G.me]?WHO[G.me].n+' remporte un appel d\'offres (+'+p+' réputation)':'');G=freshG(keep);S=G.sites[0];presArm=0;buildDocks();buildSites();showTab('quais');toast('Appel d\'offres remporté : +'+p+' réputation')}else presArm=Date.now()+3000}break;
+  case 'reset':if(resetArm>Date.now()){G=freshG({rep:0,pres:0,life:0,tro:{},me:G.me});S=G.sites[0];resetArm=0;buildDocks();buildSites();showTab('quais');toast('Nouvel entrepôt !')}else resetArm=Date.now()+3000;break;
+  default:if(cost[a]&&pay(cost[a]()))S.lv[a]++;
+ }
+ checkTro();update();save();
+}
+document.addEventListener('click',e=>{
+ const pk=e.target.closest('[data-pick]');if(pk){pick=pick===pk.dataset.pick?null:pk.dataset.pick;update();return}
+ const t=e.target.closest('button[data-tab]');if(t){showTab(t.dataset.tab);return}
+ const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.k,b.dataset.i)});
+
+let tab='quais';
+function showTab(n){
+ tab=n;
+ document.querySelectorAll('.tab').forEach(s=>s.hidden=s.id!=='t-'+n);
+ document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.tab===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ try{localStorage.setItem(KEY+'-tab',n)}catch(e){}
+ window.scrollTo(0,0);update();
+}
+
+const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');if(el.innerHTML!==h)el.innerHTML=h};
+const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
+let inc=0,seenAff=new Set();
+// pastilles en haut : NA, NI, LU avec un rond vert si le cousin est en ligne
+function renderOnl(){const el=document.getElementById('onl');if(!el)return;const on=onlineIds();
+ setH(el,Object.keys(WHO).map(k=>{const me=k===G.me,o=me?net.ok===true:on.includes(k);return `<button data-n="onl" aria-label="${WHO[k].n} ${o?'en ligne':'hors ligne'}"><i class="${o?'on':''}"></i>${WHO[k].n.slice(0,2).toUpperCase()}</button>`}).join(''))}
+function update(){renderOnl();if(!document.getElementById('t-al').hidden){renderAl();renderOff()}
+ const T={},W={},F={},SV={};
+ const sh=shift(),hr=(G.clock/30+6)%24,day=Math.floor((G.clock/30+6)/24)+1;
+ T.clock=(WHO[G.me]?'Entrepôt '+WHO[G.me].r:S.name)+' · Jour '+day+' · '+String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0')+' · '+SH[sh];
+ T.money=fmt(G.money,0)+' €';T.inc=(inc>=0?'+':'')+fmt(inc)+' €/s';
+ document.getElementById('money').classList.toggle('neg',G.money<0);
+ const evEl=document.getElementById('ev');evEl.hidden=!G.ev;
+ if(G.ev){const e=EV[G.ev.i];T.evn=e.n+' : '+e.d;const lost=agg('lost')-G.ev.lost0>.5||agg('refused')!==G.ev.ref0;T.evt=(lost?'Prime perdue · ':'Prime en jeu · ')+Math.ceil(G.ev.t)+' s'}
+ document.querySelectorAll('#sites button').forEach(b=>b.classList.toggle('on',+b.dataset.k===G.cur));
+ // quais
+ const late=S.yard.filter(y=>y.w>WAITMAX).length;
+ T.yardn=S.yard.length+' / '+capY()+' places';
+ setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}">${y.tot} pal.${y.x?' ('+y.x+' XD)':''} · ${dur(y.w)} · ${y.w<=RDVWIN?'à l\'heure':y.w<=WAITMAX?'en retard':'surestarie'}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
+ const nxt=Math.min(...C.map((c,i)=>S.c[i]?S.nx[i]/(inbM()*1.4**S.cv[i]):1e9));
+ T.yardinfo=late?late+' camion'+(late>1?'s':'')+' en surestarie : '+fmt(.3*late*60)+' €/min de pénalités':S.yard.length>=capY()?'Parking plein : le prochain camion sera refusé (80 € de pénalité)':'Prochain camion dans '+Math.ceil(nxt)+' s';
+ T.rdvinfo=S.lv.rdv?'Rendez-vous planifiés : arrivées régulières, prime de '+fmt(FEE.rdv*2*negM(),0)+' € par camion à l\'heure.':'Sans prise de rendez-vous, les camions arrivent en vrac. Prime de '+fmt(FEE.rdv*negM(),0)+' € par camion à quai en moins d\'une minute.';
+ T.cirate=S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'Déchargement à la main';
+ T.corate=S.lv.co?fmt(coR()*60)+' pal./min par porte':'Chargement à la main';
+ S.din.forEach((d,k)=>{if(d){SV['din'+k]=truckSVG(d.p,d.tot,'var(--yel)',d.x);T['din'+k]=Math.ceil(d.p)+' pal. à décharger'+(d.x>=1?' dont '+Math.ceil(d.x)+' XD':'');W['din'+k]=(d.tot-d.p)/d.tot;T['dinc'+k]=tname(d)}else{SV['din'+k]=EMPTY;T['din'+k]='Porte libre';W['din'+k]=0;T['dinc'+k]=''}});
+ S.dout.forEach((v,k)=>{if(S.dgap[k]>0){SV['dout'+k]=EMPTY;T['dout'+k]='Remorque à quai dans '+Math.ceil(S.dgap[k])+' s';W['dout'+k]=0;T['doc'+k]='';F['dout'+k]=false}else{const oc=outC();SV['dout'+k]=truckSVG(v,oc,'var(--acc)');T['dout'+k]=Math.floor(v)+' / '+oc+' pal.';W['dout'+k]=v/oc;T['doc'+k]='départ '+dur(Math.max(0,S.dct[k]));F['dout'+k]=S.dct[k]<30&&v<oc/2}});
+ document.getElementById('xdcard').hidden=true;// carte retirée à la demande : le cross-dock reste visible sur le plan
+ const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
+ if(tab==='quais')updatePlan();
+ if((tab==='grp'||tab==='al')&&Math.floor(Date.now()/1000)!==update.ns){renderEvt();update.ns=Math.floor(Date.now()/1000);renderNet()}
+ T.rates=(qaOn()?'🤝 Quai de l\'alliance : '+(S.qa&&S.qa.fl?'camion chargé '+Math.floor(S.qa.p)+' / '+TRK+' pal.':qaOver()?'débord, un camion de l\'alliance arrive':'en attente (pas de débord)')+'. ':'')+(S.yard.concat(S.din).some(x=>x&&x.c<0)?'Cabines violettes : camions envoyés par tes cousins. ':'')+'Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
+ {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
+  const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
+  const cap={rec:ciR()*60*okIn(),pre:prR()*60,exp:coR()*60*okOut()},need={rec:arr,pre:Math.max(0,cmd),exp:cmd+xdf};
+  const r={};let worst=null,wr=.95;
+  for(const k of ['rec','pre','exp']){r[k]=need[k]>.1?cap[k]/need[k]:9;if(r[k]<wr){wr=r[k];worst=k}}
+  const closed=STF[S.staff[sh]].m===0,f0=n=>fmt(n,0);
+  const st=(k,cls,badge,txt)=>{const e=document.getElementById('cs-'+k);e.className='cs '+cls;T['cb-'+k]=badge;T['cd-'+k]=txt;const a=document.getElementById('ca-'+k);if(a)a.hidden=cls!=='bad'};
+  st('arr','ok',evArr()>1?'Pic':RPN[S.rp[sh]],f0(arr)+' palettes par minute pendant ce shift ('+SH[sh].toLowerCase()+')');
+  const VERB={rec:['décharges','arrive'],pre:['prépares','les clients en commandent'],exp:['peux charger','il faudrait']};
+  for(const k of ['rec','pre','exp']){
+   const man=!cap[k],cls=k===worst?'bad':r[k]<1?'warn':'ok';
+   let txt=man?'Personne à ce poste : seuls tes tapotements comptent ('+f0(need[k])+' à traiter).':
+    k==='rec'?'Tu décharges '+f0(cap[k])+', il en arrive '+f0(need[k])+'.':k==='pre'?'Tu prépares '+f0(cap[k])+', les clients en commandent '+f0(need[k])+'.':'Tu peux charger '+f0(cap[k])+', il en faudrait '+f0(need[k])+'.';
+   if(!man)txt+=cls==='ok'?' Tu suis.':cls==='bad'?' Ça s\'accumule.':worst&&worst!==k?' Ça passe tant que '+({rec:'la réception',pre:'la préparation',exp:'l\'expédition'})[worst]+' bloque.':' C\'est juste.';
+   if(k==='rec'&&okIn()<S.din.length)txt+=' '+(S.din.length-okIn())+' porte'+((S.din.length-okIn())>1?'s':'')+' en panne.';
+   if(k==='exp'&&okOut()<S.dout.length)txt+=' '+(S.dout.length-okOut())+' porte'+((S.dout.length-okOut())>1?'s':'')+' en panne.';
+   if(k==='pre'&&S.fiab<90)txt+=' Fiabilité du stock '+f0(S.fiab)+' %.';
+   if(closed)txt='Équipe fermée pendant ce shift : rien n\'avance à part tes tapotements.';
+   st(k,closed?'bad':cls,closed?'Fermé':cls==='ok'?'OK':cls==='bad'?'Goulot':'Juste',txt);
+  }
+  document.querySelectorAll('#chain [data-boost]').forEach(b=>{b.dataset.i=sh;b.dataset.k=3;b.hidden=S.staff[sh]===3});
+  document.querySelectorAll('#chain [data-inv]').forEach(b=>b.hidden=S.fiab>=90);
+  const sv=svc();st('cli',sv>=95?'ok':sv>=85?'warn':'bad',fmt(sv,0)+' %','Taux de service sur les 10 dernières minutes.');
+  document.getElementById('cs-cli').querySelector('.bd').textContent=fmt(sv,0)+' %';
+  // liens entre les étapes, avec prévision
+  const lw=(k,txt,w)=>{T['cl-'+k]=txt;document.getElementById('cl-'+k).classList.toggle('w',!!w)};
+  const mx=S.yard.reduce((a,y)=>Math.max(a,y.w),0);
+  lw('park',S.yard.length?'Parking : '+S.yard.length+' camion'+(S.yard.length>1?'s':'')+' en attente, le plus ancien depuis '+dur(mx)+(mx>WAITMAX?' (surestarie)':''):'Parking vide',mx>WAITMAX||S.yard.length>=capY());
+  const inR=Math.min(cap.rec||0,arr),outR=Math.min(cap.pre||0,cmd,S.stock>0?1e9:0),net=(inR-outR)/60,fill=S.stock/capR();
+  lw('rk','Racks : '+f0(S.stock)+' / '+capR()+' palettes ('+f0(fill*100)+' %)'+(net>.05&&fill<1?(capR()-S.stock)/net<5?' · presque pleins':(capR()-S.stock)/net<600?' · pleins dans '+dur((capR()-S.stock)/net):'':fill>=1?' · pleins, la réception est bloquée':S.stock<1?' · vide':''),fill>=1||(net>.05&&(capR()-S.stock)/net<120));
+  const bm=backMax(),grow=(cmd-(cap.pre||0))/60;
+  lw('bk','Commandes en attente : '+f0(S.back)+' palettes'+(S.stock<1&&S.back>1?' · stock vide : rupture client, sans pénalité':S.back>=bm-.5?' · pertes en cours':grow>.05?' · pertes dans '+dur((bm-S.back)/grow):''),S.stock>=1&&(S.back>=bm-.5||(grow>.05&&(bm-S.back)/grow<60)));
+  lw('fill',S.st.tOut?'Camions partis remplis à '+f0(S.st.fillSum/S.st.tOut*100)+' % en moyenne':'Aucun camion parti pour l\'instant',S.st.tOut&&S.st.fillSum/S.st.tOut<.6);
+ }
+ T.xd=fmt(S.xd,0)+' / '+capX()+' palettes';W.xd=S.xd/Math.max(1,capX());F.xd=S.lv.xdz&&S.xd>=capX();T.xdn=fmt(FEE.xd*negM(),0)+' € par palette';
+ T.xdinfo=F.xd?'Zone pleine : les palettes cross-dock partent en stock et perdent leur bonus.':'Ces palettes passent directement de la réception à l\'expédition, sans préparation.';
+ // entrepôt
+ {const inc=S===G.sites[0]?incoming().sure:0;T.rk=fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' → '+fmt(S.stock+inc,0)+' avec ce qui arrive':'');W.rk=S.stock/capR();F.rk=S.stock>=capR();const e=document.getElementById('rkpj');if(e)e.style.width=Math.min(100,(S.stock+inc)/capR()*100)+'%'}
+ T.rkinfo=F.rk?'Racks pleins : le déchargement est bloqué.':'Stockage facturé '+fmt(FEE.sto*negM()*60,2)+' € par palette et par minute.';
+ T.bk=fmt(S.back,0)+' / '+backMax()+' palettes';W.bk=S.back/backMax();F.bk=S.back>=backMax()-.5;
+ T.bkinfo='Commandes : '+fmt(dem()*SHDEM[sh]*evDem(),0)+' palettes par minute en ce moment ('+SH[sh].toLowerCase()+').'+(F.bk?(S.stock<1?' Ça déborde, mais ton stock est vide : c\'est une rupture chez le client, sans pénalité pour toi.':' Ça déborde alors que tu as du stock : commandes perdues !'):'');
+ {const rc=Math.round(readyCap());T.zp=fmt(S.ready,0)+' / '+fmt(rc,0)+' palettes prêtes'+(rc<capZ()?' · zone de '+capZ()+', limitée à 2 min de ce que tes portes sortent':'');W.zp=S.ready/rc;F.zp=S.ready>=rc}
+ {const nd=S.trq.reduce((a,t)=>a+(t.need||0),0);T.prinfo=(nd?'Priorité : '+fmt(nd,0)+' palettes pour tes envois et événements. ':'')+(S.inv>0?'Préparation à l\'arrêt pendant l\'inventaire.':S.lv.pr?'Préparation auto : '+fmt(prR()*60)+' palettes/min':'Préparation à la main. Embauche des préparateurs pour automatiser.')}
+ T.lit=fmt(S.lit,0)+' / '+capL()+' palettes en litige';W.lit=S.lit/capL();F.lit=S.lit>5;
+ T.litinfo='Casse à la réception : '+fmt(brk()*100,1)+' % des palettes.'+(S.lit>5?' Au-delà de 5 litiges, le client te facture '+fmt((S.lit-5)*.05*60)+' €/min.':'')+(S.lv.qa?' Agents qualité : '+fmt(qaR()*60)+' litiges/min.':'');
+ T.fiab=fmt(S.fiab,1)+' % de fiabilité';W.fiab=S.fiab/100;F.fiab=S.fiab<85;
+ T.invl=S.inv>0?'Inventaire en cours… '+Math.ceil(S.inv)+' s':'Inventaire complet';
+ T.invinfo='La préparation tourne à '+fmt(S.fiab,0)+' % de sa vitesse, faute de trouver les palettes.'+(S.lv.itr?' L\'inventaire tournant remonte la fiabilité de '+fmt(itrR()*60)+' points par minute.':' L\'inventaire complet bloque la préparation 20 s.');
+ // équipes
+ document.querySelectorAll('[data-sh]').forEach(el=>el.classList.toggle('now',+el.dataset.sh===sh));
+ document.querySelectorAll('button[data-a=staff]').forEach(b=>b.classList.toggle('on',S.staff[+b.dataset.i]===+b.dataset.k));
+ document.querySelectorAll('button[data-a=rp]').forEach(b=>b.classList.toggle('on',S.rp[+b.dataset.i]===+b.dataset.k));
+ document.querySelectorAll('button[data-a=tg]').forEach(b=>b.classList.toggle('on',S.tg===+b.dataset.k));
+ T.tginfo='Les clients livrent plus tant que ton stock est sous '+Math.round(capR()*TG[S.tg].v)+' palettes, et ralentissent au-delà. Plus de stock = plus de stockage facturé, mais racks pleins plus vite.';
+ T.calll=S.cd>0?'Camion express dans '+Math.ceil(S.cd)+' s':S.yard.length>=capY()?'Parking plein':'Appeler un camion express';
+ T.payinfo='Masse salariale en ce moment : '+fmt((payR()+adminR())*60,0)+' €/min'+(S.lv.ord?', dont '+fmt(adminR()*60,0)+' €/min pour l\'ordonnanceur.':'.');
+ // améliorations
+ const U=(a,lv,now,next,btn)=>{T['ul-'+a]=lv;T['ud-'+a]=now+(next?' → '+next:'');T['ub-'+a]=btn};
+ const nb=(n,w)=>n+' '+w+(n>1?'s':'');
+ {const B=BAT[S.lv.bat],N=BAT[S.lv.bat+1];U('bat',B.n,B.d+' portes par côté'+(B.d>8?' (dont 4 sur les flancs)':'')+', racks ×'+fmt(B.r,1)+', parking '+capY(B.pk)+' places max',N?N.d+' portes'+(N.d>8?' (4 de plus sur chaque flanc)':'')+', racks ×'+fmt(N.r,1)+' ('+capR(S.lv.rk,S.lv.bat+1)+' emplacements), parking '+capY(N.pk)+' places':'',N?'Agrandir':'Maximum')}
+ const dm=BAT[S.lv.bat].d;
+ U('din',nb(S.din.length,'porte'),nb(S.din.length,'camion')+' en même temps · max '+dm+' avec ton bâtiment',S.din.length<dm?S.din.length+1+'':'',S.din.length<dm?'Construire':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum');
+ U('dout',nb(S.dout.length,'porte'),nb(S.dout.length,'camion')+' en même temps · max '+dm+' avec ton bâtiment',S.dout.length<dm?S.dout.length+1+'':'',S.dout.length<dm?'Construire':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum');
+ const rr=(f,l)=>fmt(f(l)*wmsM()*60);
+ U('ci',S.lv.ci?'Niveau '+S.lv.ci:'Personne',S.lv.ci?rr(rb,S.lv.ci)+' pal./min par porte':'À la main',rr(rb,S.lv.ci+1)+' pal./min',S.lv.ci?'Former':'Embaucher');
+ U('pr',S.lv.pr?'Niveau '+S.lv.pr:'Personne',S.lv.pr?rr(pb,S.lv.pr)+' pal./min':'À la main',rr(pb,S.lv.pr+1)+' pal./min',S.lv.pr?'Former':'Embaucher');
+ U('co',S.lv.co?'Niveau '+S.lv.co:'Personne',S.lv.co?rr(cb,S.lv.co)+' pal./min par porte':'À la main',rr(cb,S.lv.co+1)+' pal./min',S.lv.co?'Former':'Embaucher');
+ U('rdv',S.lv.rdv?'Installé':'Pas installé',S.lv.rdv?'Arrivées lissées, prime ×2':'Arrivées en vrac','',S.lv.rdv?'Installé':'Installer');
+ U('xdz',S.lv.xdz?'Niveau '+S.lv.xdz:'Pas construite',S.lv.xdz?capX()+' palettes':'Pas de cross-dock',capX(S.lv.xdz+1)+' palettes',S.lv.xdz?'Agrandir':'Construire');
+ U('rk','Niveau '+(S.lv.rk+1),capR()+' emplacements',capR(S.lv.rk+1)+'','Agrandir');
+ U('zp','Niveau '+(S.lv.zp+1),capZ()+' palettes',capZ(S.lv.zp+1)+'','Agrandir');
+ {const L=['Chaque porte charge de son côté','Priorité au camion qui part en premier, chargement +15 %','Chargement +30 %, caristes réaffectés vers les départs urgents, départ à moitié vide reporté d\'1 min'];
+  U('ord',S.lv.ord?'Niveau '+S.lv.ord+' · salaire '+fmt(adminR()*60,0)+' €/min':'Personne',L[S.lv.ord],S.lv.ord<2?L[S.lv.ord+1]+' · salaire '+fmt(adminR(S.lv.ord+1)*60,0)+' €/min':'',S.lv.ord?S.lv.ord<2?'Former':'Maximum':'Embaucher')}
+ U('mnt',S.lv.mnt?'Niveau '+S.lv.mnt:'Pas de contrat','1 panne toutes les ~'+Math.round(1/brkP()/60)+' min par porte, réparée seule en '+Math.round(fixT())+' s',S.lv.mnt<5?'~'+Math.round(1/brkP(S.lv.mnt+1)/60)+' min, '+Math.round(fixT(S.lv.mnt+1))+' s':'',S.lv.mnt<5?'Signer':'Maximum');
+ U('nav',S.lv.nav?'Niveau '+S.lv.nav:'Pas de contrat','Camion express toutes les '+Math.round(callCd())+' s',S.lv.nav<4?Math.round(60*.75**(S.lv.nav+1))+' s':'',S.lv.nav<4?'Négocier':'Maximum');
+ {const pm=BAT[S.lv.bat].pk;U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<pm?capY(S.lv.pk+1)+'':'',S.lv.pk<pm?'Agrandir':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum')}
+ U('secu','Niveau '+S.lv.secu,fmt(brk()*100,1)+' % de casse',S.lv.secu<6?fmt(brk(S.lv.secu+1)*100,1)+' %':'',S.lv.secu<6?'Former':'Maximum');
+ U('qa',S.lv.qa?'Niveau '+S.lv.qa:'Personne',S.lv.qa?fmt(qaR()*60)+' litiges/min':'Litiges traités à la main',fmt(qaR(S.lv.qa+1)*60)+' /min',S.lv.qa?'Former':'Embaucher');
+ U('itr',S.lv.itr?'Niveau '+S.lv.itr:'Pas en place',S.lv.itr?'+'+fmt(itrR()*60)+' pts de fiabilité/min':'Inventaires complets seulement',S.lv.itr<5?'+'+fmt(itrR(S.lv.itr+1)*60)+' pts/min':'',S.lv.itr<5?'Mettre en place':'Maximum');
+ U('neg','Niveau '+S.lv.neg,'Tarifs ×'+fmt(1.15**S.lv.neg,2),'×'+fmt(1.15**(S.lv.neg+1),2),'Négocier');
+ U('wms','Niveau '+S.lv.wms,'Toutes les équipes ×'+fmt(wmsM(),2),'×'+fmt(1.2**(S.lv.wms+1),2),'Déployer');
+ // clients
+ const sv=svc();
+ C.forEach((c,i)=>{T['cs'+i]=S.c[i]?'Sous contrat sur ce site':c.svc&&sv<c.svc?'Exige un taux de service de '+c.svc+' % (ce site : '+fmt(sv,1)+' %)':c.svc?'Exige '+c.svc+' % de taux de service : tu y es':'';T['cb'+i]=S.c[i]?'Client actif ✓':'Signer le contrat';T['cg'+i]=S.c[i]?'Développer le volume (×'+fmt(1.4**S.cv[i],2)+' → ×'+fmt(1.4**(S.cv[i]+1),2)+')':'Développer le volume'});
+ // groupe
+ G.sites.forEach((s,i)=>{T['sca'+i]=fmt(s.st.ca,0)+' €';T['ssv'+i]=fmt(svcOf(s),1)+' %';T['scl'+i]=s.c.filter(Boolean).length+' / '+C.length});
+ const pts=Math.floor(Math.sqrt(G.runCa/5e4));
+ T.rep=G.rep+'';T.repinfo='Bonus actuel : +'+G.rep*10+' % sur tous les revenus. Depuis le dernier appel d\'offres : '+fmt(G.runCa,0)+' € de CA.';
+ T.prestl=G.runCa<5e5?'Encore '+fmt(5e5-G.runCa,0)+' € de CA à faire':presArm>Date.now()?'Touche encore : tout est remis à zéro':'Remporter l\'appel d\'offres (+'+pts+' réputation)';
+ const got=TRO.filter(t=>G.tro[t.id]).length;T.tron=got+' / '+TRO.length;
+ document.querySelectorAll('[data-tro]').forEach(el=>el.classList.toggle('got',!!G.tro[el.dataset.tro]));
+ // stats
+ T.kpisub='KPI de '+S.name+(G.sites.length>1?' (change de site en haut)':'')+', absences comprises.';
+ T['k-svc']=fmt(sv,1)+' %';T['k-rdv']=S.st.waitN?fmt(S.st.rdvOk/S.st.waitN*100,0)+' %':'—';T['k-wait']=S.st.waitN?dur(S.st.waitSum/S.st.waitN):'—';
+ const res=S.st.ca-S.st.pen-S.st.wage-S.st.inv-S.st.freight-S.st.repair;T['k-res']=fmt(res,0)+' €';
+ T.resetl=resetArm>Date.now()?'Touche encore : tout est effacé, trophées compris':'Tout recommencer à zéro';
+ document.querySelectorAll('[data-t]').forEach(el=>{const v=T[el.dataset.t];if(v!==undefined&&el.textContent!==v)el.textContent=v});
+ document.querySelectorAll('[data-w]').forEach(el=>{const v=W[el.dataset.w];if(v!==undefined)el.style.width=Math.min(100,v*100)+'%'});
+ document.querySelectorAll('[data-b]').forEach(el=>el.classList.toggle('full',!!F[el.dataset.b]));
+ document.querySelectorAll('[data-s]').forEach(el=>{const v=SV[el.dataset.s];if(v)setH(el,v)});
+ let afford=0,sign=0;const affNow=[];
+ document.querySelectorAll('button[data-a]').forEach(b=>{
+  const a=b.dataset.a,c=costOf(a,b.dataset.k);if(c===null)return;
+  let ok=G.money>=c;
+  if(a==='sign'){ok=ok&&sv>=C[+b.dataset.k].svc;if(ok)sign=1}
+  else if(a==='grow'){}
+  else if(a==='inv')ok=ok&&!S.inv;
+  else if(ok&&b.closest('#ups')){affNow.push(a);if(!seenAff.has(a))afford=1}
+  b.disabled=!ok;const p=b.querySelector('.p');if(p)p.textContent=isFinite(c)?(c?fmt(c,0)+' €':'Offert'):'';
+ });
+ document.querySelector('[data-a=unload]').disabled=!S.din.some((d,j)=>d&&d.p>0&&S.bin[j]<=0);
+ document.querySelector('[data-a=prep]').disabled=S.stock<1||S.inv>0||(!S.trq.some(t=>t.need>0)&&(S.back<1||S.ready>=readyCap()));
+ document.getElementById('qa').hidden=!(tab==='quais'||tab==='ent');document.body.classList.toggle('qa-on',tab==='quais'||tab==='ent');
+ document.querySelector('[data-a=load]').disabled=(S.ready<1&&S.xd<1&&!S.dtr.some(Boolean)&&!S.trq.length)||S.dgap.every(g=>g>0);
+ document.querySelector('[data-a=call]').disabled=S.cd>0||S.yard.length>=capY();
+ document.querySelector('[data-a=treat]').disabled=S.lit<1||S.stock>=capR();
+ document.querySelector('[data-a=prestige]').disabled=G.runCa<5e5;
+ document.getElementById('d-quais').classList.toggle('on',(late>0||broken>0||S.yard.length>=capY())&&tab!=='quais');
+ document.getElementById('d-ent').classList.toggle('on',(F.rk||F.bk||F.zp||F.lit||F.fiab)&&tab!=='ent');
+ if(tab==='up')seenAff=new Set(affNow);
+ document.getElementById('d-up').classList.toggle('on',!!afford&&tab!=='up');
+ document.getElementById('d-cli').classList.toggle('on',!!sign&&tab!=='cli');
+ document.getElementById('d-grp').classList.toggle('on',(G.runCa>=5e5||net.players.some(p=>p.id!==G.me&&+p.besoin>0))&&tab!=='grp');
+ if(tab==='stats'){
+  const s=S.st;
+  kv(document.getElementById('st1'),[['Camions reçus',fmt(s.tIn,0)],['Palettes reçues',fmt(s.inPal,0)],['Palettes préparées et expédiées',fmt(s.outPal,0)],['Palettes en cross-dock',fmt(s.xdPal,0)],['Camions expédiés',fmt(s.tOut,0)],['Remplissage moyen',s.tOut?fmt(s.fillSum/s.tOut*100,0)+' %':'—'],['Temps d\'activité',dur(s.play)]]);
+  kv(document.getElementById('st2'),[['Réception',fmt(s.caIn,0)+' €'],['Stockage',fmt(s.caSto,0)+' €'],['Expédition',fmt(s.caOut,0)+' €'],['Cross-dock',fmt(s.caXd,0)+' €'],['Primes rendez-vous',fmt(s.caRdv,0)+' €'],['Transport',fmt(-s.freight,0)+' €'],['Réparations',fmt(-s.repair,0)+' €'],['Masse salariale',fmt(-s.wage,0)+' €'],['Inventaires',fmt(-s.inv,0)+' €'],['Pénalités',fmt(-s.pen,0)+' €'],['Résultat',fmt(res,0)+' €']]);
+  kv(document.getElementById('st3'),[['Camions à l\'heure',fmt(s.rdvOk,0)+' / '+fmt(s.waitN,0)],['Commandes perdues',fmt(s.lost,0)+' pal.'],['Ruptures client (sans pénalité)',fmt(s.rupt,0)+' pal.'],['Camions refusés',fmt(s.refused,0)],['Pannes de portes',fmt(s.brk,0)],['Palettes cassées',fmt(s.lit,0)],['Litiges traités',fmt(s.litT,0)],['Surestaries',fmt(s.penWait,0)+' €'],['Pénalités litiges',fmt(s.penLit,0)+' €'],['Pics maîtrisés (groupe)',G.gs.evWon+' / '+G.gs.evN],['Primes de pics (groupe)',fmt(G.gs.bonus,0)+' €']]);
+  const hs=G.hist,mx=Math.max(1,...hs.map(Math.abs));
+  setH(document.getElementById('chart'),hs.length?hs.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%"></i>`).join(''):'<span class="small">Les premières barres arrivent dans 30 secondes.</span>');
+ }
+}
+function save(){if(importing)return;G.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+let tt;function toast(m){const el=document.getElementById('toast');el.style.top=(document.querySelector('header').getBoundingClientRect().bottom+8)+'px';el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500)}
+function catchUp(a,msg){const m0=G.money;quiet=true;for(let k=0;k<a;k++)step(1);quiet=false;earned=0;checkTro();toast(msg+fmt(G.money-m0,0)+' € (l\'équipe a tourné sans toi, sans pénalités)')}
+
+
+let importing=false,impArm=0;
+const smsg=m=>{document.getElementById('savemsg').textContent=m};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-x]');if(!b)return;
+ const box=document.getElementById('savebox');
+ if(b.dataset.x==='export'){
+  save();const code='QUAI33:'+btoa(unescape(encodeURIComponent(JSON.stringify(G))));
+  box.value=code;box.focus();box.select();
+  const ok=()=>smsg('Code copié ! Colle-le dans tes Notes pour le garder.');
+  try{navigator.clipboard.writeText(code).then(ok,()=>smsg('Le code est dans la case : sélectionne-le et copie-le.'))}catch(err){smsg('Le code est dans la case : sélectionne-le et copie-le.')}
+ }else{
+  const v=box.value.trim();let obj=null;
+  if(!v.startsWith('QUAI33:')){smsg('Ce code ne vient pas de ce jeu.');return}
+  try{obj=JSON.parse(decodeURIComponent(escape(atob(v.slice(7)))))}catch(err){}
+  if(!obj||!(obj.sites)){smsg('Code illisible : vérifie qu\'il est complet.');return}
+  if(impArm<Date.now()){impArm=Date.now()+4000;b.textContent='Touche encore : ta partie actuelle sera remplacée';setTimeout(()=>{b.textContent='Importer ce code'},4000);return}
+  obj.t=Date.now();if(G.me)obj.me=G.me;
+  try{localStorage.setItem(KEY,JSON.stringify(obj));importing=true;location.reload()}catch(err){smsg('Impossible d\'enregistrer sur cet appareil.')}
+ }
+});
+// ---- réseau des cousins (Supabase)
+const NET={url:'https://dhuopjtngjwrizuqijar.supabase.co/rest/v1/',key:'sb_publishable_RuDIEz4XwW8QpGNkl7hYGw_TGUfin3C'};
+const WHO={nath:{n:'Nath',r:'Sud'},nico:{n:'Nico',r:'Centre'},lulu:{n:'Lulu',r:'Nord'}};
+const REG=['Nord','Centre','Sud'],POS={Nord:[184,34],Centre:[167,136],Sud:[224,238]};
+const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
+const TRPRICE=4,TRK=33;
+let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
+// Version du jeu : à augmenter à chaque mise à jour publiée.
+const APPV='71';
+async function checkUpd(manual){
+ try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
+  if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
+  else if(manual)toast('Tu as déjà la dernière version (v'+APPV+')')}
+ catch(e){if(manual)toast('Impossible de vérifier : pas de connexion')}
+}
+async function doUpd(){
+ save();toast('Mise à jour…');
+ try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+ location.reload();
+}
+// Événements communs : un toutes les 4 h, ouvert 3 h. Tout le monde calcule le même à partir de l'heure.
+const EVP=3600e3,EVA=3*3600e3,EVPRICE=8,EVCOL={nath:'#f5a800',nico:'#2f80ed',lulu:'#8e5bd6'};
+const EVTH=[['Festival d\'été','Scènes, buvettes et merch à livrer'],['Salon de l\'agriculture','Matériel et produits pour les stands'],['Ouverture d\'un hypermarché','Remplir les rayons avant l\'inauguration'],['Black Friday','Rush des commandes en ligne'],['Tour de France','Ravitaillement de la caravane'],['Concert au stade','Boissons et équipements'],['Rentrée scolaire','Fournitures pour tous les magasins'],['Marché de Noël','Chalets et produits de fête']];
+function rnd(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Rush : quand au moins 2 cousins sont en ligne, un petit événement toutes les 10 min, payé plus cher selon le nombre de connectés
+const RP=600e3,RA=15*60e3,RTH=[['Commande express','Un client veut ses camions tout de suite'],['Rupture chez un client','Livrer avant que les rayons soient vides'],['Camion en panne','Reprendre le chargement d\'un confrère'],['Arrivage surprise','Un conteneur à vider en vitesse'],['Livraison urgente','Un chantier attend son matériel'],['Coup de chaud','Boissons fraîches pour toute la région']];
+const RMULT=n=>n>=3?2.5:1.5;
+function rushDef(slot,n){const r=rnd(slot*131+7),th=RTH[slot%RTH.length],m=RMULT(n),goal=n>=3?5+Math.floor(r()*3):3+Math.floor(r()*3);return{id:-slot,rush:true,n,mult:m,t:th[0],d:th[1],start:slot*RP,end:slot*RP+RA,goal,prime:Math.round(goal*500*m/100)*100}}
+const onlineIds=()=>net.players.filter(p=>Date.now()-Date.parse(p.maj||0)<180e3).map(p=>p.id);
+function evtById(id){if(id<0){const d=(G.rushDef||{})[id];return d?{...d}:rushDef(-id,2)}const r=rnd(id*7919),th=EVTH[(id*5)%EVTH.length];return{id,t:th[0],d:th[1],start:id*EVP,end:id*EVP+EVA,goal:Math.round(8+r()*14),prime:Math.round((3000+r()*6000)/500)*500}}
+function evtActive(now=Date.now()){const c=Math.floor(now/EVP),o=[];for(const k in (G.rushDef||{})){const e=G.rushDef[k];if(now>=e.start&&now<e.end)o.push({...e})}for(let id=c-Math.ceil(EVA/EVP)+1;id<=c;id++){const e=evtById(id);if(now>=e.start&&now<e.end)o.push(e)}return o}
+const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
+let evNet={};
+// Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
+const NEWS=[
+ {id:39,t:'Qui est en ligne',l:['En haut, sous ton argent : NA, NI et LU avec un rond vert quand le cousin a le jeu ouvert (gris sinon)','Touche les pastilles pour ouvrir l\'onglet Alliance']},
+ {id:1,t:'Le réseau des cousins',l:['Carte de France avec les 3 entrepôts, classement et fil du réseau','Envoi de palettes à un cousin, en palettes ou en camions, avec un bouton « Remplir son entrepôt »','Camions envoyés en vert, reçus en violet']},
+ {id:2,t:'Demandes de stock',l:['Une pop-up s\'affiche quand un cousin demande du stock, quel que soit l\'onglet','La demande baisse dès qu\'on t\'envoie des palettes et disparaît une fois remplie','Suivi : qui t\'a envoyé quoi, en route ou arrivé']},
+ {id:3,t:'Agrandissement du bâtiment',l:['Plus de sites en plus : tu agrandis ton bâtiment (Améliorer → Bâtiment)','Jusqu\'à la Méga-plateforme : 12 portes de chaque côté, dont 4 sur les flancs']},
+ {id:4,t:'Envois réalistes',l:['Les palettes envoyées à un cousin sont chargées à tes portes d\'expédition (cabine verte)','Chaque camion part quand il est plein, puis fait la route jusqu\'au cousin']},
+ {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
+ {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
+ {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:38,t:'Nouvel onglet Alliance',l:['L\'onglet KPI est remplacé par un onglet Alliance : caisse, camions, quais de l\'alliance et commandes à reprendre','La flotte en un coup d\'œil : un résumé par état et un carré de couleur par camion. La liste ne montre que tes camions, la flotte entière se déplie au besoin','La sauvegarde (exporter, importer) et la remise à zéro sont maintenant dans les réglages']},
+ {id:37,t:'Remorques plus grandes',l:['Les remorques client grossissent avec ton bâtiment et ton chargement (26 palettes au départ, jusqu\'à plus de 90) : tes portes sortent enfin ce que tu prépares','Plus aucune commande perdue à cause de la limite de préparation : si ta file de commandes va déborder, tes préparateurs continuent']},
+ {id:36,t:'Préparation calée sur les portes',l:['La zone « prêtes » affiche sa vraie limite : « 1 054 / 1 022 (limite des portes) »','Tes préparateurs s\'arrêtent quand les palettes prêtes dépassent 2 min de ce que tes portes peuvent sortir : plus de tas de palettes qui ne descendent pas','Les commandes s\'accumulent alors en attente, et c\'est elles que tes cousins peuvent reprendre quand tu déborde']},
+ {id:35,t:'Entraide : quai de l\'alliance et commandes réaffectées',l:['Quai de l\'alliance : la caisse installe une porte en plus chez un cousin (25 000 €). Quand ses palettes prêtes débordent, les camions de l\'alliance viennent les charger et les livrer à ses clients (15 % de la vente pour la caisse)','Commandes à reprendre : quand un cousin est saturé, une partie de ses commandes est proposée aux autres. Celui qui reprend les prépare avec son stock et ses portes, touche la vente et verse 10 % de commission','Tes commandes reprises de cousins sont indiquées sur le plan : « dont X de cousins »']},
+ {id:34,t:'Cousin hors ligne',l:['Dans un événement, un cousin qui a réservé des camions mais n\'a pas le jeu ouvert est marqué « hors ligne » : ses camions ne peuvent partir que quand il revient']},
+ {id:33,t:'Dépôt de l\'alliance',l:['Tous les camions libres attendent au dépôt de l\'alliance, à égale distance de vous trois : chaque camion réservé met 45 s pour venir à vide, pour tout le monde','Après une livraison : trajet chargé, 30 s de déchargement, puis retour à vide au dépôt (45 s) avant d\'être libre','Le suivi montre chaque étape : à vide vers toi, à quai, en route, en déchargement, retour au dépôt, libre']},
+ {id:31,t:'Corrections de l\'audit',l:['La prime d\'un événement se partage selon les camions ARRIVÉS avant la fin, plus selon les réservations','Un camion parti juste après un « Refuser la suite » est quand même livré, il n\'est plus perdu','Chaque camion envoyé à un cousin indique son vrai chargement : un camion à moitié plein livre la moitié','Quand tu passes sur une autre appli, tu restes « en ligne » 3 min : le Rush garde son multiplicateur']},
+ {id:30,t:'Porte réservée pour le camion de l\'alliance',l:['Un camion de l\'alliance en approche réserve une porte d\'expédition : aucune remorque client ne s\'y met avant lui, et son compte à rebours vert est le vrai temps avant qu\'il soit à quai','Seulement une porte où les événements (ou les cousins) passent avant les clients : une porte « clients en premier » n\'est jamais réservée']},
+ {id:29,t:'Camions qui ne changent plus d\'attribution',l:['Un camion réservé reste à celui qui l\'a réservé : le jeu ne le rend que si on n\'en a vraiment plus besoin depuis 30 s, au lieu de le rendre et le reprendre en boucle']},
+ {id:28,t:'Navettes toujours en camion de l\'alliance',l:['Corrigé : à l\'ouverture du jeu ou hors ligne, un envoi pouvait partir sans camion de l\'alliance (gratuit et invisible dans le suivi)','Un camion qui arrive décharge 30 s chez le destinataire (« en déchargement chez Nico ») avant d\'être libre']},
+ {id:27,t:'Compte à rebours d\'arrivée',l:['Sur les quais d\'expédition, « arrive » est remplacé par le compte à rebours avant l\'arrivée de la remorque','En vert quand c\'est un camion de l\'alliance qui arrive pour un événement ou un cousin']},
+ {id:26,t:'Camions de l\'alliance réalistes',l:['La projection violette ne compte plus que les camions vraiment partis (et ceux au parking ou en déchargement) : ce qui attend encore chez un cousin est affiché à part, avec « hors ligne » s\'il ne joue pas','Un camion reste là où il a livré : chez le cousin ou sur l\'événement. Quand tu le réserves, le plus proche vient à vide jusqu\'à toi (de 0 à 2 min selon la distance)','On voit pour chaque camion : libre et où, à vide vers qui, à quai et combien chargé, en route avec ses palettes et l\'heure d\'arrivée','Un camion réservé par quelqu\'un qui se déconnecte est rendu au bout de 3 min','Le jeu demande les camions toutes les 5 s quand tu as un envoi en cours']},
+ {id:24,t:'Indicateur hors ligne',l:['Quand tu n\'es plus connecté, un badge rouge « Hors ligne » apparaît en haut à côté des réglages : les envois, événements et l\'alliance attendent le retour du réseau']},
+ {id:23,t:'Événements plus clairs',l:['Pour chaque cousin : camions réservés, partis, arrivés et sa part de prime estimée','Pour toi : palettes à quai, prêtes, à préparer, et si tu attends un camion de l\'alliance','La barre distingue arrivé (plein), en route (rayé) et réservé (pâle)','Un historique : qui a réservé, annulé ou fait partir un camion, et à quelle heure']},
+ {id:22,t:'Plus de place = plus d\'envoi',l:['La place libre d\'un cousin compte maintenant tout ce qui roule déjà vers lui, de tous les cousins, et garde 10 % de marge pour ses clients','Celui qui reçoit peut « Refuser la suite » d\'un envoi : les camions pas encore partis sont annulés et les palettes restent chez l\'expéditeur']},
+ {id:21,t:'Projection de stock',l:['En violet : ton stock une fois arrivés les camions de tes cousins (en route, en chargement chez eux ou au parking)','Visible sur les racks du plan, la barre des racks, la carte du réseau et la demande de stock']},
+ {id:20,t:'Camions à vide',l:['Un camion qui revient à vide affiche chez qui il va ensuite, dans l\'ordre de la file d\'attente : « à vide vers Lulu · arrive dans 40 s »']},
+ {id:19,t:'Événements jusqu\'à la livraison',l:['Un événement complet reste affiché tant que tous ses camions ne sont pas arrivés : camions arrivés, en route, et il disparaît une fois tout livré']},
+ {id:18,t:'Annuler un envoi',l:['Chaque envoi ou participation à un événement en cours affiche ce qu\'il reste : camions à faire, palettes à préparer et prêtes','Un bouton Annuler remet les palettes en stock, libère le quai et le camion de l\'alliance, et retire tes camions restants de l\'objectif']},
+ {id:17,t:'Rush et demandes en camions',l:['⚡ Rush : quand au moins 2 cousins sont en ligne, un petit événement toutes les 10 min, camions et prime ×1,5 à deux et ×2,5 à trois','Une pastille verte sur la carte montre qui est en ligne','Demander du stock en palettes ou en camions, avec des raccourcis « Remplir mon stock » et « La moitié »','Carte corrigée : seuls les camions vraiment partis apparaissent en route']},
+ {id:16,t:'Suivi des camions de l\'alliance',l:['Chaque camion affiche où il est : à quai (chez qui), en route vers qui ou quel événement avec l\'heure d\'arrivée, puis le retour à vide','Les camions sont donnés dans l\'ordre des demandes : le premier cousin qui a un envoi prêt passe en premier, la file est affichée','Corrigé : un camion pouvait apparaître chez un cousin alors que tu le chargeais']},
+ {id:15,t:'L\'alliance des cousins',l:['Une caisse commune : chacun y verse ce qu\'il veut, on voit qui a mis combien','Les navettes entre cousins et les événements roulent avec les camions de l\'alliance (au départ : aucun, il faut acheter le premier 10 000 €)','Un camion fait un trajet à la fois : sans camion libre, ton envoi attend à quai','Chaque trajet coûte '+'50 € de gasoil à la caisse, et 20 % des primes d\'événements y retournent']},
+ {id:14,t:'Portes « clients en premier »',l:['Une porte réglée sur « clients en premier » prend quand même un envoi ou un événement dont le camion est entièrement prêt, au lieu de le laisser attendre pour toujours']},
+ {id:13,t:'Plus de palettes coincées',l:['Les palettes préparées pour un événement ou un cousin qui n\'avaient plus de camion retournent dans ton stock','Un camion d\'envoi ne reste plus bloqué à attendre des palettes qui n\'existent plus']},
+ {id:12,t:'Préparation partagée',l:['Quand tu as un événement ou un envoi et des clients, la préparation alterne : moitié pour chacun','Les demandes remplies disparaissent, les événements complets aussi','Impossible d\'envoyer à un cousin plus que la place libre de son entrepôt, en comptant ce qui est déjà en route']},
+ {id:11,t:'Événements plafonnés',l:['Impossible d\'envoyer plus de camions que l\'objectif : chaque carte affiche ce qu\'il reste','Tes camions sont réservés dès que tu les acceptes, pour que tes cousins voient la place restante']},
+ {id:10,t:'Réglages et mises à jour',l:['Roue dentée à côté de « Quai 33 » : rechercher une mise à jour et revoir les nouveautés','Un bandeau vert te prévient quand une nouvelle version est disponible, un tap et c\'est à jour']},
+ {id:9,t:'Priorités par porte',l:['Touche une porte d\'expédition sur le plan pour choisir son ordre : Clients, Événements, Cousins','Un bouton applique le même ordre à toutes tes portes']},
+ {id:8,t:'Événements et envois prioritaires',l:['Accepter un camion crée tout de suite 33 palettes à préparer, en priorité sur les commandes clients','Dès qu\'un camion est prêt, il prend une porte d\'expédition sans attendre le flux client']},
+ {id:7,t:'Plus d\'événements',l:['Un nouvel événement toutes les heures, chacun ouvert 3 heures : toujours 3 en cours en même temps','La liste montre aussi les 2 prochains événements']}
+];
+NEWS.sort((a,b)=>a.id-b.id);const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-news';
+function newsSeen(){try{return +localStorage.getItem(NKEY)||0}catch(e){return NEWSV}}
+function showNews(all){const seen=all?0:newsSeen(),items=NEWS.filter(n=>n.id>seen).reverse();if(!items.length)return;
+ document.getElementById('newsl').innerHTML=items.map(n=>`<h3>${n.t}</h3><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');document.getElementById('news').hidden=false}
+function markNews(){try{localStorage.setItem(NKEY,NEWSV)}catch(e){}}
+function showPop(){const el=document.getElementById('pop');const x=popQ[0];el.hidden=!x;if(!x)return;document.querySelector('[data-n=popgo]').textContent=x.evt!==undefined?'Participer':'Envoyer';if(x.evt!==undefined){const e=evtById(x.evt);document.getElementById('popt').textContent=(e.rush?'⚡ Rush ×'+fmt(e.mult)+' : ':'🎪 Événement : ')+e.t;document.getElementById('popd').textContent=(e.rush?'Vous êtes '+e.n+' en ligne, camions payés ×'+fmt(e.mult)+' · ':'')+'Objectif : '+e.goal+' camions à vous trois avant '+new Date(e.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · prime '+fmt(e.prime,0)+' €';return}document.getElementById('popt').textContent='📦 '+WHO[x.id].n+' a besoin de '+fmt(x.b,0)+' palettes';document.getElementById('popd').textContent='Entrepôt '+WHO[x.id].r+' · tu as '+fmt(Math.floor(S.stock),0)+' palettes en stock.'}
+const qtyPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('qty').value||0));return Math.min(unit==='cam'?v*33:v,Math.floor(S.stock))};
+const setQty=(pal,down)=>{pal=Math.max(0,Math.floor(pal));document.getElementById('qty').value=unit==='cam'?Math.max(down?0:1,(down?Math.floor:Math.ceil)(pal/33)):pal};
+let net={ok:null,last:0,players:[],tr:[],feed:[],busy:false,err:''},dest=null;
+function meN(){return WHO[G.me]?WHO[G.me].n:'?'}
+function post(m){if(G.me&&m){(G.outbox=G.outbox||[]).push(m);if(G.outbox.length>20)G.outbox.shift()}}
+function tname(d){return d.c>=0?C[d.c].n:'Transfert de '+(d.src||'?')}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+async function sb(path,opt={}){
+ const r=await fetch(NET.url+path,{...opt,headers:{apikey:NET.key,Authorization:'Bearer '+NET.key,'Content-Type':'application/json',Prefer:'return=representation'}});
+ const t=await r.text();if(!r.ok)throw new Error(r.status===401||r.status===403?'accès refusé par le serveur':'erreur '+r.status);return t?JSON.parse(t):null}
+// ---- Alliance des cousins : caisse commune + flotte de camions pour les navettes et les événements ----
+// dépôt virtuel à égale distance de tout le monde : après chaque livraison le camion y retourne, et il en repart pour chaque réservation
+const AL={prix:10000,gas:50},EVTRIP=90,UNL=30,DEP=45;
+const alOn=()=>!!(net.al&&typeof net.al==='object');
+// faut-il un camion de l'alliance ? oui dès que l'alliance existe, même avant la 1re synchro ou hors ligne
+const alNeed=()=>alOn()||(net.al===undefined&&!!G.alKnown);
+const rpc=(f,a)=>sb('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
+// secs = durée du trajet chargé (0 = on rend le camion sans partir) ; dest = où le camion se retrouve ensuite
+function alFree(id,secs,gas,v,dest,charge){const x=(G.fl||[]).find(x=>x.id===id);G.fl=(G.fl||[]).filter(x=>x.id!==id);if(!x||!x.resa)return;
+ if(!secs){const done=Math.min(DEP,Math.max(0,(Date.now()-(x.at||Date.now()))/1000));secs=(x.arr||0)<=Date.now()?DEP:done;v='dépôt';dest='depot'}
+ (G.flq=G.flq||[]).push({id,r:x.resa,secs:Math.round(secs),gas,v:v||null,dest:dest||null,charge:charge||null})}
+async function alTick(){
+ let a,f,d;
+ try{[a,f,d]=await Promise.all([sb('alliance?select=caisse&id=eq.1'),sb('flotte?select=*&order=id'),sb('dons?select=joueur,montant,source')])}
+ catch(e){if(/erreur 4\d\d/.test(e.message||'')){net.al=null;G.alKnown=0;return}throw e}
+ net.al={caisse:a&&a[0]?+a[0].caisse:0,fl:f||[],dons:d||[]};G.alKnown=1;
+ // camions qui reprennent la route ou qu'on n'a finalement pas utilisés
+ const now=Date.now();G.fl=G.fl||[];
+ G.fl=G.fl.filter(x=>x.resa||x.u);G.flq=(G.flq||[]).filter(q=>q.r);
+ while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
+ // combien de camions il faut maintenant pour charger les envois prêts
+ if(G.fl.length)await rpc('alliance_garder',{j:G.me});
+ // besoin stable : camions encore à charger, plafonné au nombre de portes d'expédition (pas aux portes libres à l'instant, qui changent sans arrêt)
+ let want=0,since=Infinity;for(const s of G.sites){let dem=0;for(const t of s.trq)if(t.left>0){dem+=Math.ceil(t.left/TRK);since=Math.min(since,t.at||1)}want+=Math.min(Math.max(1,s.dout.length),dem)}
+ if(siteVal(G.sites[0],()=>qaNeed())){want++;if(since===Infinity)since=Date.now()}
+ // demandes servies dans l'ordre : on prend sa place dans la file dès qu'on a un envoi, on rend les camions dont on n'a plus besoin
+ // on ne rend un camion réservé que s'il est en trop depuis 30 s : pas de va-et-vient d'attribution
+ {const un=G.fl.filter(x=>!x.u).sort((a,b)=>(b.arr||0)-(a.arr||0)),extra=un.length-Math.max(0,want);un.forEach((x,i)=>{if(i<extra){x.idle=x.idle||now;if(now-x.idle>30e3)alFree(x.id,0,false)}else x.idle=0})}
+ while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
+ want-=G.fl.filter(x=>!x.u&&!x.idle).length;net.alWhy='';
+ if(want<=0)await rpc('alliance_reserver',{j:G.me,d:null});
+ while(want>0){const r=await rpc('alliance_reserver',{j:G.me,d:new Date(since).toISOString()});if(!r||!r.id){net.alWhy=r&&r.why||'camion';break}G.fl.push({id:r.id,resa:r.resa,at:Date.now(),arr:Date.now()+(+r.eta||0)*1e3});want--}
+ while(G.alq&&G.alq.length){await rpc('alliance_don',{j:G.me,m:G.alq[0],src:'commission'});G.alq.shift()}
+ try{net.al.file=await sb('attente?select=joueur,depuis&order=depuis')||[]}catch(_){net.al.file=[]}
+ const t2=await sb('flotte?select=*&order=id');net.al.fl=t2||net.al.fl;const a2=await sb('alliance?select=caisse&id=eq.1');if(a2&&a2[0])net.al.caisse=+a2[0].caisse;
+}
+async function alDon(m){
+ m=Math.floor(m);if(!alOn()||!net.ok||!(m>0))return;if(m>G.money){toast('Tu n\'as que '+fmt(G.money,0)+' €');return}
+ G.money-=m;save();
+ try{const c=await rpc('alliance_don',{j:G.me,m,src:'don'});if(c==null)throw new Error('refusé');net.al.caisse=+c;net.al.dons.push({joueur:G.me,montant:m,source:'don'});post(meN()+' verse '+fmt(m,0)+' € à l\'alliance');toast(fmt(m,0)+' € versés à l\'alliance')}
+ catch(e){G.money+=m;toast('Versement impossible : '+(e.message||'pas de connexion'))}
+ save();renderAl();
+}
+async function alBuy(){
+ if(!alOn()||!net.ok)return;
+ try{const r=await rpc('alliance_acheter',{j:G.me});if(!r){toast('Pas assez dans la caisse : il faut '+fmt(AL.prix,0)+' €');return}post(meN()+' achète un camion pour l\'alliance 🚛');toast('Nouveau camion pour l\'alliance !');await alTick()}
+ catch(e){toast('Achat impossible : '+(e.message||'pas de connexion'))}
+ renderAl();
+}
+function renderAl(){
+ const el=document.getElementById('alcard');if(!el)return;el.hidden=!G.me;if(el.hidden)return;
+ const body=document.getElementById('albody');
+ if(!alOn()){body.innerHTML='<div class="small dinfo">'+(net.al===null?'L\'alliance n\'est pas encore ouverte : Nathan doit lancer le script SQL. En attendant, les envois partent comme avant.':'Connexion à l\'alliance…')+'</div>';return}
+ const A=net.al,now=Date.now(),lieuN=l=>l==='evt'?'sur un événement':WHO[l]?'chez '+WHO[l].n:'au dépôt',myDock=id=>{for(const st of G.sites)for(let k=0;k<st.dout.length;k++){const d=st.dtr[k];if(d&&d.fl===id)return Math.floor(st.dout[k])+' / '+d.cap+' pal.'}return null};
+ const fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='',cat;
+  if(res){const a=Date.parse(x.arrive||0)-now;if(a>0){st='à vide vers '+who+(me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(a/1000));cls='ap';cat='vide'}else{const ld=me?myDock(x.id):null;st=me?(ld?'à ton quai · chargé '+ld:'à ton entrepôt, attend une porte libre'):'à quai chez '+who+', en chargement';cls='q';cat='quai'}}
+  else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:x.lieu==='cli'?QATRIP:WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
+   if(trip&&el<trip){st=who+' → '+(x.vers||'?')+(x.charge?' · '+x.charge+' pal.':'')+' · arrive dans '+dur(Math.ceil(trip-el));cls='rt';cat='route'}
+   else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q';cat='dech'}
+   else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap';cat='retour'}}
+  else{st='libre · au dépôt';cls='lb';cat='libre'}
+  return{i:i+1,st,cls,cat,me:me&&cat!=='libre'&&cat!=='retour',free:cat==='libre'}});
+ const libres=fl.filter(x=>x.free).length,by={};let pr=0;for(const d of A.dons){if(d.source==='prime')pr+=+d.montant;else by[d.joueur]=(by[d.joueur]||0)+ +d.montant}
+ const wait=G.sites.some(s=>s.noTr);
+ const html=`<div class="st"><span>Caisse commune</span><b>${fmt(A.caisse,0)} €</b><span>Camions</span><b>${fl.length} · ${libres} libre${libres>1?'s':''}</b><span>Gasoil par trajet</span><b>${AL.gas} €</b></div>`
+  +(fl.length?(()=>{const CAT={libre:['libres','#9aa0a6'],vide:['à vide vers vous','#8e5bd6'],quai:['à quai','var(--acc)'],route:['en route','var(--ok)'],dech:['en déchargement','#f0a030'],retour:['retour au dépôt','#5b6b7a']},n={};fl.forEach(x=>n[x.cat]=(n[x.cat]||0)+1);
+   const line=x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>Camion ${x.i}</span><span class="small">${x.st}</span></div>`,mine=fl.filter(x=>x.me);
+   return `<div class="alsum">${Object.keys(CAT).filter(k=>n[k]).map(k=>`<span><i style="background:${CAT[k][1]}"></i>${n[k]} ${CAT[k][0]}</span>`).join('')}</div><div class="aldots">${fl.map(x=>`<i title="Camion ${x.i} · ${x.st}" style="background:${CAT[x.cat][1]}"></i>`).join('')}</div>`
+    +`<div class="small"><b>Tes camions</b></div>`+(mine.length?`<div class="allist">${mine.map(line).join('')}</div>`:'<div class="small">Aucun camion en route pour toi en ce moment.</div>')
+    +`<details class="alall"${renderAl.open?' open':''}><summary>Voir toute la flotte (${fl.length})</summary><div class="allist">${fl.map(line).join('')}</div></details>`})():'<div class="small dinfo">Aucun camion : sans camion, pas de navette ni d\'événement. Remplissez la caisse et achetez le premier !</div>')
+  +((A.file||[]).length?`<div class="small dinfo"><b>File d'attente des camions</b> (dans l'ordre des demandes) : ${A.file.map((f,i)=>(i+1)+'. '+(WHO[f.joueur]?WHO[f.joueur].n:f.joueur)+(f.joueur===G.me?' (toi)':'')).join(' · ')}</div>`:'')
+  +(wait||net.alWhy?`<div class="small dinfo" style="color:var(--warn,#c62828)">⏳ Un envoi est prêt mais ${G.sites.some(s=>s.noTr===2)&&!net.alWhy?'un camion de l\'alliance arrive à vide vers toi':net.alWhy==='caisse'?'la caisse n\'a plus de quoi payer le gasoil':net.alWhy==='file'?'un cousin a demandé un camion avant toi : tu es dans la file':'aucun camion de l\'alliance n\'est libre'}.</div>`:'')
+  +`<div class="small">Verser de ton argent (tu as ${fmt(G.money,0)} €)</div><div class="row2"><button class="alt" data-n="aldon" data-k="1000">1 000 €</button><button class="alt" data-n="aldon" data-k="10000">10 000 €</button><button class="alt" data-n="aldon" data-k="50000">50 000 €</button></div>`
+  +`<button data-n="albuy" ${A.caisse<AL.prix?'disabled':''}>Acheter un camion · ${fmt(AL.prix,0)} €</button>`
+  +`<div class="small"><b>Quais de l'alliance</b> : une porte en plus chez chacun, où les camions de l'alliance emportent les palettes clients en trop (${Math.round(QACOM*100)} % de la vente pour la caisse).</div><div class="row2">${Object.keys(WHO).map(j=>{const pj=net.players.find(x=>x.id===j),on=pj&&+pj.quai_al>0;return on?`<button class="alt" disabled>✓ ${WHO[j].n}</button>`:`<button class="alt" data-n="alquai" data-k="${j}" ${A.caisse<QAP?'disabled':''}>${WHO[j].n} · ${fmt(QAP,0)} €</button>`}).join('')}</div>`
+  +`<div class="small">Versements : ${Object.keys(WHO).map(j=>WHO[j].n+' '+fmt(by[j]||0,0)+' €').join(' · ')}${pr?' · primes d\'événements '+fmt(pr,0)+' €':''}</div>`;
+ if(body._h!==html){const d=body.querySelector('.alall');if(d)renderAl.open=d.open;body.innerHTML=html;body._h=html;const d2=body.querySelector('.alall');if(d2)d2.addEventListener('toggle',()=>{renderAl.open=d2.open})}
+}
+const needPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));return nunit==='cam'?v*TRK:v};
+function incoming(){let road=0,load=0;for(const t of net.tr||[]){const nT=Math.max(t.camions,+t.camions_partis||0);if(t.vers!==G.me||t.camions_livres>=nT)continue;let dl=0;for(let i=0;i<t.camions_livres;i++)dl+=truckPal(t,i);const left=Math.max(0,(Array.isArray(t.charges)?Math.max(t.palettes,t.charges.reduce((a,b)=>a+b,0)):t.palettes)-dl);if(+t.cadence>0){road+=left;continue}const gone=Math.min(left,Math.max(0,(+t.camions_partis||0)-t.camions_livres)*TRK);road+=gone;load+=left-gone}
+ const s0=G.sites[0],park=s0.yard.filter(y=>y.src).reduce((a,y)=>a+y.p,0),dock=s0.din.reduce((a,d)=>a+(d&&d.src?Math.max(0,d.p):0),0);return{road,load,park,dock,sure:road+park+dock,all:road+load+park+dock}}
+function siteVal(s,f){const c=S;S=s;const v=f();S=c;return v}
+// palettes du camion n° idx : son vrai chargement si l'expéditeur l'a envoyé, sinon camions pleins et le reste dans le dernier
+const truckPal=(t,idx)=>Array.isArray(t.charges)&&t.charges[idx]!=null?+t.charges[idx]:idx<t.camions-1?TRK:Math.max(0,t.palettes-TRK*(t.camions-1));
+async function deliver(){
+ for(const t of net.tr){
+  const nT=Math.max(t.camions,+t.camions_partis||0);if(t.vers!==G.me||t.camions_livres>=nT)continue;
+  const s=G.sites[0];let due;
+  // cadence 0 = nouveau mode (camions chargés aux quais de l'expéditeur) ; sinon ancien envoi instantané
+  if(+t.cadence>0){const el=(Date.now()-Date.parse(t.envoye))/1000-TRAVEL(t.de,t.vers);if(el<0)continue;due=Math.min(t.camions,Math.floor(el/(60/t.cadence))+1)}
+  else{const pt=+t.camions_partis||0;if(!pt)continue;const since=t.depart?(Date.now()-Date.parse(t.depart))/1000:0;due=since>=TRAVEL(t.de,t.vers)?pt:pt-1}
+  let n=Math.min(due-t.camions_livres,siteVal(s,()=>capY())-s.yard.length);if(n<=0)continue;
+  const from=t.camions_livres;
+  const ok=await sb('transferts?id=eq.'+t.id+'&camions_livres=eq.'+from,{method:'PATCH',body:JSON.stringify({camions_livres:from+n})});if(!ok||!ok.length)continue;
+  for(let i=0;i<n;i++){const idx=from+i,pal=truckPal(t,idx);s.yard.push({p:pal,tot:pal,x:0,w:0,c:-1,src:WHO[t.de].n});s.st.trIn+=pal}
+  t.camions_livres+=n;toast(n+' camion'+(n>1?'s':'')+' de '+WHO[t.de].n+' au parking');
+ }
+}
+// Diagnostic envoyé au serveur à chaque synchro (pour analyser les parties) : équipement, débits, files d'attente
+function diagSnap(){const s0=G.sites[0],st=s0.st,now=Date.now(),r=x=>Math.round(x*10)/10;
+ const cum={prep:st.prPal||0,charge:st.outPal||0,recu:st.inPal||0,envois:st.trOut||0,cross:st.xdPal||0,camSortis:st.tOut||0,camEntres:st.tIn||0};
+ // débits mesurés : écart avec un point pris il y a 2 à 10 min
+ G.dg=G.dg||{t:now,c:cum};let mes=null;const dm=(now-G.dg.t)/60e3;if(dm>=2){mes={};for(const k in cum)mes[k]=r((cum[k]-(G.dg.c[k]||0))/dm);mes.minutes=r(dm)}if(dm>=10)G.dg={t:now,c:cum};
+ return siteVal(s0,()=>({v:APPV,quand:new Date(now).toISOString(),poste:shift(),equipe:S.staff[shift()],niveaux:{...S.lv},
+  portes:{reception:S.din.length,expedition:S.dout.length,expEnPanne:S.bout.filter(b=>b>0).length,expAttenteRemorque:S.dgap.filter(g=>g>0).length,expEnvoi:S.dtr.filter(Boolean).length,expReserveesAlliance:Object.keys(S.hold||{}).length,recEnPanne:S.bin.filter(b=>b>0).length},
+  priorites:S.dpr,
+  debitsTheoriquesParMin:{reception:r(ciR()*60*S.din.length),preparation:r(prR()*60),chargement:r(coR()*60*S.dout.length)},
+  debitsMesuresParMin:mes,
+  niveauxDeStock:{stock:Math.round(S.stock),capacite:capR(),commandes:Math.round(S.back),pretes:Math.round(S.ready),zonePretesMax:capZ(),limitePortes:Math.round(readyCap()),crossDock:Math.round(S.xd),parking:S.yard.length,parkingMax:capY()},
+  envois:{enCours:S.trq.length,palettesAPreparer:Math.round(S.trq.reduce((a,t)=>a+(t.need||0),0)),palettesPretes:Math.round(S.trq.reduce((a,t)=>a+(t.ready||0),0)),camionsAlliance:(G.fl||[]).length,attenteCamion:S.noTr||0},
+  attenteMoyenneCamionsS:st.waitN?r(st.waitSum/st.waitN):0,fiabilite:r(S.fiab),argent:Math.round(G.money),cumuls:cum}))}
+// Commandes réaffectées : quand ma zone « prêtes » est pleine et que les commandes s'accumulent, j'en propose une partie aux cousins
+const OFFCOM=.10,OFFTTL=10*60e3;
+async function offTick(){
+ const s0=G.sites[0];let off;try{off=await sb('offres?select=*&or=(statut.eq.ouvert,de.eq.'+G.me+')&order=quand.desc&limit=30')}catch(_){net.off=null;return}
+ net.off=off||[];G.offMine=G.offMine||{};
+ for(const o of net.off){if(o.de!==G.me)continue;const m=G.offMine[o.id];
+  if(o.statut==='pris'&&!o.paye){const ok=await sb('offres?id=eq.'+o.id+'&paye=eq.false',{method:'PATCH',body:JSON.stringify({paye:true})});if(ok&&ok.length){G.money+=+o.commission;toast('🤝 '+(WHO[o.preneur]?WHO[o.preneur].n:'Un cousin')+' reprend '+o.palettes+' pal. de tes commandes · commission +'+fmt(+o.commission,0)+' €')}delete G.offMine[o.id]}
+  else if(o.statut==='ouvert'&&m&&Date.now()-m.at>OFFTTL){const ok=await sb('offres?id=eq.'+o.id+'&statut=eq.ouvert',{method:'PATCH',body:JSON.stringify({statut:'expire'})});if(ok&&ok.length){s0.back+=m.n;delete G.offMine[o.id];toast('Personne n\'a repris tes '+m.n+' palettes de commandes : elles reviennent chez toi')}}}
+ const open=net.off.some(o=>o.de===G.me&&o.statut==='ouvert');
+ const sat=siteVal(s0,()=>S.ready>=readyCap()*.9&&S.back>=50);
+ if(!open&&sat&&Date.now()-(G.offLast||0)>5*60e3&&net.players.some(p=>p.id!==G.me&&Date.now()-Date.parse(p.maj||0)<180e3)){
+  const n=Math.min(300,Math.floor(s0.back/2),Math.max(50,Math.floor(siteVal(s0,()=>backMax())/2))),com=Math.round(n*FEE.out*siteVal(s0,()=>negM())*OFFCOM);
+  const r=await sb('offres',{method:'POST',body:JSON.stringify({de:G.me,palettes:n,commission:com})});
+  if(r&&r[0]){s0.back-=n;G.offMine[r[0].id]={n,at:Date.now()};G.offLast=Date.now();post(meN()+' déborde : '+n+' pal. de commandes à reprendre 📦');net.off.unshift(r[0])}}
+}
+async function offTake(id){
+ const o=(net.off||[]).find(x=>x.id===id);if(!o||!net.ok)return;const s0=G.sites[0];
+ if(s0.stock<o.palettes){toast('Il te faut au moins '+o.palettes+' palettes en stock');return}
+ const room=siteVal(s0,()=>backMax()-S.back);if(room<o.palettes){toast('Ta file de commandes est trop pleine : place pour '+Math.max(0,Math.floor(room))+' palettes');return}
+ if(!confirm('Reprendre '+o.palettes+' palettes de commandes de '+WHO[o.de].n+' ? Tu les prépares et les expédies avec ton stock et tes portes, et tu lui verses '+fmt(+o.commission,0)+' € de commission.'))return;
+ try{const ok=await sb('offres?id=eq.'+id+'&statut=eq.ouvert',{method:'PATCH',body:JSON.stringify({statut:'pris',preneur:G.me})});
+  if(!ok||!ok.length){toast('Trop tard : quelqu\'un l\'a déjà reprise');await offTick();renderOff();return}
+  s0.back+=o.palettes;G.repr=(G.repr||{});G.repr[o.de]=(G.repr[o.de]||0)+o.palettes;G.money-=+o.commission;o.statut='pris';
+  post(meN()+' reprend '+o.palettes+' pal. de commandes de '+WHO[o.de].n);toast(o.palettes+' palettes de commandes de '+WHO[o.de].n+' ajoutées à tes commandes');save()}
+ catch(e){toast('Impossible : '+(e.message||'pas de connexion'))}
+ renderOff();
+}
+function renderOff(){
+ const el=document.getElementById('offcard');if(!el)return;el.hidden=!G.me||net.off===null||net.off===undefined;if(el.hidden)return;
+ const now=Date.now(),others=(net.off||[]).filter(o=>o.statut==='ouvert'&&o.de!==G.me),mine=(net.off||[]).filter(o=>o.de===G.me).slice(0,3),s0=G.sites[0],nm=siteVal(s0,()=>negM());
+ const rp=G.repr||{},rpt=Object.keys(rp).filter(k=>rp[k]>=1);
+ const h=(others.length?others.map(o=>`<div class="pend"><span>📦 <b>${WHO[o.de].n}</b> déborde : ${o.palettes} pal. de commandes · tu gagnes ≈ ${fmt(o.palettes*FEE.out*nm-(+o.commission),0)} € (commission ${fmt(+o.commission,0)} € pour ${WHO[o.de].n}) · reste ${dur(Math.max(0,Math.ceil((Date.parse(o.quand)+OFFTTL-now)/1000)))}</span><button class="alt" data-n="offtake" data-k="${o.id}" ${s0.stock<o.palettes||siteVal(s0,()=>backMax()-S.back)<o.palettes?'disabled':''}>Reprendre</button></div>`).join(''):'<div class="small">Aucune commande à reprendre pour l\'instant.</div>')
+  +(rpt.length?`<div class="small">En cours chez toi : ${rpt.map(k=>fmt(rp[k],0)+' pal. de commandes de '+WHO[k].n).join(' · ')}</div>`:'')
+  +(mine.length?`<div class="small">Tes propositions : ${mine.map(o=>o.palettes+' pal. · '+(o.statut==='ouvert'?'en attente':o.statut==='pris'?'reprises par '+(WHO[o.preneur]?WHO[o.preneur].n:'?'):'personne')).join(' · ')}</div>`:'');
+ const b=document.getElementById('offbody');if(b._h!==h){b.innerHTML=h;b._h=h}
+}
+async function sync(){
+ if(net.busy||!G.me)return;net.busy=true;
+ try{
+  const capTot=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),stock=G.sites.reduce((a,s)=>a+s.stock,0);
+  if(G.need>0&&!G.needDirty){const mine=await sb('joueurs?select=besoin&id=eq.'+G.me);const sv=mine&&mine[0]?+mine[0].besoin:G.need;if(sv<G.need){G.need=Math.max(0,sv);if(!G.need){G.needInit=0;toast('Ta demande de stock est remplie !')}}}
+  await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({ca:Math.round(G.life),reputation:G.rep,service:Math.round(svcOf(G.sites[0])*10)/10,stock:Math.round(stock),capacite:capTot,sites:G.sites[0].lv.bat+1,trophees:Object.keys(G.tro).length,besoin:G.need||0,maj:new Date().toISOString()})});G.needDirty=false;
+  try{await sb('joueurs?id=eq.'+G.me,{method:'PATCH',body:JSON.stringify({diag:diagSnap()})})}catch(_){}
+  const [pl,tr,fd]=await Promise.all([sb('joueurs?select=*'),sb('transferts?select=*&or=(de.eq.'+G.me+',vers.eq.'+G.me+')&order=envoye.desc&limit=30'),sb('fil?select=*&order=quand.desc&limit=25')]);
+  net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
+  {const mep=net.players.find(x=>x.id===G.me);if(mep&&mep.quai_al!==undefined)G.qal=+mep.quai_al||0}
+  try{const all=await sb('transferts?select=id,de,vers,palettes,camions,camions_livres&order=envoye.desc&limit=100');net.inc={};for(const t of all||[]){if(t.camions_livres>=t.camions)continue;net.inc[t.vers]=(net.inc[t.vers]||0)+Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK))}}catch(_){}
+  // envoi fantôme : sur le serveur il reste des camions à partir, mais mon jeu n'a plus cet envoi (partie réinitialisée, vieille version…) → on le clôt
+  for(const t of net.tr){if(t.de!==G.me||+t.cadence>0)continue;const pt=+t.camions_partis||0;if(pt>=t.camions||Date.now()-Date.parse(t.envoye)<180e3)continue;
+   if(G.sites.some(s=>s.trq.some(x=>String(x.id)===String(t.id))))continue;
+   const pal=Array.isArray(t.charges)?t.charges.slice(0,pt).reduce((a,b)=>a+b,0):Math.min(t.palettes,pt*TRK);
+   try{await sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:pal})});t.camions=pt;t.palettes=pal}catch(_){}}
+  // un cousin a refusé la suite de mon envoi : j'annule ce qui n'est pas encore parti
+  for(const t of [...S.trq]){if(t.to==='evt')continue;const r=net.tr.find(x=>String(x.id)===String(t.id));if(r&&+r.camions<t.n){cancelTr(t.id);toast((WHO[t.to]?WHO[t.to].n:'Ton cousin')+' n\'a plus de place : la suite de ton envoi est annulée')}}
+  try{const now=Date.now(),cs=Math.floor(now/RP),on=onlineIds();
+   try{let rs=await sb('rush?select=*&slot=gte.'+(cs-2));const cur=(rs||[]).find(x=>+x.slot===cs);
+    if(on.length>=2&&!cur){try{await sb('rush',{method:'POST',body:JSON.stringify({slot:cs,joueurs:on.length,par:G.me})})}catch(_){}rs=await sb('rush?select=*&slot=gte.'+(cs-2))}
+    else if(cur&&on.length>+cur.joueurs){await sb('rush?slot=eq.'+cs+'&joueurs=lt.'+on.length,{method:'PATCH',body:JSON.stringify({joueurs:on.length})});cur.joueurs=on.length}
+    G.rushDef=G.rushDef||{};for(const k in G.rushDef)if(G.rushDef[k].end<now-86400e3)delete G.rushDef[k];
+    for(const x of rs||[]){const d=rushDef(+x.slot,+x.joueurs);G.rushDef[d.id]=d;if(+x.slot>(G.rushSeen||0)){G.rushSeen=+x.slot;if(now<d.end-120e3)popQ.push({evt:d.id})}}
+    net.rushOk=true}catch(_){net.rushOk=false}
+   const act=evtActive();
+   for(const s of G.sites){s.trq=s.trq.filter(t=>{if(t.to!=='evt'||now<evtById(t.evt).end)return true;s.stock+=t.ready||0;s.dout.forEach((v,k)=>{if(s.dtr[k]&&s.dtr[k].id===t.id){if(s.dtr[k].fl)alFree(s.dtr[k].fl,0,false);s.stock+=v;s.dout[k]=0;s.dtr[k]=null}});return false})}
+   if(act.length){const c=await sb('contributions?select=*&evt=in.('+act.map(e=>e.id).join(',')+')');const m={},l={},o={};for(const x of c||[]){if(isDep(x)){(l[x.evt]=l[x.evt]||[]).push(Date.parse(x.quand));continue}const by=m[x.evt]||(m[x.evt]={});by[x.joueur]=(by[x.joueur]||0)+x.camions;if(Date.parse(x.quand)<TRACK0)o[x.evt]=(o[x.evt]||0)+x.camions}evNet=m;evLiv=l;evOld=o;evRows={};for(const x of c||[])(evRows[x.evt]=evRows[x.evt]||[]).push(x)}
+   {const nw=act.filter(e=>e.id>(G.evSeen||0));if(nw.length){const e=nw[nw.length-1];if(now-e.start<EVA-600e3)popQ.push({evt:e.id});G.evSeen=e.id}}
+   // fin d'un événement auquel on a participé : partage de la prime si l'objectif est atteint
+   for(const id in (G.evMine||{})){const pe=evtById(+id);if(now<pe.end+60e3)continue;if((G.evDone||{})[id])continue;const c=await sb('contributions?select=*&evt=eq.'+id);
+    // seuls comptent les camions arrivés avant la fin (et les réservations d'avant le suivi des départs)
+    const arrBy={};for(const x of c||[]){const k=x.joueur.replace('#l','');if(isDep(x)){if(Date.parse(x.quand)+EVTRIP*1e3<=pe.end)arrBy[k]=(arrBy[k]||0)+1}else if(Date.parse(x.quand)<TRACK0)arrBy[k]=(arrBy[k]||0)+x.camions}
+    const tot=Object.values(arrBy).reduce((a,b)=>a+b,0),mineA=arrBy[G.me]||0;(G.evDone=G.evDone||{})[id]=1;
+    if(tot>=pe.goal&&mineA>0){let part=Math.round(pe.prime*mineA/tot);if(alOn()){const c=Math.round(part*.2);try{await rpc('alliance_don',{j:G.me,m:c,src:'prime'});part-=c}catch(_){}}G.money+=part;S.st.caEv+=part;G.life+=part;G.runCa+=part;toast('🎉 '+pe.t+' réussi ! Ta part de la prime : '+fmt(part,0)+' €'+(alOn()?' (20 % versés à l\'alliance)':''))}else if(tot>=pe.goal)toast(pe.t+' réussi, mais aucun de tes camions n\'est arrivé à temps : pas de prime pour toi.');else toast(pe.t+' : objectif manqué ('+tot+' / '+pe.goal+' camions arrivés à temps), pas de prime.')}}catch(_){}
+  G.seenNeed=G.seenNeed||{};
+  for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
+  showPop();
+  await deliver();
+  try{await alTick()}catch(_){}
+  try{await offTick()}catch(_){}
+  try{while(G.evq&&G.evq.length){const q=G.evq[0];await sb('contributions',{method:'POST',body:JSON.stringify(typeof q==='object'?{evt:q.e,joueur:G.me,camions:1,parti:true}:{evt:q,joueur:G.me,camions:1})});if(typeof q==='object'){(evLiv[q.e]=evLiv[q.e]||[]).push(Date.now());(evRows[q.e]=evRows[q.e]||[]).push({evt:q.e,joueur:G.me,camions:1,parti:true,quand:new Date().toISOString()})}G.evq.shift()}}catch(_){}
+ for(const id in (G.trfix||{})){const v=G.trfix[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions:v.c,palettes:v.c?v.p:0})});delete G.trfix[id]}catch(e){}}
+  for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});if(v.c)try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({charges:v.c})})}catch(_){}delete G.trp[id]}catch(e){}}
+  while(G.outbox&&G.outbox.length){await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})});G.outbox.shift()}
+  net.ok=true;net.last=Date.now();net.err='';
+ }catch(e){net.ok=false;net.err=location.protocol==='https:'&&!/github\.io$/.test(location.hostname)?'le réseau ne marche que sur nathanbbd.github.io':(e.message||'pas de connexion')}
+ net.busy=false;renderNet();
+}
+async function sendPal(){
+ if(!G.me||!dest||!net.ok)return;
+ if(alOn()&&!net.al.fl.length){toast('L\'alliance n\'a pas encore de camion : achetez-en un dans la carte Alliance');return}
+ const q=qtyPal();if(q<1)return;
+ if(maxSend!==null&&q>maxSend){toast(maxSend<1?'L\'entrepôt de '+WHO[dest].n+' va être plein : envoi bloqué':'Trop de palettes : '+WHO[dest].n+' ne peut en recevoir que '+fmt(maxSend,0));return}
+ const n=Math.ceil(q/TRK);
+ const b=document.querySelector('[data-n=send]');b.disabled=true;
+ try{
+  const row=await sb('transferts',{method:'POST',body:JSON.stringify({de:G.me,vers:dest,palettes:q,camions:n,cadence:0})});
+  S.trq.push({id:row&&row[0]?row[0].id:Date.now(),to:dest,left:q,need:q,ready:0,n,sent:0,at:Date.now()});
+  post(meN()+' envoie '+q+' palettes à '+WHO[dest].n+' ('+n+' camion'+(n>1?'s':'')+')');setTimeout(sync,50);
+  {const dp=net.players.find(p=>p.id===dest),bes=dp?+dp.besoin||0:0;if(bes>0){const left=Math.max(0,bes-q);try{await sb('joueurs?id=eq.'+dest,{method:'PATCH',body:JSON.stringify({besoin:left})});dp.besoin=left}catch(e){}if(!left)post('Demande de '+WHO[dest].n+' remplie par '+meN())}}
+  toast(q+' palettes à préparer pour '+WHO[dest].n+', puis chargement à tes quais');
+  sync();
+ }catch(e){toast('Envoi impossible : '+(e.message||'pas de connexion'))}
+ b.disabled=false;update();
+}
+let evKey='',evLiv={},evOld={},evRows={};
+// un camion parti vers un événement : ligne « parti » (anciennes versions : joueur suffixé #l)
+const isDep=x=>!!x.parti||String(x.joueur).endsWith('#l');
+// camions réservés avant le suivi des arrivées (13/12 16:35) : considérés comme déjà livrés
+const TRACK0=Date.parse('2026-12-13T15:35:00Z');
+const evLA=e=>Math.min(e.goal,(evLiv[e.id]||[]).filter(q=>q+EVTRIP*1e3<=Date.now()).length+Math.max(0,evOld[e.id]||0)),evRoad=e=>Math.max(0,Math.min(e.goal-evLA(e),(evLiv[e.id]||[]).filter(q=>q+EVTRIP*1e3>Date.now()).length));
+// Réserver des camions pour un événement, sans dépasser l'objectif commun
+async function evAdd(id,want,btn){
+ const e=evtById(id);if(Date.now()>=e.end||!G.me||!net.ok){if(!net.ok)toast('Il faut être en ligne pour participer');return}
+ if(alOn()&&!net.al.fl.length){toast('L\'alliance n\'a pas encore de camion : achetez-en un dans la carte Alliance');return}
+ btn.disabled=true;
+ try{
+  const c=await sb('contributions?select=*&evt=eq.'+id);const by={};for(const x of (c||[]).filter(x=>!isDep(x)))by[x.joueur]=(by[x.joueur]||0)+x.camions;evNet[id]=by;
+  const tot=Object.values(by).reduce((a,b)=>a+b,0),n=Math.min(want,e.goal-tot);
+  if(n<=0){toast('Objectif déjà complet pour '+e.t);renderEvt();return}
+  await sb('contributions',{method:'POST',body:JSON.stringify({evt:id,joueur:G.me,camions:n})});
+  by[G.me]=(by[G.me]||0)+n;G.evMine=G.evMine||{};G.evMine[id]=(G.evMine[id]||0)+n;
+  const q=n*TRK;S.trq.push({id:'e'+id+'-'+Date.now(),to:'evt',evt:id,left:q,need:q,ready:0,n,sent:0,res:true,at:Date.now()});
+  post(meN()+' envoie '+n+' camion'+(n>1?'s':'')+' pour '+e.t);
+  toast((n<want?'Il ne restait que '+n+' camion'+(n>1?'s':'')+' : ':'')+q+' palettes à préparer pour l\'événement');save();setTimeout(sync,50);
+ }catch(err){toast('Impossible de participer : '+(err.message||'pas de connexion'))}
+ renderEvt();
+}
+// Annuler ce qui reste d'un envoi ou d'une participation : palettes remises en stock, quais et camions libérés
+function cancelTr(id){
+ const t=S.trq.find(x=>String(x.id)===String(id));if(!t)return;
+ let back=t.ready||0;S.dout.forEach((v,k)=>{const d=S.dtr[k];if(d&&d.id===t.id){back+=v;if(d.fl)alFree(d.fl,0,false);S.dout[k]=0;S.dtr[k]=null}});
+ S.stock+=back;S.trq.splice(S.trq.indexOf(t),1);const r=t.n-t.sent;
+ if(t.to==='evt'){if(r>0&&t.res){G.evMine=G.evMine||{};G.evMine[t.evt]=Math.max(0,(G.evMine[t.evt]||0)-r);const by=evNet[t.evt];if(by)by[G.me]=Math.max(0,(by[G.me]||0)-r);sb('contributions',{method:'POST',body:JSON.stringify({evt:t.evt,joueur:G.me,camions:-r})}).catch(()=>{});post(meN()+' retire '+r+' camion'+(r>1?'s':'')+' de '+evtById(t.evt).t)}}
+ else if(t.sent<t.n)(G.trfix=G.trfix||{})[t.id]={c:t.sent,p:t.shipped||0};
+ toast(fmt(back,0)+' palettes remises en stock'+(r>0?' · '+r+' camion'+(r>1?'s':'')+' annulé'+(r>1?'s':''):''));evKey='';save();renderNet();
+}
+const pendLine=t=>{const r=t.n-t.sent,dk=S.dout.reduce((a,v,k)=>a+(S.dtr[k]&&S.dtr[k].id===t.id?v:0),0);return `<div class="pend"><span>${t.to==='evt'?'🎪 '+esc(evtById(t.evt).t):'→ '+(WHO[t.to]?WHO[t.to].n:'cousin')} · ${r} camion${r>1?'s':''} à faire · ${fmt(t.need||0,0)} à préparer · ${fmt((t.ready||0)+dk,0)} prêtes/à quai</span><button class="alt" data-n="trcancel" data-k="${t.id}">Annuler</button></div>`};
+function renderEvt(){
+ const all=evtActive().sort((a,b)=>a.end-b.end),totOf=e=>Object.values(evNet[e.id]||{}).reduce((a,b)=>a+b,0),act=all.filter(e=>evLA(e)<e.goal),card=document.getElementById('evtcard');card.hidden=!all.length||!G.me;if(card.hidden)return;
+ const key=act.map(e=>e.id+':'+(e.mult||1)+':'+(totOf(e)>=e.goal)).join(',');
+ if(key!==evKey){evKey=key;document.getElementById('evlist').innerHTML=act.map(e=>`<div class="ev1${e.rush?' rush':''}"><div class="dhead"><h4>${e.rush?'⚡ Rush ×'+fmt(e.mult)+' · ':'🎪 '}${e.t}</h4><span class="small" id="evl${e.id}"></span></div><div class="small">${e.d} · objectif ${e.goal} camions · prime ${fmt(e.prime,0)} €${e.rush?' · camions payés '+fmt(TRK*EVPRICE*e.mult*negM(),0)+' €':''}</div><div class="evbar" id="evb${e.id}"></div><div class="small" id="evp${e.id}"></div><div class="evwho" id="evw${e.id}"></div>${totOf(e)>=e.goal?'':`<div class="row2">${[1,2,3].map(n=>`<button data-n="evadd" data-e="${e.id}" data-k="${n}">+${n} camion${n>1?'s':''}</button>`).join('')}</div>`}<div id="evx${e.id}"></div><details class="evh"><summary>Historique</summary><div id="evh${e.id}"></div></details></div>`).join('')}
+ const set=(id,v)=>{const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v};
+ {const fill=act.filter(e=>totOf(e)<e.goal).length,road=act.length-fill,done=all.length-act.length;set('evtn',[fill?fill+' à remplir':'',road?road+' en livraison':'',done?done+' livré'+(done>1?'s':''):'',fmt(TRK*EVPRICE*negM(),0)+' € par camion'].filter(Boolean).join(' · '))}
+ for(const e of act){const by=evNet[e.id]||{},tot=Object.values(by).reduce((a,b)=>a+b,0),mine=(G.evMine||{})[e.id]||0,q=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id).reduce((a,t)=>a+t.n-t.sent,0);
+  set('evl'+e.id,'fin dans '+dur((e.end-Date.now())/1000));
+  const rows=evRows[e.id]||[],now=Date.now(),P={};for(const k in WHO)P[k]={res:by[k]||0,dep:0,arr:0,road:0};
+  for(const x of rows){const k=String(x.joueur).replace('#l',''),pk=P[k];if(!pk)continue;if(isDep(x)){pk.dep++;const at=Date.parse(x.quand)+EVTRIP*1e3;if(at<=now)pk.arr++;else pk.road++}else if(Date.parse(x.quand)<TRACK0){pk.dep+=x.camions;pk.arr+=x.camions}}
+  const sc=Math.max(e.goal,tot);
+  setH(document.getElementById('evb'+e.id),Object.keys(WHO).map(k=>{const p=P[k],c=EVCOL[k],w=n=>Math.max(0,n)/sc*100;return (p.arr?`<i style="width:${w(p.arr)}%;background:${c}"></i>`:'')+(p.road?`<i class="rd" style="width:${w(p.road)}%;background:${c}"></i>`:'')+(p.res-p.dep>0?`<i class="rs" style="width:${w(p.res-p.dep)}%;background:${c}"></i>`:'')}).join(''));
+  document.querySelectorAll('[data-n=evadd][data-e="'+e.id+'"]').forEach(b=>b.disabled=tot+ +b.dataset.k>e.goal||!net.ok);
+  const arr=Object.values(P).reduce((a,p)=>a+p.arr,0),road=Object.values(P).reduce((a,p)=>a+p.road,0);
+  set('evp'+e.id,tot>=e.goal?'✓ Objectif réservé · la prime ne compte que les camions arrivés avant la fin · '+Math.min(arr,e.goal)+' / '+e.goal+' arrivés'+(road?' · '+road+' en route':'')+(tot-Math.min(tot,arr+road)>0?' · '+(tot-arr-road)+' pas encore partis':''):'Il manque '+(e.goal-tot)+' camion'+(e.goal-tot>1?'s':'')+' · '+tot+' / '+e.goal+' réservés');
+  {const its=S.trq.filter(t=>t.to==='evt'&&t.evt===e.id),nd=its.reduce((a,t)=>a+(t.need||0),0),rd=its.reduce((a,t)=>a+(t.ready||0),0),dock=S.dout.reduce((a,v,k)=>a+(S.dtr[k]&&its.some(t=>t.id===S.dtr[k].id)?v:0),0);
+   const part=k=>tot>=e.goal&&tot?' · prime ≈ '+fmt(e.prime*P[k].res/tot*(alOn()?.8:1),0)+' € si tout arrive à temps':'';
+   setH(document.getElementById('evw'+e.id),!tot&&!its.length?'<div class="small">Personne n\'a encore réservé de camion : sois le premier !</div>':Object.keys(WHO).map(k=>{const p=P[k],me=k===G.me,extra=me&&its.length?`<div class="small">à quai ${fmt(dock,0)} pal. · prêtes ${fmt(rd,0)} · à préparer ${fmt(nd,0)}${S.noTr?' · ⏳ attend un camion de l\'alliance':''}</div>`:'';
+    return `<div class="ew${me?' me':''}"><i style="background:${EVCOL[k]}"></i><div><b>${WHO[k].n}${me?' (toi)':''}</b>${!me&&p.res>p.dep&&!onlineIds().includes(k)?' <span class="small" style="color:#c62828">· hors ligne : ses camions partiront à son retour</span>':''}${p.res?` <span class="small">${p.res} réservé${p.res>1?'s':''} · ${p.dep} parti${p.dep>1?'s':''} · ${p.arr} arrivé${p.arr>1?'s':''}${part(k)}</span>`:' <span class="small">ne participe pas</span>'}${extra}</div></div>`}).join(''));
+   setH(document.getElementById('evx'+e.id),its.map(pendLine).join(''))}
+  {const hs=[...rows].sort((a,b)=>Date.parse(b.quand)-Date.parse(a.quand)).slice(0,8).map(x=>{const l=isDep(x),k=String(x.joueur).replace('#l',''),n=WHO[k]?WHO[k].n:k,h=new Date(x.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    return `<div class="li"><span class="small">${h}</span> ${l?n+' : un camion part 🚚':x.camions<0?n+' annule '+(-x.camions)+' camion'+(x.camions<-1?'s':''):n+' réserve '+x.camions+' camion'+(x.camions>1?'s':'')}</div>`}).join('');
+   setH(document.getElementById('evh'+e.id),hs||'<div class="small">Personne n\'a encore participé.</div>')}
+ }
+
+ const c=Math.floor(Date.now()/EVP),nx=[1,2].map(i=>evtById(c+i));
+ {const on=onlineIds();set('evnext','À venir : '+nx.map(e=>e.t+' à '+new Date(e.start).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})).join(' · ')+' · ⚡ Rush toutes les 10 min quand au moins 2 cousins sont en ligne (×1,5 à deux, ×2,5 à trois) · en ligne : '+(on.map(k=>WHO[k]?WHO[k].n:k).join(', ')||'personne'))}
+}
+function offBadge(){const b=document.getElementById('offb');if(!b)return;const off=!navigator.onLine||net.ok===false;b.hidden=!off||!G.me;if(off){b.textContent='⚠️ Hors ligne';b.title=net.err||''}}
+addEventListener('online',()=>{offBadge();sync()});addEventListener('offline',offBadge);
+function renderNet(){renderEvt();renderAl();renderOff();offBadge();
+ const st=net.ok?'en ligne':net.ok===false?'hors ligne · '+net.err:'connexion…';
+ const el=document.querySelector('[data-t=netst]');if(el)el.textContent=(WHO[G.me]?meN()+' · '+WHO[G.me].r+' · ':'')+st;
+ const P={};for(const p of net.players)P[p.id]=p;
+ // carte
+ let m='<path d="M175 15 L160 19 L155 26 L150 46 L144 50 L123 63 L116 69 L95 58 L80 56 L87 83 L79 89 L63 93 L49 84 L31 89 L21 99 L22 107 L33 115 L50 117 L56 125 L69 130 L75 131 L74 139 L84 154 L97 165 L99 181 L95 211 L91 231 L88 247 L84 250 L92 260 L106 264 L136 266 L151 273 L163 278 L177 279 L188 278 L185 267 L186 258 L199 249 L205 246 L218 250 L233 253 L245 258 L260 253 L268 244 L274 240 L278 237 L282 226 L266 218 L269 194 L264 176 L265 172 L249 164 L255 141 L268 125 L280 121 L280 109 L285 90 L294 79 L277 74 L262 72 L255 64 L243 61 L226 54 L223 43 L209 49 L197 35 L184 26 Z" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.5" stroke-linejoin="round"/>';
+ const enroute=net.tr.filter(t=>+t.cadence>0?t.camions_livres<t.camions:(+t.camions_partis||0)>t.camions_livres);
+ m='<defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ok)"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e5bd6"/></marker></defs>'+m;
+ enroute.forEach((t,i)=>{const out=t.de===G.me,col=out?'var(--ok)':'#8e5bd6',a=POS[WHO[t.de].r],b=POS[WHO[t.vers].r],off=(out?-90:-130)-i*12,cx=Math.min(a[0],b[0])+off,cy=(a[1]+b[1])/2,ux=b[0]-a[0],uy=b[1]-a[1],L=Math.hypot(ux,uy)||1,ex=b[0]-ux/L*18,ey=b[1]-uy/L*18;m+=`<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${ex.toFixed(0)} ${ey.toFixed(0)}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#${out?'ao':'ai'})"/><text x="${(.25*a[0]+.5*cx+.25*ex-6).toFixed(0)}" y="${(.25*a[1]+.5*cy+.25*ey+4).toFixed(0)}" text-anchor="end" style="fill:${col}">${out?'→ ':'← '}${(+t.cadence>0?t.camions:+t.camions_partis)-t.camions_livres} cam.</text>`});
+ for(const id in WHO){const w=WHO[id],[x,y]=POS[w.r],p=P[id],me=id===G.me;
+  m+=`<circle cx="${x}" cy="${y}" r="15" fill="${me?'var(--yel)':'var(--asph)'}" stroke="var(--ink)" stroke-width="${me?2:0}"/><text x="${x}" y="${y+4}" text-anchor="middle" style="fill:${me?'#1d2125':'#fff'}">${w.n[0]}</text>`;
+  if(onlineIds().includes(id))m+=`<circle cx="${x+11}" cy="${y-11}" r="5" fill="#2e9d48" stroke="#fff" stroke-width="1.5"/>`;
+  const L=x>200,lx=L?x-22:x+22,an=L?' text-anchor="end"':'';
+  m+=`<text x="${lx}" y="${y-2}"${an}>${esc(w.n)} · ${w.r}</text><text x="${lx}" y="${y+12}" class="m"${an}>${p&&+p.capacite>0?fmt(+p.stock,0)+' / '+fmt(+p.capacite,0)+' pal.':'pas encore joué'}</text>`;
+  if(me&&p){const inc=incoming().sure;if(inc>=1)m+=`<text x="${lx}" y="${y+(+p.besoin>0?40:26)}" style="fill:#8e5bd6;font-weight:700"${an}>→ ${fmt(+p.stock+inc,0)} avec ce qui arrive</text>`}
+  if(p&&+p.besoin>0)m+=`<text x="${lx}" y="${y+26}" style="fill:var(--acc)"${an}>Besoin : ${fmt(+p.besoin,0)} pal.</text>`}
+ setH(document.getElementById('map'),m);
+ // classement
+ const pl=[...net.players].sort((a,b)=>b.ca-a.ca);
+ setH(document.getElementById('rank'),pl.length?pl.map((p,i)=>`<div class="rk${p.id===G.me?' me':''}"><span class="pos">${i+1}</span><div><b>${esc(p.nom)}</b> <span class="small">${esc(p.region)} · bâtiment niv. ${p.sites} · ${p.trophees} trophées · réputation ${p.reputation}</span></div><span class="v">${fmt(+p.ca,0)} €<br><span class="small">${fmt(+p.service,0)} % service</span></span></div>`).join(''):'<div class="small">Le classement apparaît dès la première connexion.</div>');
+ // camions en route
+ const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,pt=t.camions_partis,ld=+t.cadence===0,rf=!out&&ld&&pt<t.camions?` <button class="alt mini" data-n="trrefuse" data-k="${t.id}">Refuser la suite</button>`:'';
+  const eta=ld?(t.depart?TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.depart))/1000:1e9):TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
+  if(ld&&left&&pt<t.camions)return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. · <b>${pt} / ${t.camions}</b> camion${t.camions>1?'s':''} partis${out?' (chargement à tes portes d\'expé)':' (chargement chez '+esc(o)+')'}${t.camions_livres?' · '+t.camions_livres+' arrivés':''}${rf}</div>`;
+  return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):t.camions_livres+' / '+t.camions+' arrivés':'terminé'}</div>`};
+ const tin=net.tr.filter(t=>t.vers===G.me).slice(0,6),tout=net.tr.filter(t=>t.de===G.me).slice(0,6);
+ setH(document.getElementById('trlist'),(tin.length||tout.length)?'<div class="small trh">Tu reçois</div>'+(tin.map(line).join('')||'<div class="li small">Rien en route vers toi.</div>')+'<div class="small trh">Tu envoies</div>'+(tout.map(line).join('')||'<div class="li small">Aucun envoi.</div>'):'<div class="small">Aucun transfert pour l\'instant.</div>');
+ setH(document.getElementById('feed'),net.feed.length?net.feed.map(f=>`<div class="li">${esc(f.message)} <span class="small">· ${new Date(f.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="small">Rien pour l\'instant.</div>');
+ // destinations
+ const others=Object.keys(WHO).filter(k=>k!==G.me);if(!others.includes(dest))dest=others.reduce((x,k)=>(P[k]&&+P[k].besoin)>(P[x]&&+P[x].besoin||0)?k:x,others[0]);
+ setH(document.getElementById('dests'),others.map(k=>`<button class="alt${k===dest?' on':''}" data-n="dest" data-k="${k}">${WHO[k].n} · ${WHO[k].r}${P[k]&&+P[k].besoin>0?' · besoin '+fmt(+P[k].besoin,0):''}</button>`).join(''));
+ updNet();
+}
+function updNet(){
+ const set=(k,v)=>{const e=document.querySelector('[data-t='+k+']');if(e&&e.textContent!==v)e.textContent=v};
+ const q=qtyPal(),n=Math.ceil(Math.max(0,q)/TRK);
+ const P={};for(const p of net.players)P[p.id]=p;const d=P[dest];
+ // tout ce qui roule déjà vers lui, de tous les cousins, et 10 % de marge : ses propres clients continuent de le livrer
+ const enr=(net.inc||{})[dest]!==undefined?net.inc[dest]:net.tr.filter(t=>t.de===G.me&&t.vers===dest).reduce((a,t)=>a+Math.max(0,t.palettes-t.camions_livres*TRK),0);
+ const free=d&&+d.capacite>0?Math.max(0,Math.floor(+d.capacite*.9-+d.stock-enr)):null,ask=d?+d.besoin||0:0;
+ maxSend=free;
+ set('destinfo',!dest?'':d&&free!==null?WHO[dest].n+' : '+fmt(+d.stock,0)+' / '+fmt(+d.capacite,0)+' palettes'+(enr>=1?' · '+fmt(enr,0)+' déjà en route vers lui':'')+' · place libre '+fmt(free,0)+' pal. (≈ '+Math.ceil(free/TRK)+' camion'+(Math.ceil(free/TRK)>1?'s':'')+')'+(ask?' · demande '+fmt(ask,0)+' pal.':''):WHO[dest].n+' n\'a pas encore joué : sa place libre n\'est pas connue.');
+ setH(document.getElementById('fills'),(free?`<button class="alt" data-n="fill" data-k="${free}">Remplir son entrepôt · ${fmt(Math.min(free,Math.floor(S.stock)),0)} pal.</button>`:'')+(ask?`<button class="alt" data-n="fill" data-k="${ask}">Sa demande · ${fmt(Math.min(ask,Math.floor(S.stock)),0)} pal.</button>`:''));
+ document.getElementById('qtyl').textContent=unit==='cam'?'Camions':'Palettes';
+ document.querySelectorAll('[data-n=unit]').forEach(b=>b.classList.toggle('on',b.dataset.k===unit));
+ setH(document.getElementById('qbtn'),unit==='cam'?'<button class="alt" data-n="q" data-k="1">+1 camion</button><button class="alt" data-n="q" data-k="5">+5 camions</button><button class="alt" data-n="q" data-k="all">Tout</button>':'<button class="alt" data-n="q" data-k="33">+33</button><button class="alt" data-n="q" data-k="165">+165</button><button class="alt" data-n="q" data-k="all">Tout</button>');
+ setH(document.getElementById('trpend'),S.trq.length?'<div class="small"><b>Tes envois en cours</b></div>'+S.trq.map(pendLine).join(''):'');
+ set('sendsrc','Depuis ton entrepôt · '+fmt(S.stock,0)+' palettes en stock'+(S.trq.length?' · '+S.trq.reduce((a,t)=>a+t.left,0)+' palettes en attente de chargement':'')+'.');
+ set('sendinfo',q>0&&dest?q+' palettes = '+n+' camion'+(n>1?'s':'')+(n>1?' (le dernier avec '+(q-TRK*(n-1))+')':'')+' · chargés à tes portes d\'expédition, puis '+dur(Math.max(1,TRAVEL(G.me||'nath',dest)))+' de trajet · tu touches '+fmt(q*TRPRICE*negM(),0)+' €, transport '+fmt(n*FREIGHT,0)+' €':'Choisis un cousin et une quantité.');
+ set('sendl',net.ok?q>0&&dest?'Envoyer à '+WHO[dest].n:'Envoyer':'Hors ligne');
+ const b=document.querySelector('[data-n=send]');if(b)b.disabled=!net.ok||!dest||q<1||(maxSend!==null&&q>maxSend);
+ if(maxSend!==null&&q>maxSend)set('sendinfo',maxSend<1?'Envoi bloqué : l\'entrepôt de '+WHO[dest].n+' sera bientôt plein avec ce qui arrive déjà.':'Trop : '+WHO[dest].n+' ne peut recevoir que '+fmt(maxSend,0)+' palettes de plus (≈ '+Math.floor(maxSend/TRK)+' camions pleins).');
+ {const got={};for(const t of net.tr)if(t.vers===G.me&&G.needAt&&Date.parse(t.envoye)>=G.needAt-5000){const g=got[t.de]||(got[t.de]={p:0,done:true});g.p+=t.palettes;if(t.camions_livres<t.camions)g.done=false}
+  const tot=Object.values(got).reduce((a,g)=>a+g.p,0);
+  setH(document.getElementById('needtrack'),G.needInit>0&&G.need>0?`<div class="dinfo"><b>Ta demande : ${fmt(G.needInit,0)} palettes</b>${Object.keys(got).map(k=>`<div class="li"><b>${fmt(got[k].p,0)}</b> palettes de ${esc(WHO[k].n)} · ${got[k].done?'arrivées':'en route'}</div>`).join('')||'<div class="li small">Personne n\'a encore envoyé.</div>'}<div class="li">${G.need>0?'Reste <b>'+fmt(G.need,0)+'</b> palettes':'<b style="color:var(--ok)">Demande remplie ✓</b> ('+fmt(tot,0)+' palettes)'}</div></div>`:'')}
+ {const cap=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),st=G.sites.reduce((a,s)=>a+s.stock,0),v=Math.max(0,cap-st-incoming().all);
+  const nf=[['Remplir mon stock',Math.floor(v)],['La moitié',Math.floor(v/2)],['1 camion',TRK],['3 camions',3*TRK]].filter(x=>x[1]>0);
+  const h=nf.map(x=>`<button class="alt" data-n="nfill" data-k="${x[1]}">${x[0]} · ${fmt(x[1],0)} pal.</button>`).join('');const el=document.getElementById('nfills');if(el&&el._h!==h){el.innerHTML=h;el._h=h}
+  document.getElementById('needl').textContent=nunit==='cam'?'Camions':'Palettes';document.querySelectorAll('[data-n=nunit]').forEach(b=>b.classList.toggle('on',b.dataset.k===nunit));
+  const q=needPal();set('needconv',q>0?(nunit==='cam'?q+' palettes':'≈ '+Math.ceil(q/TRK)+' camion'+(Math.ceil(q/TRK)>1?'s':''))+' · place libre (en comptant ce qui arrive) : '+fmt(v,0)+' pal. (≈ '+Math.floor(v/TRK)+' camions)':'')}
+ {const I=incoming(),cap=G.sites.reduce((a,s)=>a+siteVal(s,()=>capR()),0),st=G.sites.reduce((a,s)=>a+s.stock,0),pj=st+I.sure,lw=(net.tr||[]).filter(t=>t.vers===G.me&&+t.cadence===0&&(+t.camions_partis||0)<t.camions).map(t=>{const p=net.players.find(x=>x.id===t.de),off=!p||Date.now()-Date.parse(p.maj||0)>60e3;return WHO[t.de].n+(off?' (hors ligne)':'')}).filter((v,i,a)=>a.indexOf(v)===i);
+  setH(document.getElementById('needproj'),I.all>=1?`<div class="bar"><i class="pj" style="width:${Math.min(100,pj/cap*100)}%"></i><i style="width:${Math.min(100,st/cap*100)}%"></i><span>${fmt(st,0)} → <b style="color:#8e5bd6">${fmt(pj,0)}</b> / ${fmt(cap,0)} pal.</span></div>${pj>cap?`<div class="small" style="color:#c62828">Attention : ${fmt(pj-cap,0)} palettes de plus que ta place, la réception va bloquer.</div>`:''}<div class="small" style="color:#8e5bd6">Projection (camions partis) : ${[I.road?fmt(I.road,0)+' en route':'','',I.park?fmt(I.park,0)+' au parking':'',I.dock?fmt(I.dock,0)+' en déchargement':''].filter(Boolean).join(' · ')||'rien en route'}</div>${I.load?`<div class="small">Pas encore partis : ${fmt(I.load,0)} pal. en attente chez ${lw.join(', ')||'tes cousins'}, comptés quand le camion part.</div>`:''}`:'')}
+ set('needinfo',G.need>0?'Ta demande en cours : encore '+fmt(G.need,0)+' palettes. Elle baisse toute seule quand tes cousins t\'envoient du stock.':'Pas de demande en cours.');
+ document.getElementById('who').hidden=!!G.me;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.k,a=b.dataset.n,qi=document.getElementById('qty');
+ if(a==='set'){document.getElementById('setv').textContent='Version '+APPV+' · '+(WHO[G.me]?WHO[G.me].n+' · Entrepôt '+WHO[G.me].r:'');document.getElementById('settings').hidden=false;return}
+ if(a==='setclose'){document.getElementById('settings').hidden=true;return}
+ if(a==='upcheck'){checkUpd(true);return}
+ if(a==='upd'){doUpd();return}
+ if(a==='newsall2'){document.getElementById('settings').hidden=true;showNews(true);return}
+ if(a==='newsok'){document.getElementById('news').hidden=true;markNews();return}
+ if(a==='newsall'){showNews(true);return}
+ if(a==='me'){if(G.me)return;if(meArm!==k){meArm=k;document.getElementById('whoc').textContent='Touche encore « '+WHO[k].n+' » pour confirmer. Tu ne pourras plus changer.';return}G.me=k;save();markNews();post(meN()+' rejoint le réseau ('+WHO[k].r+')');sync()}
+ else if(a==='dest'){dest=k;renderNet()}
+ else if(a==='popno'){popQ.shift();showPop()}
+ else if(a==='evadd'){evAdd(+b.dataset.e,+k,b)}
+ else if(a==='onl'){showTab('al')}
+ else if(a==='popgo'&&popQ[0]&&popQ[0].evt!==undefined){popQ.shift();showPop();showTab('grp');renderNet();setTimeout(()=>{const el=document.getElementById('evtcard');window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-90)},50)}
+ else if(a==='popgo'){const x=popQ.shift();showPop();if(x){dest=x.id;showTab('grp');renderNet();setQty(Math.min(x.b,Math.floor(S.stock)));updNet();setTimeout(()=>document.getElementById('dests').scrollIntoView({block:'center'}),50)}}
+ else if(a==='q'){if(k==='all')setQty(S.stock);else qi.value=Math.floor(+qi.value||0)+(+k)}
+ else if(a==='unit'){const pal=qtyPal();unit=k;setQty(pal)}
+ else if(a==='fill'){setQty(Math.min(+k,Math.floor(S.stock)),true)}
+ else if(a==='send')sendPal();
+ else if(a==='trrefuse'){const t=net.tr.find(x=>String(x.id)===String(k));if(t&&confirm('Refuser les camions de '+WHO[t.de].n+' pas encore partis ? Ceux déjà en route arrivent quand même.')){const pt=+t.camions_partis||0;sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:Math.min(t.palettes,pt*TRK)})}).then(()=>{post(meN()+' refuse la suite de l\'envoi de '+WHO[t.de].n+' (plus de place)');toast('Suite refusée : '+(t.camions-pt)+' camion'+(t.camions-pt>1?'s':'')+' annulé'+(t.camions-pt>1?'s':''));sync()}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}}
+ else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
+ else if(a==='aldon')alDon(+k);
+ else if(a==='albuy')alBuy();
+ else if(a==='alquai'){if(confirm('Installer un quai de l\'alliance chez '+WHO[k].n+' pour '+fmt(QAP,0)+' € pris dans la caisse ?'))rpc('alliance_quai',{j:G.me,cible:k}).then(r=>{if(r){post(meN()+' installe un quai de l\'alliance chez '+WHO[k].n+' 🏗️');toast('Quai de l\'alliance installé chez '+WHO[k].n);sync()}else toast('Pas assez dans la caisse, ou déjà installé')}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}
+ else if(a==='offtake')offTake(+k);
+ else if(a==='need'){const v=needPal();G.need=v;G.needInit=v;G.needAt=Date.now();G.needDirty=true;if(v)post(meN()+' demande '+v+' palettes');save();sync()}
+ else if(a==='nunit'){const q=needPal();nunit=k;document.getElementById('needq').value=nunit==='cam'?Math.max(1,Math.round(q/TRK)):q}
+ else if(a==='nfill'){document.getElementById('needq').value=nunit==='cam'?Math.max(1,Math.round(+k/TRK)):+k}
+ else if(a==='needoff'){G.need=0;G.needInit=0;G.needDirty=true;save();sync()}
+ renderNet();
+});
+document.getElementById('qty').addEventListener('input',updNet);
+document.getElementById('needq').addEventListener('input',updNet);
+setInterval(()=>{if(G.sites.some(s=>s.trq.length)||Date.now()-net.last>=15e3)sync()},5000);
+setInterval(()=>{if(!document.hidden)checkUpd(false)},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd(false)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+
+buildStatic();buildDocks();buildSites();
+let t0='quais';try{t0=localStorage.getItem(KEY+'-tab')||'quais'}catch(e){}
+if(!document.getElementById('t-'+t0))t0='quais';
+const away=Math.min(8*3600,Math.max(0,(Date.now()-(G.t||Date.now()))/1000));
+if(away>30)catchUp(away,'Pendant ton absence : ');
+else if(agg('tIn')===0)toast('Un camion arrive : décharge-le à la main, puis prépare et charge les commandes !');
+showTab(t0);
+renderNet();sync();
+if(G.me)showNews();
+checkUpd(false);
+
+let last=performance.now(),acc=0,hA=0,hT=0;
+setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-last)/1000);last=now;step(dt);acc+=dt;
+ if(acc>=1){inc=inc*.7+(earned/acc)*.3;hA+=earned;hT+=acc;earned=0;acc=0;if(inc>G.best)G.best=inc;checkTro()}
+ if(hT>=30){G.hist.push(hA/hT);if(G.hist.length>40)G.hist.shift();hA=0;hT=0}
+ update()},150);
+setInterval(save,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const a=Math.min(8*3600,(Date.now()-G.t)/1000);if(a>5)catchUp(a,'De retour : ');last=performance.now();update()}});
+window.addEventListener('pagehide',save);
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+window.__Q={get G(){return G},step,act,update,sync};
+}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
