@@ -592,7 +592,7 @@ function unload(d,n){
 function depart(k){
  const L=S.dout[k];
  if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(((S.dval&&S.dval[k])||L)*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
- if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
+ if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);if(S.dcl)S.dcl[k]=-1;S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
 }
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
 // need = palettes encore à préparer, ready = préparées et pas encore chargées (anciens transferts : déjà prélevés du stock)
@@ -667,8 +667,8 @@ function loadOut(k,n){
  if(S.dtr[k]){const t=S.trq.find(x=>x.id===S.dtr[k].id),m=Math.max(0,Math.min(n,S.dtr[k].cap-S.dout[k],t?trAvail(t):1e9));if(t&&t.need!==undefined)t.ready-=m;S.dout[k]+=m;if(S.dout[k]>=S.dtr[k].cap-1e-6)departTr(k);return m}
  const oc=outC(),fx=Math.min(n,S.xd,oc-S.dout[k]);
  if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
- const fr=Math.min(n-fx,S.ready,oc-S.dout[k]);
- if(fr>0){S.ready-=fr;S.dval=S.dval||[];S.dval[k]=(S.dval[k]||0)+rdTake(fr,dmx(k));S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
+ const cl=doorCl(k),fr=cl<0?0:Math.min(n-fx,S.ready,S.rd[cl],oc-S.dout[k]);
+ if(fr>0){S.ready-=fr;S.dval=S.dval||[];S.dval[k]=(S.dval[k]||0)+rdTakeC(cl,fr,dmx(k));S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
  if(S.dout[k]>=oc-1e-6)depart(k);
  return fx+fr;
 }
@@ -684,7 +684,12 @@ function skAdd(n,c){S.sk[c>=0&&c<NC?c:0]+=n}
 // palettes prêtes rendues (camion client qui repart vide) : réparties comme les commandes
 const ccol=c=>c>=0&&c<NC?C[c].col:'#8e5bd6';
 function dmx(k){S.dmx=S.dmx||[];return S.dmx[k]=S.dmx[k]||clArr(0)}
-function rdBack(k,v){const m=dmx(k);let u=0;for(let i=0;i<NC;i++){S.rd[i]+=m[i];u+=m[i];m[i]=0}if(v-u>1e-9)rdAdd(v-u)}
+function rdBack(k,v){if(S.dcl)S.dcl[k]=-1;const m=dmx(k);let u=0;for(let i=0;i<NC;i++){S.rd[i]+=m[i];u+=m[i];m[i]=0}if(v-u>1e-9)rdAdd(v-u)}
+function doorCl(k){S.dcl=S.dcl||[];const c=S.dcl[k];if(c>=0&&c<NC)return c;
+ const oc=outC(),sc=i=>S.rd[i]-S.dout.reduce((a,v,j)=>a+(j!==k&&S.dcl[j]===i&&!S.dtr[j]&&S.dgap[j]===0?Math.max(0,oc-v):0),0);
+ for(const lvl of [1,0]){let best=-1,bv=-1e9;for(let i=0;i<NC;i++){if((S.cpr[i]===1)!==(lvl===1)||S.rd[i]<1)continue;const v=sc(i);if(v>bv){bv=v;best=i}}if(best>=0){S.dcl[k]=best;return best}}
+ return -1}
+function rdTakeC(c,n,mx){const d=Math.min(n,S.rd[c]);S.rd[c]-=d;S.cs[c].o+=d;if(mx)mx[c]+=d;return d*C[c].px}
 function rdAdd(n){const t=S.bk.reduce((a,b)=>a+b,0)||1;for(let i=0;i<NC;i++)S.rd[i]+=n*(t>1?S.bk[i]/t:1/NC)}
 // prendre des palettes prêtes pour un camion client : les clients prioritaires d'abord, puis au prorata. Renvoie la valeur.
 function rdTake(n,mx){let v=0;for(const lvl of [1,0]){const ids=[...Array(NC).keys()].filter(i=>S.rd[i]>1e-9&&(lvl===1?S.cpr[i]===1:S.cpr[i]!==1));let tot=ids.reduce((a,i)=>a+S.rd[i],0);if(tot<=0)continue;const take=Math.min(n,tot);for(const i of ids){const d=take*S.rd[i]/tot;S.rd[i]-=d;v+=d*C[i].px;S.cs[i].o+=d;if(mx)mx[i]+=d}n-=take;if(n<=1e-9)break}return v}
@@ -819,7 +824,7 @@ function updatePlan(){
  for(let k=0;k<12;k++){
   const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
   const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<outC()/2;
-  vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':'var(--acc)'});vis('ot'+k,!own||!gap||sel);
+  vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].col:'var(--acc)'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
   {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/outC()*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
    const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0,mx=own?dmx(k):null;
@@ -845,7 +850,7 @@ function updatePlan(){
   const locked=!own&&k>=maxD(inb?S.din:S.dout);
   if(!own){t=(inb?'Porte R':'Porte E')+(k+1)+(locked?' · hors bâtiment':' · emplacement libre');d=locked?'Agrandis le bâtiment (Améliorer → Bâtiment) pour pouvoir construire cette porte.':'Construis une porte de '+(inb?'réception':'expédition')+' en plus.'}
   else if(inb){brk=S.bin[k];const x=S.din[k];t='Porte R'+(k+1)+(x?' · '+tname(x):'');d=brk>0?'En panne · réparée seule dans '+dur(brk):x?Math.ceil(x.p)+' palettes à décharger'+(x.x>=1?' dont '+Math.ceil(x.x)+' en cross-dock':''):'Libre, en attente d\'un camion'}
-  else{brk=S.bout[k];t='Porte E'+(k+1)+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées'+(S.dtr[k].fl?' · camion de l\'alliance':'')+' · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
+  else{brk=S.bout[k];t='Porte E'+(k+1)+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées'+(S.dtr[k].fl?' · camion de l\'alliance':'')+' · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':(S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].n+' · ':'En attente d\'un client · ')+Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
   $('di-t').textContent=t;$('di-d').textContent=d;
   $('di-fix').hidden=!(brk>0);$('di-fix').dataset.k=w+'-'+k;
   {const pr=$('di-pr');pr.hidden=inb||!own;if(!inb&&own){const o=prOf(k);setH(pr,'<div class="small">Ordre de chargement de cette porte</div>'+o.map((ty,i)=>`<div class="pr"><span class="n">${i+1}</span><span>${PRN[ty]}</span>${i?`<button class="alt" data-a="prio" data-k="${k}-${ty}">Monter ▲</button>`:'<span class="small">en premier</span>'}</div>`).join('')+(S.dout.length>1?`<button class="alt" data-a="prioall" data-k="${k}">Appliquer à toutes les portes d'expé</button>`:''))}}
@@ -1168,7 +1173,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='3';
+const APPV='4';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1195,6 +1200,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:3,t:'Un client par camion',l:['Chaque remorque d\'expédition est réservée à un seul client et prend sa couleur. Elle ne charge que ses palettes','La remorque va au client prioritaire, sinon à celui qui a le plus de palettes prêtes sans camion','Un client avec peu de palettes fait partir des camions moins pleins : à toi de choisir entre remplir et servir vite']},
  {id:2,t:'Les couleurs des clients sur les quais',l:['Sur le plan, chaque camion, chaque palette et chaque colonne de racks prend la couleur de son client','Les commandes et les palettes prêtes sont coloriées par client, et une légende est sous le plan','Au parking, la cabine a la couleur du client et le contour passe en orange ou en rouge quand le camion est en retard','Nouvel onglet Alliance : ce qui arrive aux étapes 2 et 3']},
  {id:1,t:'Bienvenue dans la saison 2 (aperçu)',l:['6 clients de l\'alliance : chacun a son stock, ses commandes et ses pics. Une commande ne se prépare qu\'avec le stock de son client','Onglet Clients : la frise des pics sur l\'heure qui vient, et pour chaque client ses commandes, son stock, son service et sa priorité (En pause, Normal, Prioritaire)','Demander une réception pour un client précis, quand son stock va manquer','Bouton Préparer : choisis le client qui passe en premier pendant 1 min, ou laisse la préparation automatique et équitable','Entrepôt : le stock et les palettes prêtes par couleur de client','Aperçu solo : l\'alliance (navettes, camions, événements) arrive à l\'étape suivante. Ta partie de la saison 1 n\'est pas touchée']}
 ];
