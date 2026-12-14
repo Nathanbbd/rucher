@@ -1280,7 +1280,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='113';
+const APPV='114';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1307,6 +1307,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:14,t:'Envois : la place libre est juste',l:['La marge gardée pour les propres camions du cousin était de 10 % de sa capacité : sur un gros entrepôt, ça faisait plus de 500 palettes, et il paraissait « plein » alors qu\'il avait de la place','La marge est maintenant de 10 %, au plus 66 palettes (2 camions)']},
  {id:13,t:'Stock du cousin par client',l:['Groupe → Envoyer des palettes : quand tu choisis un cousin, tu vois son stock client par client (barre à la couleur du client), ses commandes, ce qui lui manque et sa place libre','Le client qu\'il a demandé est encadré en jaune']},
  {id:12,t:'Camions d\'occasion',l:['Les camions de l\'alliance s\'usent : +1 % par livraison client, +2 % par navette ou événement. Un camion usé met plus de temps chez les clients (jusqu\'à +50 %)','Revendre un camion libre au dépôt : 60 % du prix neuf × (1 - usure), versés dans la caisse (l\'alliance garde au moins 3 camions)','Marché de l\'occasion dans l\'onglet Alliance : 3 camions usés (20 à 70 %) moins chers, nouvelles offres toutes les heures, le premier qui achète l\'emporte']},
  {id:11,t:'Correction : développer Jouets',l:['Bug : « Développer » Jouets ne coûtait rien, on pouvait multiplier son volume à l\'infini. Résultat : des milliers de commandes, un parking plein et des pénalités énormes','Le développement coûte maintenant 600 € pour Jouets (puis ×2,2 à chaque niveau), 400 € pour la Brasserie','Si tu étais touché : volume de Jouets remis à zéro, commandes ramenées à 200 et toutes tes pénalités remboursées']},
@@ -1680,9 +1681,9 @@ function updNet(){
  const set=(k,v)=>{const e=document.querySelector('[data-t='+k+']');if(e&&e.textContent!==v)e.textContent=v};
  const q=qtyPal(),n=Math.ceil(Math.max(0,q)/TRK);
  const P={};for(const p of net.players)P[p.id]=p;const d=P[dest];
- // tout ce qui roule déjà vers lui, de tous les cousins, et 10 % de marge : ses propres clients continuent de le livrer
+ // tout ce qui roule déjà vers lui, de tous les cousins, et une marge pour ses propres clients : 10 % de sa capacité, au plus 2 camions (66 pal.)
  const enr=(net.inc||{})[dest]!==undefined?net.inc[dest]:net.tr.filter(t=>t.de===G.me&&t.vers===dest).reduce((a,t)=>a+Math.max(0,t.palettes-t.camions_livres*TRK),0);
- const free=d&&+d.capacite>0?Math.max(0,Math.floor(+d.capacite*.9-+d.stock-enr)):null,ask=d?+d.besoin||0:0;
+ const free=d&&+d.capacite>0?Math.max(0,Math.floor(+d.capacite-Math.min(+d.capacite*.1,66)-+d.stock-enr)):null,ask=d?+d.besoin||0:0;
  maxSend=free;
  set('destinfo',!dest?'':d&&free!==null?WHO[dest].n+' : '+fmt(+d.stock,0)+' / '+fmt(+d.capacite,0)+' palettes'+(enr>=1?' · '+fmt(enr,0)+' déjà en route vers lui':'')+' · place libre '+fmt(free,0)+' pal. (≈ '+Math.ceil(free/TRK)+' camion'+(Math.ceil(free/TRK)>1?'s':'')+')'+(ask?' · demande '+fmt(ask,0)+' pal.':''):WHO[dest].n+' n\'a pas encore joué : sa place libre n\'est pas connue.');
  setH(document.getElementById('fills'),(free?`<button class="alt" data-n="fill" data-k="${free}">Remplir son entrepôt · ${fmt(Math.min(free,Math.floor(S.stock)),0)} pal.</button>`:'')+(ask?`<button class="alt" data-n="fill" data-k="${ask}">Sa demande · ${fmt(Math.min(ask,Math.floor(S.stock)),0)} pal.</button>`:''));
