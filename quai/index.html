@@ -71,6 +71,7 @@ header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color
 #yard{flex-direction:column;align-items:stretch}.ychip{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;gap:8px;text-align:left;background:var(--line);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;min-height:44px;color:var(--ink)}.ychip b{min-width:16px}.ychip .cdot{margin-top:3px}.ychip.late{background:var(--acc);color:#fff}.ychip.late .small{color:#fff;opacity:.9}.ychip.first{outline:2px solid var(--yel)}
 .cou{padding:8px 0;border-bottom:1px solid var(--line)}.cou:last-child{border:0}.couh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ond{width:9px;height:9px;border-radius:50%;background:#6b7076}.ond.on{background:#2ecc71}.coucl{display:grid;gap:3px;margin-top:5px;font-size:13px}.coucl span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sellb{min-height:30px;padding:3px 8px;font-size:12px;margin-top:4px}
+.dcl{background:var(--asph);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;gap:6px}.dclh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.dclr{display:grid;grid-template-columns:12px 78px 1fr 92px;gap:8px;align-items:center;font-size:14px}.dclr.ask{outline:2px solid var(--yel);outline-offset:3px;border-radius:6px}.dclb{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.dclb i{display:block;height:100%}.dclv{text-align:right;line-height:1.15}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
 nav button{background:none;color:var(--mute);border-radius:10px;font-size:13px;padding:6px 1px;min-height:62px;gap:4px;position:relative}
 nav button svg{width:28px;height:28px}
@@ -346,6 +347,7 @@ button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 <div id="trpend"></div>
 <div class="seg2" id="dests"></div>
 <div class="small dinfo" data-t="destinfo"></div>
+<div id="destcl"></div>
 <div class="row2" id="fills"></div>
 <div class="seg2 unit"><button class="alt" data-n="unit" data-k="pal">En palettes</button><button class="alt" data-n="unit" data-k="cam">En camions</button></div>
 <div class="small">Stock de quel client ?</div><div class="row2" id="sendcl" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
@@ -1042,7 +1044,15 @@ function renderXp(){const c=document.getElementById('xpcard');if(!c)return;c.hid
   return {ord,h:`<div class="ychip"><i class="cdot" style="background:${col}"></i><span><b>${ty.n}</b> · ${ty.cap} pal.<br><span class="small">${st}</span></span></div>`}}).sort((a,b)=>a.ord-b.ord);
  const n=(G.fl||[]).length;document.getElementById('xpn').textContent=n+' camion'+(n>1?'s':'');
  setH(document.getElementById('xpl'),rows.length?rows.map(r=>r.h).join(''):`<div class="small">Aucun camion pour toi en ce moment${net.alWhy==='file'?' : un cousin est avant toi dans la file':net.alWhy==='caisse'?' : la caisse ne peut plus payer le gasoil':S.ready+S.xd>=1?' : aucun camion libre':''}.</div>`)}
+// stock du cousin sélectionné, par client (depuis sa fiche serveur)
+function renderDestCl(){const el=document.getElementById('destcl');if(!el||document.getElementById('t-grp').hidden)return;
+ const p=(net.players||[]).find(x=>x.id===dest),d=p&&p.diag&&Array.isArray(p.diag.cl)?p.diag:null;
+ if(!d){setH(el,'');return}const nc=askC(dest),cap=+p.capacite||0,st=+p.stock||0,vu=p.diag.quand?Math.round((Date.now()-Date.parse(p.diag.quand))/60000):null;
+ const mx=Math.max(1,...d.cl.map(c=>c?c.sk:0));
+ setH(el,`<div class="dcl"><div class="dclh"><b>Stock de ${WHO[dest].n}</b><span class="small">${cap?fmt(st,0)+' / '+fmt(cap,0)+' pal. · place '+fmt(Math.max(0,cap-st),0):''}${vu!=null?' · il y a '+(vu<1?'moins d\'1 min':vu+' min'):''}</span></div>`
+  +d.cl.map((c,i)=>c?`<div class="dclr${i===nc?' ask':''}"><i class="cdot" style="background:${C[i].col}"></i><span class="dcln">${C[i].n.split(' ')[0]}${i===nc?' · <b>demandé</b>':''}</span><span class="dclb"><i style="width:${Math.round(100*c.sk/mx)}%;background:${C[i].col}"></i></span><span class="dclv"><b>${fmt(c.sk,0)}</b> pal.<br><span class="small">cmd ${fmt(c.bk,0)}${c.bk>c.sk?' · manque '+fmt(c.bk-c.sk,0):''}</span></span></div>`:'').join('')+'</div>')}
 function renderS2(){
+ renderDestCl();
  if(G.fixMsg){toast('Correction : Jouets remis à son vrai volume et '+fmt(G.fixMsg,0)+' € de pénalités remboursés');G.fixMsg=0;save()}
  renderXp();
  renderCou();
@@ -1270,7 +1280,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='112';
+const APPV='113';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1297,6 +1307,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:13,t:'Stock du cousin par client',l:['Groupe → Envoyer des palettes : quand tu choisis un cousin, tu vois son stock client par client (barre à la couleur du client), ses commandes, ce qui lui manque et sa place libre','Le client qu\'il a demandé est encadré en jaune']},
  {id:12,t:'Camions d\'occasion',l:['Les camions de l\'alliance s\'usent : +1 % par livraison client, +2 % par navette ou événement. Un camion usé met plus de temps chez les clients (jusqu\'à +50 %)','Revendre un camion libre au dépôt : 60 % du prix neuf × (1 - usure), versés dans la caisse (l\'alliance garde au moins 3 camions)','Marché de l\'occasion dans l\'onglet Alliance : 3 camions usés (20 à 70 %) moins chers, nouvelles offres toutes les heures, le premier qui achète l\'emporte']},
  {id:11,t:'Correction : développer Jouets',l:['Bug : « Développer » Jouets ne coûtait rien, on pouvait multiplier son volume à l\'infini. Résultat : des milliers de commandes, un parking plein et des pénalités énormes','Le développement coûte maintenant 600 € pour Jouets (puis ×2,2 à chaque niveau), 400 € pour la Brasserie','Si tu étais touché : volume de Jouets remis à zéro, commandes ramenées à 200 et toutes tes pénalités remboursées']},
  {id:10,t:'Remplissage des camions juste',l:['Sur le plan, la remorque d\'un camion de navette ou d\'événement se remplit selon sa vraie taille : un Porteur de 14 palettes est plein à 14, il ne part plus « à moitié vide » à l\'écran']},
