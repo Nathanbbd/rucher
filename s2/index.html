@@ -861,7 +861,17 @@ function updatePlan(){
  {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);const rc=Math.round(readyCap()),lim=rc<capZ();sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/rc)*12),'Prêtes · '+fmt(S.ready,0)+' / '+fmt(rc,0)+(lim?' (limite des portes)':'')+(tr>=1?' + '+fmt(tr,0)+' envois':''),S.rd)}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  const inc=S===G.sites[0]?incoming().sure:0,pj=S.stock+inc;
- for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;{let pos=(c+Math.min(f,1)/2)*per,j=0;while(j<NC-1&&pos>=S.sk[j]){pos-=S.sk[j];j++}A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1),fill:f>0?C[j].col:'var(--pal)'})}A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
+ // racks par client : chaque client a ses colonnes, remplies de bas en haut avec son propre stock
+ {const act=[...Array(NC).keys()].filter(i=>S.c[i]||S.sk[i]>=1);
+  if(act.length&&act.length<=nc){const cols=[];const base=Math.floor(nc/act.length);let rem=nc-base*act.length;
+   const extra=new Set(act.slice(0,rem));
+   for(const i of act){const n=base+(extra.has(i)?1:0);for(let m=0;m<n;m++)cols.push([i,m])}
+   for(let c=0;c<11;c++){const on=c<nc;if(!on){A('rc'+c,{'stroke-dasharray':'3 3',opacity:.4,stroke:'var(--mute)'});A('rf'+c,{height:0});A('rv'+c,{height:0});continue}
+    const [i,m]=cols[c],f=Math.max(0,Math.min(1,(S.sk[i]-m*per)/per));
+    A('rc'+c,{'stroke-dasharray':'',opacity:1,stroke:C[i].col});A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1),fill:C[i].col});A('rv'+c,{height:0})}
+  }else
+ for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4,stroke:'var(--mute)'});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;{let pos=(c+Math.min(f,1)/2)*per,j=0;while(j<NC-1&&pos>=S.sk[j]){pos-=S.sk[j];j++}A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1),fill:f>0?C[j].col:'var(--pal)'})}A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
+ }
  $('rkt').innerHTML='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' <tspan style="fill:#cfd8dc;font-weight:700">→ '+fmt(pj,0)+' avec les '+fmt(inc,0)+' qui arrivent'+(pj>capR()?' (trop : +'+fmt(pj-capR(),0)+')':'')+'</tspan>':'');
  // détail de la porte choisie
  const box=$('dockinfo');box.hidden=!pick;
@@ -1193,7 +1203,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='7';
+const APPV='8';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1220,6 +1230,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:7,t:'Racks par client',l:['Dans l\'onglet Quais, chaque client a ses propres colonnes de racks, entourées de sa couleur','Quand tu prépares un client, ce sont ses colonnes qui baissent']},
  {id:6,t:'Préparation sans limite des portes, bouton plus simple',l:['Plus de limite des portes : on prépare pour chaque client tant que la zone de préparation a de la place','Préparer prépare tout de suite, sans redemander le client','La petite flèche ▾ à côté ouvre le choix du client (1 min en premier) ou le retour en automatique','Sous Préparer, tu vois le mode en cours : auto, ou le client choisi et le temps qui reste']},
  {id:5,t:'Le parking passe en ordre malin',l:['Le prochain camion à décharger n\'est plus forcément le premier arrivé : d\'abord celui qui va passer en surestarie, puis le client qui a un camion à quai sans stock, puis un prioritaire, puis le client dont le stock tient le moins','Dans le parking, la liste est dans l\'ordre de passage, avec la raison sous le camion','Touche un camion pour le faire entrer en premier à la prochaine porte libre. Retouche-le pour revenir à l\'automatique','Attention : faire passer un camion devant fait attendre les autres, et la surestarie reste payante']},
  {id:4,t:'Préparation camion par camion et couleurs plus claires',l:['La préparation sert d\'abord le camion qui est à quai, puis prépare une remorque complète pour le client le plus pressé avant de passer au suivant','Les prioritaires passent toujours devant, et le client choisi au bouton Préparer reste en tête pendant 1 min','Sur le plan, seuls les camions et les palettes portent les couleurs des clients : portes et zones sont en gris pour ne plus se confondre','Brico Pro passe en vert clair pour ne plus ressembler aux palettes en bois']},
