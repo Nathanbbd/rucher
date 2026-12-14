@@ -474,12 +474,12 @@ body.qa-on{padding-bottom:166px}
 {
 // Saison 2 : les clients de l'alliance. Chacun a son stock, ses commandes et son calendrier de pics.
 const C=[
- {n:'Brasserie du Port',col:'#f0a030',d:'Fûts et bouteilles. Gros pics réguliers.',pal:26,every:80,dem:14,px:1,xd:0,cost:0,svc:0,cyc:50,len:15,pm:2},
- {n:'Jouets Malin',col:'#e65c9c',d:'Peu de commandes, puis des pics énormes.',pal:33,every:100,dem:12,px:1.2,xd:0,cost:0,svc:0,cyc:70,len:20,pm:2.5},
- {n:'Électro Plus',col:'#4a90e2',d:'Volumineux, flux régulier.',pal:33,every:90,dem:16,px:1.1,xd:0,cost:15000,svc:85,cyc:60,len:15,pm:1.8},
- {n:'Pharma Santé',col:'#2ec4a0',d:'Petits camions fréquents, très bien payé.',pal:12,every:50,dem:10,px:1.5,xd:0,cost:40000,svc:92,cyc:90,len:12,pm:1.6},
- {n:'Mode & Cie',col:'#9b6dff',d:'Collections : pics de soldes.',pal:26,every:70,dem:20,px:1.1,xd:0,cost:120000,svc:90,cyc:55,len:18,pm:2.2},
- {n:'Brico Pro',col:'#a3d95b',d:'Palettes lourdes, flux soutenu.',pal:33,every:60,dem:30,px:.9,xd:0,cost:400000,svc:93,cyc:80,len:20,pm:1.7}
+ {trip:30,n:'Brasserie du Port',col:'#f0a030',d:'Fûts et bouteilles. Gros pics réguliers.',pal:26,every:80,dem:14,px:1,xd:0,cost:0,svc:0,cyc:50,len:15,pm:2},
+ {trip:30,n:'Jouets Malin',col:'#e65c9c',d:'Peu de commandes, puis des pics énormes.',pal:33,every:100,dem:12,px:1.2,xd:0,cost:0,svc:0,cyc:70,len:20,pm:2.5},
+ {trip:45,n:'Électro Plus',col:'#4a90e2',d:'Volumineux, flux régulier.',pal:33,every:90,dem:16,px:1.1,xd:0,cost:15000,svc:85,cyc:60,len:15,pm:1.8},
+ {trip:60,n:'Pharma Santé',col:'#2ec4a0',d:'Petits camions fréquents, très bien payé.',pal:12,every:50,dem:10,px:1.5,xd:0,cost:40000,svc:92,cyc:90,len:12,pm:1.6},
+ {trip:75,n:'Mode & Cie',col:'#9b6dff',d:'Collections : pics de soldes.',pal:26,every:70,dem:20,px:1.1,xd:0,cost:120000,svc:90,cyc:55,len:18,pm:2.2},
+ {trip:90,n:'Brico Pro',col:'#a3d95b',d:'Palettes lourdes, flux soutenu.',pal:33,every:60,dem:30,px:.9,xd:0,cost:400000,svc:93,cyc:80,len:20,pm:1.7}
 ];
 const NC=C.length;
 // pic d'un client : même calendrier pour tout le monde (calculé sur l'heure réelle)
@@ -603,7 +603,7 @@ function depart(k){
  const L=S.dout[k],fid=S.dfl?S.dfl[k]:null;
  if(fid!=null){const cl=S.dcl&&S.dcl[k]>=0?S.dcl[k]:-1;
   if(L>=1){const v=((S.dval&&S.dval[k])||L)*FEE.out*negM(),sh=v*ALSHARE;S.st.tOut++;S.st.fillSum+=L/dcap(k);gain(v-sh,'caOut');(G.alq=G.alq||[]).push(Math.round(sh));S.st.alShare=(S.st.alShare||0)+sh;
-   alFree(fid,QATRIP+UNL+DEP,true,cl>=0?C[cl].n:'les clients','cli',Math.round(L))}else alFree(fid,0,false);
+   alFree(fid,cTrip(cl)+UNL+DEP,true,cl>=0?C[cl].n:'les clients','cli',Math.round(L))}else alFree(fid,0,false);
   S.dfl[k]=null}
  else if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(((S.dval&&S.dval[k])||L)*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
  if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);if(S.dcl)S.dcl[k]=-1;S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
@@ -762,7 +762,7 @@ function stepSite(dt){
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
  const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;{const f=bm/(bm+l);let lp=0,ru=0;for(let i=0;i<NC;i++){const li=S.bk[i]*(1-f);S.bk[i]-=li;S.cs[i].l+=li;if(S.sk[i]<1)ru+=li;else lp+=li}S.st.rupt+=ru;if(lp>0&&!quiet){S.st.lost+=lp;S.sv.l+=lp;pen(4*lp,'penLost')}}}
- for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
+ for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&arr.length>=2&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
  S.dout.forEach((_,k)=>{if(S.dgap[k]>0)S.dgap[k]=Math.max(0,S.dgap[k]-dt);else if(alNeed()&&!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null))S.dct[k]=CUT;else S.dct[k]-=dt});
  assignTr();qaStep(dt);
  {const ok=S.dout.map((_,k)=>k).filter(k=>S.dgap[k]===0&&S.bout[k]<=0),r=coR()*dt;
@@ -1016,6 +1016,8 @@ function renderCou(){const el=document.getElementById('coubody');if(!el||documen
    +(d?`<div class="coucl">${d.cl.map((c,i)=>c?`<span><i class="cdot" style="background:${C[i].col}"></i>${C[i].n.split(' ')[0]}${c.pr>0?' ⭐':c.pr<0?' ⏸':''} · stock <b>${fmt(c.sk,0)}</b> · cmd ${fmt(c.bk,0)} · prêtes ${fmt(c.rd,0)} · ${c.sv} %</span>`:'').join('')}</div>`:'<div class="small">Pas encore de données de saison 2.</div>')
    +(tr.length?`<div class="small">${tr.map(t=>{const cl=t.client!=null&&C[+t.client]?C[+t.client]:null;return (t.de===G.me?'→ vers '+WHO[t.vers].n:'← de '+WHO[t.de].n)+' · '+(cl?cl.n.split(' ')[0]+' · ':'')+t.palettes+' pal. · '+t.camions_livres+'/'+Math.max(t.camions,+t.camions_partis||0)+' camions livrés'}).join('<br>')}</div>`:'')+'</div>'}).join(''))}
 // porte sans camion de l'alliance : arrivée du prochain camion, sinon attente
+// aller chez le client (s) : +10 s par niveau de développement du client
+const cTrip=i=>i>=0&&i<NC?(C[i].trip||30)+10*(S.cv[i]||0):45;
 function wtLab(){const f=(G.fl||[]).filter(x=>!x.u).sort((a,b)=>(a.arr||0)-(b.arr||0))[0];if(f){const t=Math.ceil(((f.arr||0)-Date.now())/1000);return t>0?'🚛 '+dur(t).replace(' min ',':').replace(' s','s'):'🚛 à quai'}return 'attente'}
 function renderS2(){
  renderCou();
@@ -1151,7 +1153,7 @@ function update(){renderOnl();renderS2();if(!document.getElementById('t-al').hid
  U('zp','Niveau '+(S.lv.zp+1),capZ()+' palettes',capZ(S.lv.zp+1)+'','Agrandir');
  {const L=['Chaque porte charge de son côté','Priorité au camion qui part en premier, chargement +15 %','Chargement +30 %, caristes réaffectés vers les départs urgents, départ à moitié vide reporté d\'1 min'];
   U('ord',S.lv.ord?'Niveau '+S.lv.ord+' · salaire '+fmt(adminR()*60,0)+' €/min':'Personne',L[S.lv.ord],S.lv.ord<2?L[S.lv.ord+1]+' · salaire '+fmt(adminR(S.lv.ord+1)*60,0)+' €/min':'',S.lv.ord?S.lv.ord<2?'Former':'Maximum':'Embaucher')}
- U('mnt',S.lv.mnt?'Niveau '+S.lv.mnt:'Pas de contrat','1 panne toutes les ~'+Math.round(1/brkP()/60)+' min par porte, réparée seule en '+Math.round(fixT())+' s',S.lv.mnt<5?'~'+Math.round(1/brkP(S.lv.mnt+1)/60)+' min, '+Math.round(fixT(S.lv.mnt+1))+' s':'',S.lv.mnt<5?'Signer':'Maximum');
+ U('mnt',S.lv.mnt?'Niveau '+S.lv.mnt:'Pas de contrat',(S.din.length<2&&S.dout.length<2?'Pas de panne tant que tu n\'as qu\'une porte de chaque type. Ensuite : ':'')+'1 panne toutes les ~'+Math.round(1/brkP()/60)+' min par porte, réparée seule en '+Math.round(fixT())+' s',S.lv.mnt<5?'~'+Math.round(1/brkP(S.lv.mnt+1)/60)+' min, '+Math.round(fixT(S.lv.mnt+1))+' s':'',S.lv.mnt<5?'Signer':'Maximum');
  U('nav',S.lv.nav?'Niveau '+S.lv.nav:'Pas de contrat','Camion express toutes les '+Math.round(callCd())+' s',S.lv.nav<4?Math.round(60*.75**(S.lv.nav+1))+' s':'',S.lv.nav<4?'Négocier':'Maximum');
  {const pm=BAT[S.lv.bat].pk;U('pk',capY()+' places',capY()+' camions en attente',S.lv.pk<pm?capY(S.lv.pk+1)+'':'',S.lv.pk<pm?'Agrandir':S.lv.bat<BAT.length-1?'Agrandis le bâtiment':'Maximum')}
  U('secu','Niveau '+S.lv.secu,fmt(brk()*100,1)+' % de casse',S.lv.secu<6?fmt(brk(S.lv.secu+1)*100,1)+' %':'',S.lv.secu<6?'Former':'Maximum');
@@ -1243,7 +1245,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='102';
+const APPV='103';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1270,6 +1272,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:4,t:'Moins de pannes au début, livraisons plus rapides',l:['Pas de panne tant que tu n\'as qu\'une porte de réception ou d\'expédition. Les pannes commencent quand tu en as 2 du même type','Livraisons clients plus courtes : 30 s de route pour la Brasserie et Jouets, jusqu\'à 1 min 30 pour les clients plus loin (Brico Pro). Un client développé est un peu plus loin (+10 s par niveau)','Un camion de l\'alliance revient donc plus vite : environ 1 min 45 pour un client proche, au lieu de 3 min']},
  {id:3,t:'Portes d\'expédition plus claires',l:['Quand une porte attend un camion de l\'alliance, elle est en pointillés et affiche « 🚛 0:32 » (le camion qui arrive) ou « attente » (aucun camion libre). Avant, elle restait bloquée sur 2:00','Touche la porte pour savoir pourquoi elle attend']},
  {id:2,t:'Demander du stock par client',l:['Dans Groupe, « Demander du stock » : choisis le client qui manque (celui qui a le moins de stock est choisi d\'office)','Tes cousins voient le client sur la carte, et quand ils t\'envoient du stock, le bon client est déjà sélectionné']},
  {id:1,t:'La saison 2 est lancée !',l:['Tout repart de zéro : argent, améliorations, caisse et camions de l\'alliance. La saison 1 reste dans ton téléphone mais ne bouge plus','6 clients de l\'alliance (2 au départ) : chacun a son stock, ses commandes, ses pics et sa couleur','Toutes les expéditions partent avec les camions de l\'alliance : 3 au départ (Porteur 14 pal., Semi 33, Méga 44). Sans camion à quai, la porte attend','Chaque livraison verse 30 % du transport à la caisse, qui paie le gasoil et achète les camions','Navettes entre cousins : tu choisis le stock de quel client tu envoies','Onglet Alliance : la fiche de chaque cousin (stock et commandes par client, service, navettes en cours) et toute la flotte','En haut : NA · NI · LU en vert quand le cousin est en ligne']}
@@ -1350,7 +1353,7 @@ function renderAl(){
  const A=net.al,now=Date.now(),lieuN=l=>l==='evt'?'sur un événement':WHO[l]?'chez '+WHO[l].n:'au dépôt',myDock=id=>{for(const st of G.sites)for(let k=0;k<st.dout.length;k++){const d=st.dtr[k];if(d&&d.fl===id)return Math.floor(st.dout[k])+' / '+d.cap+' pal.'}return null};
  const fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='',cat;
   if(res){const a=Date.parse(x.arrive||0)-now;if(a>0){st='à vide vers '+who+(me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(a/1000));cls='ap';cat='vide'}else{const ld=me?myDock(x.id):null;st=me?(ld?'à ton quai · chargé '+ld:'à ton entrepôt, attend une porte libre'):'à quai chez '+who+', en chargement';cls='q';cat='quai'}}
-  else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:x.lieu==='cli'?QATRIP:WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
+  else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:x.lieu==='cli'?Math.max(1,(Date.parse(x.libre_a)-Date.parse(x.depart||now))/1000-UNL-DEP):WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
    if(trip&&el<trip){st=who+' → '+(x.vers||'?')+(x.charge?' · '+x.charge+' pal.':'')+' · arrive dans '+dur(Math.ceil(trip-el));cls='rt';cat='route'}
    else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q';cat='dech'}
    else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap';cat='retour'}}
