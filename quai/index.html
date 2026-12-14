@@ -1086,7 +1086,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='69';
+const APPV='70';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1325,6 +1325,11 @@ async function sync(){
   net.players=pl||[];net.tr=tr||[];net.feed=fd||[];
   {const mep=net.players.find(x=>x.id===G.me);if(mep&&mep.quai_al!==undefined)G.qal=+mep.quai_al||0}
   try{const all=await sb('transferts?select=id,de,vers,palettes,camions,camions_livres&order=envoye.desc&limit=100');net.inc={};for(const t of all||[]){if(t.camions_livres>=t.camions)continue;net.inc[t.vers]=(net.inc[t.vers]||0)+Math.max(0,t.palettes-Math.min(t.palettes,t.camions_livres*TRK))}}catch(_){}
+  // envoi fantôme : sur le serveur il reste des camions à partir, mais mon jeu n'a plus cet envoi (partie réinitialisée, vieille version…) → on le clôt
+  for(const t of net.tr){if(t.de!==G.me||+t.cadence>0)continue;const pt=+t.camions_partis||0;if(pt>=t.camions||Date.now()-Date.parse(t.envoye)<180e3)continue;
+   if(G.sites.some(s=>s.trq.some(x=>String(x.id)===String(t.id))))continue;
+   const pal=Array.isArray(t.charges)?t.charges.slice(0,pt).reduce((a,b)=>a+b,0):Math.min(t.palettes,pt*TRK);
+   try{await sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:pal})});t.camions=pt;t.palettes=pal}catch(_){}}
   // un cousin a refusé la suite de mon envoi : j'annule ce qui n'est pas encore parti
   for(const t of [...S.trq]){if(t.to==='evt')continue;const r=net.tr.find(x=>String(x.id)===String(t.id));if(r&&+r.camions<t.n){cancelTr(t.id);toast((WHO[t.to]?WHO[t.to].n:'Ton cousin')+' n\'a plus de place : la suite de ton envoi est annulée')}}
   try{const now=Date.now(),cs=Math.floor(now/RP),on=onlineIds();
