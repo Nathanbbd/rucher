@@ -66,6 +66,7 @@ header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color
 .sites{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;max-width:1000px;margin:0 auto}
 .sites button{flex:none;min-height:36px;padding:4px 12px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .sites button.on{background:var(--asph);color:var(--yel);border-color:var(--asph)}
+#pleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin:6px 0 2px}#pleg span{display:flex;align-items:center;gap:5px}.chip .cdot{margin-right:5px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
 nav button{background:none;color:var(--mute);border-radius:10px;font-size:13px;padding:6px 1px;min-height:62px;gap:4px;position:relative}
 nav button svg{width:28px;height:28px}
@@ -135,6 +136,7 @@ nav .dot.on{display:block}
 <p class="sub">Touche une porte pour voir son détail, la réparer ou la construire.</p>
 <div class="card block plan">
 <svg id="plan" viewBox="0 0 380 500" role="img" aria-label="Plan de l'entrepôt vu de dessus"></svg>
+<div class="pleg" id="pleg"></div>
 <div class="small" data-t="rates"></div>
 <div class="dockinfo" id="dockinfo" hidden>
 <div><b id="di-t"></b><div class="small" id="di-d"></div></div>
@@ -590,7 +592,7 @@ function unload(d,n){
 function depart(k){
  const L=S.dout[k];
  if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(((S.dval&&S.dval[k])||L)*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
- if(S.dval)S.dval[k]=0;S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
+ if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
 }
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
 // need = palettes encore à préparer, ready = préparées et pas encore chargées (anciens transferts : déjà prélevés du stock)
@@ -619,7 +621,7 @@ function holdDocks(){
   // la porte qui se libère le plus tôt : en attente de remorque, ou à quai mais encore vide
   const ks=S.dout.map((_,k)=>k).filter(k=>S.hold[k]===undefined&&prio(k)&&!S.dtr[k]&&S.bout[k]<=0&&(S.dgap[k]>0||S.dout[k]<1e-6)).sort((a,b)=>S.dgap[a]-S.dgap[b]);
   if(!ks.length)break;S.hold[ks[0]]=x.id}
- for(const k in S.hold){const x=cl.find(y=>y.id===S.hold[k]),eta=Math.max(0,((x.arr||0)-now)/1000);if(eta>0){S.dgap[k]=Math.max(S.dgap[k],eta);S.dout[k]>1e-6&&(S.ready+=S.dout[k],rdAdd(S.dout[k]),S.dout[k]=0,S.dval&&(S.dval[k]=0))}}
+ for(const k in S.hold){const x=cl.find(y=>y.id===S.hold[k]),eta=Math.max(0,((x.arr||0)-now)/1000);if(eta>0){S.dgap[k]=Math.max(S.dgap[k],eta);S.dout[k]>1e-6&&(S.ready+=S.dout[k],rdBack(k,S.dout[k]),S.dout[k]=0,S.dval&&(S.dval[k]=0))}}
 }
 // Quai de l'alliance : une porte en plus, payée par la caisse, où les camions de l'alliance emportent les palettes clients en trop
 const QAP=25000,QACOM=.15,QATRIP=60;
@@ -638,7 +640,7 @@ function assignTr(){
  S.dout.forEach((v,k)=>{
   if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0)return;
   // porte réservée par un camion de l'alliance qui vient d'arriver : on y met l'envoi, quel que soit l'ordre de priorité
-  if(S.hold&&S.hold[k]!==undefined){const f=(G.fl||[]).find(x=>x.id===S.hold[k]&&!x.u&&(x.arr||0)<=Date.now()),t=S.trq.find(t=>t.left>0);if(f&&t){f.u=1;if(v>1e-6){S.ready+=v;rdAdd(v);S.dout[k]=0;if(S.dval)S.dval[k]=0}const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f.id};S.dct[k]=CUT;delete S.hold[k]}return}
+  if(S.hold&&S.hold[k]!==undefined){const f=(G.fl||[]).find(x=>x.id===S.hold[k]&&!x.u&&(x.arr||0)<=Date.now()),t=S.trq.find(t=>t.left>0);if(f&&t){f.u=1;if(v>1e-6){S.ready+=v;rdBack(k,v);S.dout[k]=0;if(S.dval)S.dval[k]=0}const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f.id};S.dct[k]=CUT;delete S.hold[k]}return}
   for(const ty of prOf(k)){
    // Clients en premier : la porte reste aux clients, sauf quand elle est vide et qu'un envoi a déjà un camion complet prêt (sinon il attendrait pour toujours).
    if(ty==='cli'){if(v>1e-6)return;if((S.ready>=1||S.xd>=1)&&!S.trq.some(t=>t.left>0&&trAvail(t)>=Math.min(TRK,t.left)-1e-6))return;continue}
@@ -646,7 +648,7 @@ function assignTr(){
    if(!t)continue;
    // d'abord un camion de l'alliance : sans lui, on ne touche pas au camion client à quai
    let f=null;if(alNeed()){f=(G.fl||[]).find(x=>!x.u&&(x.arr||0)<=Date.now());if(!f){S.noTr=(G.fl||[]).some(x=>!x.u)?2:1;continue}f.u=1}
-   if(v>1e-6){S.ready+=v;rdAdd(v);S.dout[k]=0;if(S.dval)S.dval[k]=0}
+   if(v>1e-6){S.ready+=v;rdBack(k,v);S.dout[k]=0;if(S.dval)S.dval[k]=0}
    const cap=Math.min(TRK,t.left);t.left-=cap;S.dtr[k]={id:t.id,cap,to:t.to,fl:f?f.id:undefined};S.dct[k]=CUT;return;
   }
  });
@@ -666,7 +668,7 @@ function loadOut(k,n){
  const oc=outC(),fx=Math.min(n,S.xd,oc-S.dout[k]);
  if(fx>0){S.xd-=fx;S.dout[k]+=fx;S.st.xdPal+=fx;gain(fx*FEE.xd*negM(),'caXd')}
  const fr=Math.min(n-fx,S.ready,oc-S.dout[k]);
- if(fr>0){S.ready-=fr;S.dval=S.dval||[];S.dval[k]=(S.dval[k]||0)+rdTake(fr);S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
+ if(fr>0){S.ready-=fr;S.dval=S.dval||[];S.dval[k]=(S.dval[k]||0)+rdTake(fr,dmx(k));S.dout[k]+=fr;S.st.outPal+=fr;S.sv.o+=fr}
  if(S.dout[k]>=oc-1e-6)depart(k);
  return fx+fr;
 }
@@ -680,9 +682,12 @@ const readyCap=()=>Math.min(capZ(),Math.max(outC()*S.dout.length,2*doorCap()));
 function skTake(n){while(n>1e-9){let j=0;for(let i=1;i<NC;i++)if(S.sk[i]>S.sk[j])j=i;const d=Math.min(n,S.sk[j]);if(d<=1e-9)break;S.sk[j]-=d;n-=d}}
 function skAdd(n,c){S.sk[c>=0&&c<NC?c:0]+=n}
 // palettes prêtes rendues (camion client qui repart vide) : réparties comme les commandes
+const ccol=c=>c>=0&&c<NC?C[c].col:'#8e5bd6';
+function dmx(k){S.dmx=S.dmx||[];return S.dmx[k]=S.dmx[k]||clArr(0)}
+function rdBack(k,v){const m=dmx(k);let u=0;for(let i=0;i<NC;i++){S.rd[i]+=m[i];u+=m[i];m[i]=0}if(v-u>1e-9)rdAdd(v-u)}
 function rdAdd(n){const t=S.bk.reduce((a,b)=>a+b,0)||1;for(let i=0;i<NC;i++)S.rd[i]+=n*(t>1?S.bk[i]/t:1/NC)}
 // prendre des palettes prêtes pour un camion client : les clients prioritaires d'abord, puis au prorata. Renvoie la valeur.
-function rdTake(n){let v=0;for(const lvl of [1,0]){const ids=[...Array(NC).keys()].filter(i=>S.rd[i]>1e-9&&(lvl===1?S.cpr[i]===1:S.cpr[i]!==1));let tot=ids.reduce((a,i)=>a+S.rd[i],0);if(tot<=0)continue;const take=Math.min(n,tot);for(const i of ids){const d=take*S.rd[i]/tot;S.rd[i]-=d;v+=d*C[i].px;S.cs[i].o+=d}n-=take;if(n<=1e-9)break}return v}
+function rdTake(n,mx){let v=0;for(const lvl of [1,0]){const ids=[...Array(NC).keys()].filter(i=>S.rd[i]>1e-9&&(lvl===1?S.cpr[i]===1:S.cpr[i]!==1));let tot=ids.reduce((a,i)=>a+S.rd[i],0);if(tot<=0)continue;const take=Math.min(n,tot);for(const i of ids){const d=take*S.rd[i]/tot;S.rd[i]-=d;v+=d*C[i].px;S.cs[i].o+=d;if(mx)mx[i]+=d}n-=take;if(n<=1e-9)break}return v}
 // répartition de la préparation : équitable selon les commandes, ×4 pour un prioritaire, rien pour un client en pause, tout pour le client choisi
 function prepAlloc(n){const out=clArr(0);let left=n;
  for(let pass=0;pass<3&&left>1e-9;pass++){const w=[...Array(NC).keys()].map(i=>{const cap=Math.min(S.bk[i],S.sk[i])-out[i];if(cap<=1e-9||S.cpr[i]<0)return 0;return S.bk[i]*(S.cpr[i]===1?4:1)*(S.pick===i?50:1)});const tw=w.reduce((a,b)=>a+b,0);if(tw<=0)break;
@@ -778,7 +783,7 @@ function buildPlan(){
  // Une remorque vue de dessus : 2 palettes côte à côte, sur toute la longueur.
  const slots=(id,x,n)=>{let o='';for(let i=0;i<n;i++)o+=`<rect id="${id}-${i}" x="${x+3+(i%2)*10.5}" y="0" width="9.5" height="1" rx=".8" visibility="hidden"/>`;return o};
  P.push('<rect x="10" y="4" width="360" height="54" rx="4" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="18" y="16" class="m">Parking</text>');
- for(let i=0;i<12;i++){const x=18+(i%6)*58,y=22+Math.floor(i/6)*17;P.push(`<g id="pk${i}"><rect x="${x}" y="${y}" width="52" height="14" rx="2" fill="none" stroke="var(--line)"/><g id="pkt${i}"><rect x="${x+2}" y="${y+2}" width="36" height="10" rx="1" fill="var(--trl)" stroke="var(--asph)"/><rect id="pkc${i}" x="${x+38}" y="${y+2}" width="11" height="10" rx="2"/></g></g>`)}
+ for(let i=0;i<12;i++){const x=18+(i%6)*58,y=22+Math.floor(i/6)*17;P.push(`<g id="pk${i}"><rect id="pkr${i}" x="${x}" y="${y}" width="52" height="14" rx="2" fill="none" stroke="var(--line)"/><g id="pkt${i}"><rect x="${x+2}" y="${y+2}" width="36" height="10" rx="1" fill="var(--trl)" stroke="var(--asph)"/><rect id="pkc${i}" x="${x+38}" y="${y+2}" width="11" height="10" rx="2"/></g></g>`)}
  for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="in-${k}"><rect x="${x-6}" y="60" width="38" height="90" fill="transparent"/><text id="il${k}" x="${x+13}" y="71" text-anchor="middle"></text><rect id="ic${k}" x="${x-2}" y="74" width="30" height="11" rx="3" fill="var(--yel)"/><rect id="it${k}" x="${x}" y="85" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("ip"+k,x,34)}<rect id="id${k}" x="${x}" y="142" width="26" height="5" rx="1"/></g>`)}
  // Flancs du bâtiment (Méga-plateforme) : 4 portes de réception à gauche, 4 d'expédition à droite.
  const hs=(id,n)=>{let o='';for(let i=0;i<n;i++)o+=`<rect id="${id}-${i}" x="0" y="0" width="1" height="9.5" rx=".8" visibility="hidden"/>`;return o};
@@ -799,15 +804,15 @@ function updatePlan(){
  const vis=(id,b)=>A(id,{visibility:b?'visible':'hidden'});
  const RED='#e53935',GR='var(--line)';
  const big=S.lv.bat>=4;A('plan',{viewBox:big?'-66 0 512 500':'0 0 380 500'});A('sideIn',{display:big?'inline':'none'});A('sideOut',{display:big?'inline':'none'});
- for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);if(y)A('pkc'+i,{fill:y.w>WAITMAX?RED:y.c<0?'#8e5bd6':y.w>RDVWIN?'#ff8f00':'var(--yel)'})}
+ for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[i];vis('pkt'+i,!!y);A('pkr'+i,{stroke:y&&y.w>WAITMAX?RED:y&&y.w>RDVWIN?'#ff8f00':'var(--line)','stroke-width':y&&y.w>RDVWIN?2:1});if(y)A('pkc'+i,{fill:ccol(y.c)})}
  for(let k=0;k<12;k++){
   const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k,out=!own&&k>=maxD(S.din);A('it'+k,{opacity:out?.3:1});
   $('il'+k).textContent=own?'R'+(k+1):'';
-  vis('ic'+k,own&&!!d);if(d)A('ic'+k,{fill:d.c<0?'#8e5bd6':'var(--yel)'});vis('it'+k,!own||!!d||sel);
+  vis('ic'+k,own&&!!d);if(d)A('ic'+k,{fill:ccol(d.c)});vis('it'+k,!own||!!d||sel);
   A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
   {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
    const sh=k>=8,sw=48/Math.max(1,Math.ceil(tot/2)),y0=sh?sideY(k-8):0;
-   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?'var(--pal)':'var(--xd)'})}}
+   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?ccol(d.c):'var(--xd)'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?ccol(d.c):'var(--xd)'})}}
   A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
  }
  const nxTr={};for(const k in (S.hold||{}))nxTr[k]=S.dgap[k];
@@ -817,21 +822,22 @@ function updatePlan(){
   vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':'var(--acc)'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
   {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/outC()*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
-   const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0;
-   for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:'var(--pal)'}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:'var(--pal)'})}}
+   const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0,mx=own?dmx(k):null;
+   const pc=i=>{if(S.dtr[k]||!mx)return 'var(--pal)';let pos=(i+.5)/Math.max(1,n)*v;for(let j=0;j<NC;j++){if(pos<mx[j])return C[j].col;pos-=mx[j]}return 'var(--xd)'};
+   for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:pc(i)}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:pc(i)})}}
   A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
   $('om'+k).textContent=!own?'':S.dtr[k]?(S.dtr[k].to==='evt'?'→ événement':'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin')):gap?dur(Math.ceil(nxTr[k]!==undefined?nxTr[k]:S.dgap[k])).replace(' min ',':').replace(' s','s'):b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
   A('om'+k,{class:warn||b?'w':'m',style:gap&&nxTr[k]!==undefined?'fill:var(--ok);font-weight:800':''});
  }
- const sq=(id,n,t)=>{$(id+'t').textContent=t;for(let i=0;i<12;i++)vis(id+'s'+i,i<n)};
+ const sq=(id,n,t,arr)=>{$(id+'t').textContent=t;let tot=arr?arr.reduce((a,b)=>a+b,0):0;for(let i=0;i<12;i++){vis(id+'s'+i,i<n);if(arr&&tot>0&&i<n){let pos=(i+.5)/n*tot,c=0;while(c<NC-1&&pos>=arr[c]){pos-=arr[c];c++}A(id+'s'+i,{fill:C[c].col})}}};
  sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
  vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
- {const rp=S===G.sites[0]?Object.values(G.repr||{}).reduce((a,b)=>a+b,0):0;sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.'+(rp>=1?' (dont '+fmt(rp,0)+' de cousins)':''))}
- {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);const rc=Math.round(readyCap()),lim=rc<capZ();sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/rc)*12),'Prêtes · '+fmt(S.ready,0)+' / '+fmt(rc,0)+(lim?' (limite des portes)':'')+(tr>=1?' + '+fmt(tr,0)+' envois':''))}
+ {const rp=S===G.sites[0]?Object.values(G.repr||{}).reduce((a,b)=>a+b,0):0;sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.'+(rp>=1?' (dont '+fmt(rp,0)+' de cousins)':''),S.bk)}
+ {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);const rc=Math.round(readyCap()),lim=rc<capZ();sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/rc)*12),'Prêtes · '+fmt(S.ready,0)+' / '+fmt(rc,0)+(lim?' (limite des portes)':'')+(tr>=1?' + '+fmt(tr,0)+' envois':''),S.rd)}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  const inc=S===G.sites[0]?incoming().sure:0,pj=S.stock+inc;
- for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1)});A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
+ for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;{let pos=(c+Math.min(f,1)/2)*per,j=0;while(j<NC-1&&pos>=S.sk[j]){pos-=S.sk[j];j++}A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1),fill:f>0?C[j].col:'var(--pal)'})}A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
  $('rkt').innerHTML='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' <tspan style="fill:#8e5bd6;font-weight:700">→ '+fmt(pj,0)+' avec les '+fmt(inc,0)+' qui arrivent'+(pj>capR()?' (trop : +'+fmt(pj-capR(),0)+')':'')+'</tspan>':'');
  // détail de la porte choisie
  const box=$('dockinfo');box.hidden=!pick;
@@ -947,6 +953,7 @@ const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</spa
 const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
 let inc=0,seenAff=new Set();
 function renderS2(){
+ {const el=document.getElementById('pleg');if(el)setH(el,C.map((c,i)=>S.c[i]?`<span><i class="cdot" style="background:${c.col}"></i>${c.n.split(' ')[0]}</span>`:'').join(''))}
  const now=Date.now(),sig=[...Array(NC).keys()].filter(i=>S.c[i]);
  if(tab==='cli'){
   const pf='<div style="display:grid;gap:6px">'+C.map((c,i)=>{const cy=c.cyc*60,bars=[];for(let t0=0;t0<3600;t0+=60){/* fenêtres de pic dans l'heure */}
@@ -983,7 +990,7 @@ function update(){renderS2();if(!document.getElementById('t-al').hidden){renderA
  // quais
  const late=S.yard.filter(y=>y.w>WAITMAX).length;
  T.yardn=S.yard.length+' / '+capY()+' places';
- setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}">${y.tot} pal.${y.x?' ('+y.x+' XD)':''} · ${dur(y.w)} · ${y.w<=RDVWIN?'à l\'heure':y.w<=WAITMAX?'en retard':'surestarie'}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
+ setH(document.getElementById('yard'),S.yard.length?S.yard.map(y=>`<span class="chip${y.w>WAITMAX?' late':''}"><i class="cdot" style="background:${ccol(y.c)}"></i>${y.c>=0&&y.c<NC?C[y.c].n.split(' ')[0]+' · ':''}${y.tot} pal.${y.x?' ('+y.x+' XD)':''} · ${dur(y.w)} · ${y.w<=RDVWIN?'à l\'heure':y.w<=WAITMAX?'en retard':'surestarie'}</span>`).join(''):'<span class="small">Aucun camion en attente</span>');
  const nxt=Math.min(...C.map((c,i)=>S.c[i]?S.nx[i]/(inbM()*1.4**S.cv[i]):1e9));
  T.yardinfo=late?late+' camion'+(late>1?'s':'')+' en surestarie : '+fmt(.3*late*60)+' €/min de pénalités':S.yard.length>=capY()?'Parking plein : le prochain camion sera refusé (80 € de pénalité)':'Prochain camion dans '+Math.ceil(nxt)+' s';
  T.rdvinfo=S.lv.rdv?'Rendez-vous planifiés : arrivées régulières, prime de '+fmt(FEE.rdv*2*negM(),0)+' € par camion à l\'heure.':'Sans prise de rendez-vous, les camions arrivent en vrac. Prime de '+fmt(FEE.rdv*negM(),0)+' € par camion à quai en moins d\'une minute.';
@@ -1161,7 +1168,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='2';
+const APPV='3';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1188,6 +1195,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:2,t:'Les couleurs des clients sur les quais',l:['Sur le plan, chaque camion, chaque palette et chaque colonne de racks prend la couleur de son client','Les commandes et les palettes prêtes sont coloriées par client, et une légende est sous le plan','Au parking, la cabine a la couleur du client et le contour passe en orange ou en rouge quand le camion est en retard','Nouvel onglet Alliance : ce qui arrive aux étapes 2 et 3']},
  {id:1,t:'Bienvenue dans la saison 2 (aperçu)',l:['6 clients de l\'alliance : chacun a son stock, ses commandes et ses pics. Une commande ne se prépare qu\'avec le stock de son client','Onglet Clients : la frise des pics sur l\'heure qui vient, et pour chaque client ses commandes, son stock, son service et sa priorité (En pause, Normal, Prioritaire)','Demander une réception pour un client précis, quand son stock va manquer','Bouton Préparer : choisis le client qui passe en premier pendant 1 min, ou laisse la préparation automatique et équitable','Entrepôt : le stock et les palettes prêtes par couleur de client','Aperçu solo : l\'alliance (navettes, camions, événements) arrive à l\'étape suivante. Ta partie de la saison 1 n\'est pas touchée']}
 ];
 NEWS.sort((a,b)=>a.id-b.id);const NEWSV=NEWS[NEWS.length-1].id,NKEY='quai33-s2-news';
