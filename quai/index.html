@@ -606,7 +606,7 @@ function depart(k){
    alFree(fid,cTrip(cl)+UNL+DEP,true,cl>=0?C[cl].n:'les clients','cli',Math.round(L))}else alFree(fid,0,false);
   S.dfl[k]=null}
  else if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(((S.dval&&S.dval[k])||L)*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
- if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);if(S.dcl)S.dcl[k]=-1;S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;
+ if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);if(S.dcl)S.dcl[k]=-1;S.dout[k]=0;S.dgap[k]=fid!=null?0:GAP;S.dct[k]=CUT;S.dpp[k]=0;
 }
 // Transferts vers un cousin : les palettes réservées sont chargées à une porte d'expédition libre, camion par camion.
 // need = palettes encore à préparer, ready = préparées et pas encore chargées (anciens transferts : déjà prélevés du stock)
@@ -676,7 +676,7 @@ function departTr(k){
  gain(pal*(ev?EVPRICE*((t&&evtById(t.evt).mult)||1):TRPRICE)*negM(),ev?'caEv':'caTr');if(d.fl)alFree(d.fl,(ev?EVTRIP:TRAVEL(G.me,d.to))+UNL+DEP,true,ev?'événement « '+(t?evtById(t.evt).t:'?')+' »':(WHO[d.to]?WHO[d.to].n:'un cousin'),ev?'evt':d.to,pal);else cost_(FREIGHT,'freight');S.st.trOut+=pal;
  if(t){t.sent++;if(ev&&t.res)(G.evq=G.evq||[]).push({e:t.evt,l:1});if(ev&&!t.res){(G.evq=G.evq||[]).push(t.evt);G.evMine=G.evMine||{};G.evMine[t.evt]=(G.evMine[t.evt]||0)+1}else{(t.loads=t.loads||[]).push(pal);(G.trp=G.trp||{})[d.id]={p:t.sent,at:new Date().toISOString(),c:[...t.loads]}}if(t.sent>=t.n)S.trq.splice(S.trq.indexOf(t),1)}
  if(S===G.sites[G.cur]&&!quiet)toast('Camion de '+pal+' palettes parti '+(ev?'pour l\'événement':'vers '+(WHO[d.to]?WHO[d.to].n:'ton cousin')));
- S.dout[k]=0;S.dgap[k]=GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
+ S.dout[k]=0;S.dgap[k]=d.fl?0:GAP;S.dct[k]=CUT;S.dpp[k]=0;S.dtr[k]=null;
 }
 function loadOut(k,n){
  if(S.dgap[k]>0)return 0;
@@ -1247,7 +1247,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='105';
+const APPV='106';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1274,6 +1274,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:7,t:'Camions de l\'alliance plus fluides',l:['Parking d\'expédition : quand ta porte est occupée et que des palettes attendent, le camion suivant est appelé à l\'avance et patiente près de la porte','Plus d\'attente de 15 s après le départ d\'un camion de l\'alliance : le suivant se met à quai tout de suite','Un camion bloqué « en attente d\'une porte » qui n\'était plus suivi par le jeu est remis en service automatiquement']},
  {id:6,t:'Moins de pertes en attendant les camions',l:['Quand une porte attend un camion de l\'alliance, les commandes qui débordent ne coûtent plus de pénalité (elles comptent comme rupture)','La porte affiche la vraie capacité du camion à quai (14, 33 ou 44 palettes) au lieu de 26']},
  {id:5,t:'Flotte de l\'alliance plus juste',l:['Chacun a droit à sa part des camions quand les autres sont en ligne : un joueur ne peut plus réserver toute la flotte','Les navettes et les événements chargent la vraie capacité du camion (Porteur 14, Semi 33, Méga 44)','Dans la flotte, les événements s\'affichent « événement « … » » pour ne plus confondre avec un camion en panne']},
  {id:4,t:'Moins de pannes au début, livraisons plus rapides',l:['Pas de panne tant que tu n\'as qu\'une porte de réception ou d\'expédition. Les pannes commencent quand tu en as 2 du même type','Livraisons clients plus courtes : 30 s de route pour la Brasserie et Jouets, jusqu\'à 1 min 30 pour les clients plus loin (Brico Pro). Un client développé est un peu plus loin (+10 s par niveau)','Un camion de l\'alliance revient donc plus vite : environ 1 min 45 pour un client proche, au lieu de 3 min']},
@@ -1321,11 +1322,14 @@ async function alTick(){
  G.fl=G.fl.filter(x=>x.resa||x.u);G.flq=(G.flq||[]).filter(q=>q.r);
  while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
  // combien de camions il faut maintenant pour charger les envois prêts
+ {const used=new Set();for(const s of G.sites){(s.dfl||[]).forEach(id=>{if(id!=null)used.add(id)});s.dtr.forEach(d=>{if(d&&d.fl)used.add(d.fl)});for(const k in (s.hold||{}))used.add(s.hold[k]);if(s.qa&&s.qa.fl)used.add(s.qa.fl)}
+  for(const x of G.fl)if(x.u&&!used.has(x.id))x.u=0;
+  for(const f of net.al.fl)if(f.par===G.me&&f.resa&&!G.fl.some(x=>x.id===f.id))await rpc('alliance_liberer',{f:f.id,r:f.resa,secs:0,gas:false,v:'dépôt',dest:'depot',charge:null})}
  if(G.fl.length)await rpc('alliance_garder',{j:G.me});
  // besoin stable : camions encore à charger, plafonné au nombre de portes d'expédition (pas aux portes libres à l'instant, qui changent sans arrêt)
  let want=0,since=Infinity;for(const s of G.sites){let dem=0;for(const t of s.trq)if(t.left>0){dem+=Math.ceil(t.left/TRK);since=Math.min(since,t.at||1)}want+=Math.min(Math.max(1,s.dout.length),dem)}
  if(siteVal(G.sites[0],()=>qaNeed())){want++;if(since===Infinity)since=Date.now()}
- for(const s of G.sites){const free=s.dout.filter((_,k)=>!s.dtr[k]&&!(s.dfl&&s.dfl[k]!=null)).length,n=Math.min(free,Math.ceil((s.ready+s.xd)/30));if(n>0){want+=n;if(since===Infinity)since=Date.now()}}
+ for(const s of G.sites){const free=s.dout.filter((_,k)=>!s.dtr[k]&&!(s.dfl&&s.dfl[k]!=null)).length,n=free===0&&s.ready+s.xd>=10?1:Math.min(free,Math.ceil((s.ready+s.xd)/30));if(n>0){want+=n;if(since===Infinity)since=Date.now()}}
  // part équitable de la flotte : pas plus que sa part quand les cousins sont en ligne (les camions déjà en charge comptent)
  {const fl=(net.al&&net.al.fl||[]).length,on=Math.max(1,onlineIds().filter(k=>k!==G.me).length+1),share=Math.max(1,Math.ceil(fl/on));want=Math.min(want,Math.max(0,share-G.fl.filter(x=>x.u).length))}
  // demandes servies dans l'ordre : on prend sa place dans la file dès qu'on a un envoi, on rend les camions dont on n'a plus besoin
