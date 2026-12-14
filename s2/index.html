@@ -384,7 +384,7 @@ button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 .reset{margin-top:16px;font-size:13px}
 #toast{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;max-width:92vw;width:max-content;box-shadow:0 4px 14px #0004;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
 .qa{position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 8px;background:var(--bg);border-top:2px solid var(--line)}
-.qa button{min-height:50px;background:var(--asph);color:var(--yel);font-size:15px}
+.qa button{min-height:50px;background:var(--asph);color:var(--yel);font-size:15px}.prepw{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px}.prepw [data-a=prep]{border-radius:10px 0 0 10px}.prepw .prepc{border-radius:0 10px 10px 0;padding:0;font-size:18px}.qa .pl{font-size:11px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 body.qa-on{padding-bottom:166px}
 #toast.show{opacity:1}
 </style>
@@ -432,7 +432,7 @@ body.qa-on{padding-bottom:166px}
 
 </div>
 
-<div class="qa" id="qa"><button data-a="unload">Décharger</button><button data-a="prep">Préparer</button><button data-a="load">Charger</button></div>
+<div class="qa" id="qa"><button data-a="unload">Décharger</button><div class="prepw"><button data-a="prep">Préparer<span class="pl" id="prepl">auto</span></button><button class="prepc" data-n="pickopen" aria-label="Choisir le client à préparer">▾</button></div><button data-a="load">Charger</button></div>
 <nav>
 <button data-tab="quais" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 6h13v10H1zM14 9h5l4 4v3h-9zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Quais<span class="dot" id="d-quais"></span></button>
 <button data-tab="ent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21V9l10-6 10 6v12h-3v-9H5v9zm5-7h4v3H7zm6 0h4v3h-4zm-6 4h4v3H7zm6 0h4v3h-4z"/></svg>Entrepôt<span class="dot" id="d-ent"></span></button>
@@ -678,7 +678,7 @@ const outC=()=>Math.round(OUT*(1+.5*S.lv.bat+.06*S.lv.co));
 // ce que les portes d'expédition peuvent vraiment sortir par minute (remorque de OUT pal. + GAP s d'attente entre deux)
 const doorCap=()=>{const r=coR(),o=outC();return r>0?S.dout.length*o*60/(GAP+o/r):0};
 // la zone « prêtes » ne dépasse pas 2 min de ce que les portes peuvent sortir : au-delà, les préparateurs attendent
-const readyCap=()=>Math.min(capZ(),Math.max(outC()*S.dout.length,2*doorCap()));
+const readyCap=()=>capZ();
 // stock pris au client qui en a le plus (casse, envois sans client précis)
 function skTake(n){while(n>1e-9){let j=0;for(let i=1;i<NC;i++)if(S.sk[i]>S.sk[j])j=i;const d=Math.min(n,S.sk[j]);if(d<=1e-9)break;S.sk[j]-=d;n-=d}}
 function skAdd(n,c){S.sk[c>=0&&c<NC?c:0]+=n}
@@ -936,7 +936,7 @@ function pay(c){if(G.money<c)return false;G.money-=c;return true}
 function act(a,k,i){
  switch(a){
   case 'unload':{const d=S.din.find((x,j)=>x&&x.p>0&&S.bin[j]<=0);if(d){unload(d,1);const j=S.din.indexOf(d);if(d.p<=1e-6){S.din[j]=null;S.st.tIn++}}break}
-  case 'prep':{const f=S.fiab/100;if(S.pickT>0){prep(f);break}const sig=C.map((c,j)=>j).filter(j=>S.c[j]&&S.bk[j]>=1&&S.sk[j]>=1);if(sig.length>1){document.getElementById('pickm').hidden=false;renderS2();break}S.pt=!S.pt;if(S.pt){if(!prepTr(f))prep(f)}else if(!prep(f))prepTr(f);break}
+  case 'prep':{const f=S.fiab/100;S.pt=!S.pt;if(S.pt){if(!prepTr(f))prep(f)}else if(!prep(f))prepTr(f);break}
   case 'load':{assignTr();const jt=S.dout.findIndex((v,x)=>S.dtr[x]&&S.dgap[x]===0&&S.bout[x]<=0);if(jt>=0){loadOut(jt,1);break}let j=-1;S.dout.forEach((v,x)=>{if(S.dgap[x]===0&&S.bout[x]<=0&&(j<0||S.dct[x]<S.dct[j]))j=x});if(j>=0)loadOut(j,1);break}
   case 'treat':treat(1);break;
   case 'inv':if(!S.inv&&pay(100)){S.inv=20;S.st.inv+=100}break;
@@ -977,6 +977,7 @@ const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</spa
 const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
 let inc=0,seenAff=new Set();
 function renderS2(){
+ {const l=document.getElementById('prepl');if(l){const t=S.pick>=0&&S.pickT>0?C[S.pick].n.split(' ')[0]+' · '+Math.ceil(S.pickT)+' s':'auto';if(l.textContent!==t)l.textContent=t}}
  {const el=document.getElementById('pleg');if(el)setH(el,C.map((c,i)=>S.c[i]?`<span><i class="cdot" style="background:${c.col}"></i>${c.n.split(' ')[0]}</span>`:'').join(''))}
  const now=Date.now(),sig=[...Array(NC).keys()].filter(i=>S.c[i]);
  if(tab==='cli'){
@@ -1192,7 +1193,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='6';
+const APPV='7';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1219,6 +1220,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:6,t:'Préparation sans limite des portes, bouton plus simple',l:['Plus de limite des portes : on prépare pour chaque client tant que la zone de préparation a de la place','Préparer prépare tout de suite, sans redemander le client','La petite flèche ▾ à côté ouvre le choix du client (1 min en premier) ou le retour en automatique','Sous Préparer, tu vois le mode en cours : auto, ou le client choisi et le temps qui reste']},
  {id:5,t:'Le parking passe en ordre malin',l:['Le prochain camion à décharger n\'est plus forcément le premier arrivé : d\'abord celui qui va passer en surestarie, puis le client qui a un camion à quai sans stock, puis un prioritaire, puis le client dont le stock tient le moins','Dans le parking, la liste est dans l\'ordre de passage, avec la raison sous le camion','Touche un camion pour le faire entrer en premier à la prochaine porte libre. Retouche-le pour revenir à l\'automatique','Attention : faire passer un camion devant fait attendre les autres, et la surestarie reste payante']},
  {id:4,t:'Préparation camion par camion et couleurs plus claires',l:['La préparation sert d\'abord le camion qui est à quai, puis prépare une remorque complète pour le client le plus pressé avant de passer au suivant','Les prioritaires passent toujours devant, et le client choisi au bouton Préparer reste en tête pendant 1 min','Sur le plan, seuls les camions et les palettes portent les couleurs des clients : portes et zones sont en gris pour ne plus se confondre','Brico Pro passe en vert clair pour ne plus ressembler aux palettes en bois']},
  {id:3,t:'Un client par camion',l:['Chaque remorque d\'expédition est réservée à un seul client et prend sa couleur. Elle ne charge que ses palettes','La remorque va au client prioritaire, sinon à celui qui a le plus de palettes prêtes sans camion','Un client avec peu de palettes fait partir des camions moins pleins : à toi de choisir entre remplir et servir vite']},
@@ -1605,6 +1607,7 @@ document.addEventListener('click',e=>{
  else if(a==='ccall'){const i=+k,c=C[i];if(S.cd>0||S.yard.length>=capY()||!S.c[i])return;if(!pay(callC(i)))return;S.yard.push({p:c.pal,tot:c.pal,x:0,w:0,c:i});S.cd=callCd();toast('Réception demandée : '+c.pal+' palettes de '+c.n)}
  else if(a==='pick'){const i=+k;S.pick=i;S.pickT=i>=0?60:0;document.getElementById('pickm').hidden=true;if(i>=0){prep(S.fiab/100);toast('Préparation : '+C[i].n+' passe en premier pendant 1 min')}else toast('Préparation automatique, camion par camion')}
  else if(a==='yfirst'){const id=+k;S.yfirst=S.yfirst===id?null:id;const y=S.yard.find(x=>x.id===id);toast(S.yfirst===id?(y&&y.c>=0&&y.c<NC?C[y.c].n:'Ce camion')+' entre en premier à la prochaine porte libre':'Ordre automatique rétabli');save();update()}
+ else if(a==='pickopen'){document.getElementById('pickm').hidden=false;renderS2()}
  else if(a==='pickx')document.getElementById('pickm').hidden=true;
  else if(a==='trrefuse'){const t=net.tr.find(x=>String(x.id)===String(k));if(t&&confirm('Refuser les camions de '+WHO[t.de].n+' pas encore partis ? Ceux déjà en route arrivent quand même.')){const pt=+t.camions_partis||0;sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:Math.min(t.palettes,pt*TRK)})}).then(()=>{post(meN()+' refuse la suite de l\'envoi de '+WHO[t.de].n+' (plus de place)');toast('Suite refusée : '+(t.camions-pt)+' camion'+(t.camions-pt>1?'s':'')+' annulé'+(t.camions-pt>1?'s':''));sync()}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}}
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
