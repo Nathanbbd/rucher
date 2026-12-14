@@ -70,6 +70,7 @@ header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color
 #pleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin:6px 0 2px}#pleg span{display:flex;align-items:center;gap:5px}.chip .cdot{margin-right:5px}
 #yard{flex-direction:column;align-items:stretch}.ychip{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;gap:8px;text-align:left;background:var(--line);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;min-height:44px;color:var(--ink)}.ychip b{min-width:16px}.ychip .cdot{margin-top:3px}.ychip.late{background:var(--acc);color:#fff}.ychip.late .small{color:#fff;opacity:.9}.ychip.first{outline:2px solid var(--yel)}
 .cou{padding:8px 0;border-bottom:1px solid var(--line)}.cou:last-child{border:0}.couh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ond{width:9px;height:9px;border-radius:50%;background:#6b7076}.ond.on{background:#2ecc71}.coucl{display:grid;gap:3px;margin-top:5px;font-size:13px}.coucl span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sellb{min-height:30px;padding:3px 8px;font-size:12px;margin-top:4px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
 nav button{background:none;color:var(--mute);border-radius:10px;font-size:13px;padding:6px 1px;min-height:62px;gap:4px;position:relative}
 nav button svg{width:28px;height:28px}
@@ -612,7 +613,7 @@ function depart(k){
  const L=S.dout[k],fid=S.dfl?S.dfl[k]:null;
  if(fid!=null){const cl=S.dcl&&S.dcl[k]>=0?S.dcl[k]:-1;
   if(L>=1){const v=((S.dval&&S.dval[k])||L)*FEE.out*negM(),sh=v*ALSHARE;S.st.tOut++;S.st.fillSum+=L/dcap(k);gain(v-sh,'caOut');(G.alq=G.alq||[]).push(Math.round(sh));S.st.alShare=(S.st.alShare||0)+sh;
-   alFree(fid,cTrip(cl)+UNL+DEP,true,cl>=0?C[cl].n:'les clients','cli',Math.round(L))}else alFree(fid,0,false);
+   alFree(fid,cTrip(cl)*(1+usOf(fid)/200)+UNL+DEP,true,cl>=0?C[cl].n:'les clients','cli',Math.round(L))}else alFree(fid,0,false);
   S.dfl[k]=null}
  else if(L>=1){S.st.tOut++;S.st.fillSum+=L/outC();gain(((S.dval&&S.dval[k])||L)*FEE.out*negM(),'caOut');cost_(FREIGHT,'freight')}
  if(S.dval)S.dval[k]=0;if(S.dmx)S.dmx[k]=clArr(0);if(S.dcl)S.dcl[k]=-1;S.dout[k]=0;S.dgap[k]=fid!=null?0:GAP;S.dct[k]=CUT;S.dpp[k]=0;
@@ -1269,7 +1270,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='111';
+const APPV='112';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1296,6 +1297,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:12,t:'Camions d\'occasion',l:['Les camions de l\'alliance s\'usent : +1 % par livraison client, +2 % par navette ou événement. Un camion usé met plus de temps chez les clients (jusqu\'à +50 %)','Revendre un camion libre au dépôt : 60 % du prix neuf × (1 - usure), versés dans la caisse (l\'alliance garde au moins 3 camions)','Marché de l\'occasion dans l\'onglet Alliance : 3 camions usés (20 à 70 %) moins chers, nouvelles offres toutes les heures, le premier qui achète l\'emporte']},
  {id:11,t:'Correction : développer Jouets',l:['Bug : « Développer » Jouets ne coûtait rien, on pouvait multiplier son volume à l\'infini. Résultat : des milliers de commandes, un parking plein et des pénalités énormes','Le développement coûte maintenant 600 € pour Jouets (puis ×2,2 à chaque niveau), 400 € pour la Brasserie','Si tu étais touché : volume de Jouets remis à zéro, commandes ramenées à 200 et toutes tes pénalités remboursées']},
  {id:10,t:'Remplissage des camions juste',l:['Sur le plan, la remorque d\'un camion de navette ou d\'événement se remplit selon sa vraie taille : un Porteur de 14 palettes est plein à 14, il ne part plus « à moitié vide » à l\'écran']},
  {id:9,t:'Rush plus lisible',l:['La carte des événements Rush ⚡ n\'a plus ce fond crème illisible : fond sombre avec un liseré jaune, comme le reste du jeu']},
@@ -1335,7 +1337,9 @@ const alOn=()=>!!(net.al&&typeof net.al==='object');
 const alNeed=()=>alOn()||(net.al===undefined&&!!G.alKnown);
 const rpc=(f,a)=>sb('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
 // secs = durée du trajet chargé (0 = on rend le camion sans partir) ; dest = où le camion se retrouve ensuite
+const usOf=id=>{const f=net.al&&net.al.fl?net.al.fl.find(x=>x.id===id):null;return f?+f.usure||0:0};
 function alFree(id,secs,gas,v,dest,charge){const x=(G.fl||[]).find(x=>x.id===id);G.fl=(G.fl||[]).filter(x=>x.id!==id);if(!x||!x.resa)return;
+ if(gas&&secs)(G.usq=G.usq||[]).push({f:id,d:dest==='cli'?1:2});
  if(!secs){const done=Math.min(DEP,Math.max(0,(Date.now()-(x.at||Date.now()))/1000));secs=(x.arr||0)<=Date.now()?DEP:done;v='dépôt';dest='depot'}
  (G.flq=G.flq||[]).push({id,r:x.resa,secs:Math.round(secs),gas,v:v||null,dest:dest||null,charge:charge||null})}
 async function alTick(){
@@ -1346,6 +1350,8 @@ async function alTick(){
  // camions qui reprennent la route ou qu'on n'a finalement pas utilisés
  const now=Date.now();G.fl=G.fl||[];
  G.fl=G.fl.filter(x=>x.resa||x.u);G.flq=(G.flq||[]).filter(q=>q.r);
+ while(G.usq&&G.usq.length){const q=G.usq[0];try{await rpc('alliance_user',{f:q.f,d:q.d})}catch(_){G.usq=[];break}G.usq.shift()}
+ try{const o=await rpc('alliance_occasions',{});net.occ=Array.isArray(o)?o:null}catch(_){net.occ=null}
  while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
  // combien de camions il faut maintenant pour charger les envois prêts
  {const used=new Set();for(const s of G.sites){(s.dfl||[]).forEach(id=>{if(id!=null)used.add(id)});s.dtr.forEach(d=>{if(d&&d.fl)used.add(d.fl)});for(const k in (s.hold||{}))used.add(s.hold[k]);if(s.qa&&s.qa.fl)used.add(s.qa.fl)}
@@ -1376,12 +1382,18 @@ async function alDon(m){
  catch(e){G.money+=m;toast('Versement impossible : '+(e.message||'pas de connexion'))}
  save();renderAl();
 }
+async function alSell(id){if(!alOn()||!net.ok)return;const f=net.al.fl.find(x=>x.id===id);if(!f)return;
+ try{const p=await rpc('alliance_vendre',{j:G.me,f:id});if(p==null){toast('Revente impossible : le camion doit être libre au dépôt, et l\'alliance garde au moins 3 camions');return}post(meN()+' revend un '+FT[f.type].n.toLowerCase()+' d\'occasion ('+Math.round(+f.usure||0)+' % d\'usure) pour '+fmt(+p,0)+' € 💶');toast('Vendu '+fmt(+p,0)+' €, versés dans la caisse');await alTick()}catch(e){toast('Revente impossible pour l\'instant')}}
+async function alOcc(slot){if(!alOn()||!net.ok)return;const o=(net.occ||[]).find(x=>x.slot===slot);if(!o)return;
+ try{const r=await rpc('alliance_occasion',{j:G.me,s:slot});if(!r){toast(o.pris?'Déjà acheté par un cousin':'Pas assez dans la caisse, ou un cousin a été plus rapide');await alTick();return}post(meN()+' achète un '+FT[o.type].n.toLowerCase()+' d\'occasion ('+Math.round(o.usure)+' % d\'usure) pour '+fmt(o.prix,0)+' € 🚛');toast('Camion d\'occasion ajouté à la flotte');await alTick()}catch(e){toast('Achat impossible pour l\'instant')}}
 async function alBuy(t){
  if(!alOn()||!net.ok)return;t=FT[t]?t:'semi';
  try{const r=await rpc('alliance_acheter2',{j:G.me,t});if(!r){toast('Pas assez dans la caisse : il faut '+fmt(FT[t].prix,0)+' €');return}post(meN()+' achète un '+FT[t].n.toLowerCase()+' pour l\'alliance 🚛');toast('Nouveau camion pour l\'alliance !');await alTick()}
  catch(e){toast('Achat impossible : '+(e.message||'pas de connexion'))}
  renderAl();
 }
+function occH(A){const o=net.occ;if(!Array.isArray(o)||!o.length)return '';const fin=Date.parse(o[0].fin)-Date.now();
+ return `<div class="small" style="margin-top:8px"><b>Occasion</b> · nouvelles offres dans ${dur(Math.max(0,Math.ceil(fin/1000)))} · un camion usé met plus de temps chez les clients (jusqu'à +50 %)</div><div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${o.map(x=>`<button data-n="alocc" data-k="${x.slot}" ${x.pris||A.caisse<x.prix?'disabled':''}>${FT[x.type].n} · ${FT[x.type].cap} pal.<br><span class="small">usure ${Math.round(x.usure)} %<br>${x.pris?'vendu':fmt(x.prix,0)+' €'}</span></button>`).join('')}</div>`}
 function renderAl(){
  const el=document.getElementById('alcard');if(!el)return;el.hidden=!G.me;if(el.hidden)return;
  const body=document.getElementById('albody');
@@ -1394,19 +1406,19 @@ function renderAl(){
    else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q';cat='dech'}
    else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap';cat='retour'}}
   else{st='libre · au dépôt';cls='lb';cat='libre'}
-  return{i:i+1,ty:FT[x.type]?FT[x.type].n:'Camion',st,cls,cat,me:me&&cat!=='libre'&&cat!=='retour',free:cat==='libre'}});
+  return{id:x.id,us:Math.round(+x.usure||0),pv:FT[x.type]?Math.round(FT[x.type].prix*.6*(1-(+x.usure||0)/100)):0,i:i+1,ty:FT[x.type]?FT[x.type].n:'Camion',st,cls,cat,me:me&&cat!=='libre'&&cat!=='retour',free:cat==='libre'}});
  const libres=fl.filter(x=>x.free).length,by={};let pr=0;for(const d of A.dons){if(d.source==='prime')pr+=+d.montant;else by[d.joueur]=(by[d.joueur]||0)+ +d.montant}
  const wait=G.sites.some(s=>s.noTr);
  const html=`<div class="st"><span>Caisse commune</span><b>${fmt(A.caisse,0)} €</b><span>Camions</span><b>${fl.length} · ${libres} libre${libres>1?'s':''}</b><span>Gasoil par trajet</span><b>${AL.gas} €</b></div>`
   +(fl.length?(()=>{const CAT={libre:['libres','#9aa0a6'],vide:['à vide vers vous','#8e5bd6'],quai:['à quai','var(--acc)'],route:['en route','var(--ok)'],dech:['en déchargement','#f0a030'],retour:['retour au dépôt','#5b6b7a']},n={};fl.forEach(x=>n[x.cat]=(n[x.cat]||0)+1);
-   const line=x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>${x.ty} ${x.i}</span><span class="small">${x.st}</span></div>`,mine=fl.filter(x=>x.me);
+   const line=x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>${x.ty} ${x.i}<br><span class="small">usure ${x.us} %</span></span><span class="small">${x.st}${x.free&&A.fl.length>3?`<br><button class="alt sellb" data-n="alsell" data-k="${x.id}">Revendre · ${fmt(x.pv,0)} €</button>`:''}</span></div>`,mine=fl.filter(x=>x.me);
    return `<div class="alsum">${Object.keys(CAT).filter(k=>n[k]).map(k=>`<span><i style="background:${CAT[k][1]}"></i>${n[k]} ${CAT[k][0]}</span>`).join('')}</div><div class="aldots">${fl.map(x=>`<i title="Camion ${x.i} · ${x.st}" style="background:${CAT[x.cat][1]}"></i>`).join('')}</div>`
     +`<div class="small"><b>Tes camions</b></div>`+(mine.length?`<div class="allist">${mine.map(line).join('')}</div>`:'<div class="small">Aucun camion en route pour toi en ce moment.</div>')
     +`<details class="alall"${renderAl.open?' open':''}><summary>Voir toute la flotte (${fl.length})</summary><div class="allist">${fl.map(line).join('')}</div></details>`})():'<div class="small dinfo">Aucun camion : sans camion, pas de navette ni d\'événement. Remplissez la caisse et achetez le premier !</div>')
   +((A.file||[]).length?`<div class="small dinfo"><b>File d'attente des camions</b> (dans l'ordre des demandes) : ${A.file.map((f,i)=>(i+1)+'. '+(WHO[f.joueur]?WHO[f.joueur].n:f.joueur)+(f.joueur===G.me?' (toi)':'')).join(' · ')}</div>`:'')
   +(wait||net.alWhy?`<div class="small dinfo" style="color:var(--warn,#c62828)">⏳ Un envoi est prêt mais ${G.sites.some(s=>s.noTr===2)&&!net.alWhy?'un camion de l\'alliance arrive à vide vers toi':net.alWhy==='caisse'?'la caisse n\'a plus de quoi payer le gasoil':net.alWhy==='file'?'un cousin a demandé un camion avant toi : tu es dans la file':'aucun camion de l\'alliance n\'est libre'}.</div>`:'')
   +`<div class="small">Verser de ton argent (tu as ${fmt(G.money,0)} €)</div><div class="row2"><button class="alt" data-n="aldon" data-k="1000">1 000 €</button><button class="alt" data-n="aldon" data-k="10000">10 000 €</button><button class="alt" data-n="aldon" data-k="50000">50 000 €</button></div>`
-  +`<div class="small"><b>Acheter un camion</b> (expéditions clients, navettes, événements)</div><div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.keys(FT).map(t=>`<button data-n="albuy" data-k="${t}" ${A.caisse<FT[t].prix?'disabled':''}>${FT[t].n} · ${FT[t].cap} pal.<br><span class="small">${fmt(FT[t].prix,0)} €</span></button>`).join('')}</div>`
+  +`<div class="small"><b>Acheter un camion</b> (expéditions clients, navettes, événements)</div><div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.keys(FT).map(t=>`<button data-n="albuy" data-k="${t}" ${A.caisse<FT[t].prix?'disabled':''}>${FT[t].n} · ${FT[t].cap} pal.<br><span class="small">${fmt(FT[t].prix,0)} €</span></button>`).join('')}</div>`+occH(A)
   +`<div class="small"><b>Quais de l'alliance</b> : une porte en plus chez chacun, où les camions de l'alliance emportent les palettes clients en trop (${Math.round(QACOM*100)} % de la vente pour la caisse).</div><div class="row2">${Object.keys(WHO).map(j=>{const pj=net.players.find(x=>x.id===j),on=pj&&+pj.quai_al>0;return on?`<button class="alt" disabled>✓ ${WHO[j].n}</button>`:`<button class="alt" data-n="alquai" data-k="${j}" ${A.caisse<QAP?'disabled':''}>${WHO[j].n} · ${fmt(QAP,0)} €</button>`}).join('')}</div>`
   +`<div class="small">Versements : ${Object.keys(WHO).map(j=>WHO[j].n+' '+fmt(by[j]||0,0)+' €').join(' · ')}${pr?' · primes d\'événements '+fmt(pr,0)+' €':''}</div>`;
  if(body._h!==html){const d=body.querySelector('.alall');if(d)renderAl.open=d.open;body.innerHTML=html;body._h=html;const d2=body.querySelector('.alall');if(d2)d2.addEventListener('toggle',()=>{renderAl.open=d2.open})}
@@ -1722,6 +1734,8 @@ document.addEventListener('click',e=>{
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
  else if(a==='aldon')alDon(+k);
  else if(a==='albuy')alBuy(k);
+ else if(a==='alsell')alSell(+k);
+ else if(a==='alocc')alOcc(k);
  else if(a==='alquai'){if(confirm('Installer un quai de l\'alliance chez '+WHO[k].n+' pour '+fmt(QAP,0)+' € pris dans la caisse ?'))rpc('alliance_quai',{j:G.me,cible:k}).then(r=>{if(r){post(meN()+' installe un quai de l\'alliance chez '+WHO[k].n+' 🏗️');toast('Quai de l\'alliance installé chez '+WHO[k].n);sync()}else toast('Pas assez dans la caisse, ou déjà installé')}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}
  else if(a==='offtake')offTake(+k);
  else if(a==='need'){const v=needPal();G.need=v;G.needInit=v;G.needAt=Date.now();G.needDirty=true;G.needC=needCl();if(v)post(meN()+' demande '+v+' palettes '+C[G.needC].n);save();sync()}
