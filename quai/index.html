@@ -281,7 +281,7 @@ nav .dot.on{display:block}
 .allist .pr{display:grid;grid-template-columns:28px auto minmax(0,1fr);gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
 #albody{display:grid;gap:8px;margin-top:8px}
 .ev1{border:2px solid #ff8f00;border-radius:12px;padding:10px;display:grid;gap:8px;margin-top:8px}
-.ev1.rush{border-color:#f5c400;background:#fff8d6}
+.ev1.rush{border-color:#f5c400;background:rgba(245,196,0,.10);box-shadow:0 0 0 1px rgba(245,196,0,.25) inset}
 .pend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:13px;margin-top:6px}
 .pend button{padding:6px 10px;min-height:0}
 button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
@@ -1263,7 +1263,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='107';
+const APPV='108';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1290,6 +1290,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:9,t:'Rush plus lisible',l:['La carte des événements Rush ⚡ n\'a plus ce fond crème illisible : fond sombre avec un liseré jaune, comme le reste du jeu']},
  {id:8,t:'Parking expédition',l:['Sous le plan des quais : les camions de l\'alliance qui viennent pour toi, à quai (avec le client et le chargement), au parking en attente d\'une porte, ou en route avec le temps d\'arrivée']},
  {id:7,t:'Camions de l\'alliance plus fluides',l:['Parking d\'expédition : quand ta porte est occupée et que des palettes attendent, le camion suivant est appelé à l\'avance et patiente près de la porte','Plus d\'attente de 15 s après le départ d\'un camion de l\'alliance : le suivant se met à quai tout de suite','Un camion bloqué « en attente d\'une porte » qui n\'était plus suivi par le jeu est remis en service automatiquement']},
  {id:6,t:'Moins de pertes en attendant les camions',l:['Quand une porte attend un camion de l\'alliance, les commandes qui débordent ne coûtent plus de pénalité (elles comptent comme rupture)','La porte affiche la vraie capacité du camion à quai (14, 33 ou 44 palettes) au lieu de 26']},
