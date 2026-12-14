@@ -67,7 +67,7 @@ header h1{font:800 24px/1 "Barlow Condensed",system-ui,sans-serif;margin:0;color
 .sites button{flex:none;min-height:36px;padding:4px 12px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .sites button.on{background:var(--asph);color:var(--yel);border-color:var(--asph)}
 #pleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin:6px 0 2px}#pleg span{display:flex;align-items:center;gap:5px}.chip .cdot{margin-right:5px}
-#yard{flex-direction:column;align-items:stretch}.ychip{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;gap:8px;text-align:left;background:var(--line);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;min-height:44px;color:var(--ink)}.ychip b{min-width:16px}.ychip .cdot{margin-top:3px}.ychip.late{background:var(--acc);color:#fff}.ychip.first{outline:2px solid var(--yel)}
+#yard{flex-direction:column;align-items:stretch}.ychip{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;gap:8px;text-align:left;background:var(--line);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;min-height:44px;color:var(--ink)}.ychip b{min-width:16px}.ychip .cdot{margin-top:3px}.ychip.late{background:var(--acc);color:#fff}.ychip.late .small{color:#fff;opacity:.9}.ychip.first{outline:2px solid var(--yel)}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
 nav button{background:none;color:var(--mute);border-radius:10px;font-size:13px;padding:6px 1px;min-height:62px;gap:4px;position:relative}
 nav button svg{width:28px;height:28px}
@@ -135,6 +135,13 @@ nav .dot.on{display:block}
 <section class="tab" id="t-quais">
 <h2>Les quais</h2>
 <p class="sub">Touche une porte pour voir son détail, la réparer ou la construire.</p>
+<div class="card block">
+<div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
+<div class="small" style="margin-bottom:6px">Dans l'ordre de passage. Touche un camion pour le faire entrer en premier.</div><div class="yard" id="yard"></div>
+<div class="small" data-t="yardinfo"></div>
+<div class="small" data-t="rdvinfo"></div>
+<div class="prepw"><button data-a="call"><span data-t="calll"></span></button><button class="prepc" data-n="expopen" aria-label="Choisir le client du camion express">▾</button></div>
+</div>
 <div class="card block plan">
 <svg id="plan" viewBox="0 0 380 500" role="img" aria-label="Plan de l'entrepôt vu de dessus"></svg>
 <div class="pleg" id="pleg"></div>
@@ -148,13 +155,6 @@ nav .dot.on{display:block}
 </div>
 </div>
 <div class="card block chain"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">en palettes par minute</span></div><div id="chain"></div></div>
-<div class="card block">
-<div class="dhead"><h3>Parking poids lourds</h3><span data-t="yardn"></span></div>
-<div class="small" style="margin-bottom:6px">Dans l'ordre de passage. Touche un camion pour le faire entrer en premier.</div><div class="yard" id="yard"></div>
-<div class="small" data-t="yardinfo"></div>
-<div class="small" data-t="rdvinfo"></div>
-<button data-a="call"><span data-t="calll"></span></button>
-</div>
 <div class="card block">
 <h3>Programmation des réceptions</h3>
 <div class="small">Choisis combien de camions tu acceptes à chaque shift. Fais rentrer du stock la nuit pour attaquer le matin, ou lève le pied quand une équipe est réduite.</div>
@@ -384,7 +384,7 @@ button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 .reset{margin-top:16px;font-size:13px}
 #toast{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--asph);color:var(--yel);padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;max-width:92vw;width:max-content;box-shadow:0 4px 14px #0004;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
 .qa{position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 8px;background:var(--bg);border-top:2px solid var(--line)}
-.qa button{min-height:50px;background:var(--asph);color:var(--yel);font-size:15px}.prepw{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px}.prepw [data-a=prep]{border-radius:10px 0 0 10px}.prepw .prepc{border-radius:0 10px 10px 0;padding:0;font-size:18px}.qa .pl{font-size:11px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qa button{min-height:50px;background:var(--asph);color:var(--yel);font-size:15px}.prepw{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px}.prepw>button:first-child{border-radius:10px 0 0 10px}.prepw .prepc{border-radius:0 10px 10px 0;padding:0;font-size:18px}.qa .pl{font-size:11px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 body.qa-on{padding-bottom:166px}
 #toast.show{opacity:1}
 </style>
@@ -444,6 +444,7 @@ body.qa-on{padding-bottom:166px}
 </nav>
 <div id="toast"></div>
 <div class="pop" id="pop" hidden><div><b id="popt"></b><div class="small" id="popd"></div></div><div class="row2"><button data-n="popgo">Envoyer</button><button class="alt" data-n="popno">Plus tard</button></div></div>
+<div class="who" id="expm" hidden><div class="whob" style="max-height:88vh;overflow:auto"><h2>Camion express pour quel client ?</h2><p class="small">Sans choix, le camion vient pour le client le plus urgent.</p><div id="expl" style="display:grid;gap:6px"></div><button class="alt" data-n="expx">Fermer</button></div></div>
 <div class="who" id="pickm" hidden><div class="whob" style="max-height:88vh;overflow:auto"><h2>Préparer pour quel client ?</h2><p class="small">Le client choisi passe devant les autres pendant 1 min. Sans choix, la préparation reste automatique et équitable.</p><div id="pickl" style="display:grid;gap:6px"></div><button class="alt" data-n="pickx">Fermer</button></div></div>
 <div class="who" id="settings" hidden><div class="whob" style="max-height:88vh;overflow:auto"><h2>Réglages</h2>
 <div class="small" id="setv"></div>
@@ -700,6 +701,10 @@ function yScore(y){if(y.id===undefined){S.yid=(S.yid||0)+1;y.id=S.yid}
 function yardOrder(){return S.yard.map((y,i)=>[i,yScore(y)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 // raison affichée à côté du camion
 function yWhy(y){const c=y.c;if(S.yfirst===y.id)return 'choisi';if(y.w>WAITMAX-20)return 'attend trop';if(c>=0&&c<NC){if(doorNeed()[c]>S.sk[c]+1e-6)return 'camion à quai sans stock';if(S.cpr[c]===1)return 'prioritaire';const dm=Math.max(.1,C[c].dem*1.4**S.cv[c]);if(S.sk[c]/dm<10)return 'stock bas'}return ''}
+// client du camion express : choix manuel, sinon le plus urgent
+function expUrg(c){let v=0;if(doorNeed()[c]>S.sk[c]+1e-6)v+=500;if(S.cpr[c]===1)v+=200;if(S.cpr[c]<0)v-=100;const dm=Math.max(.1,C[c].dem*1.4**S.cv[c]);return v+Math.max(0,100-Math.min(100,S.sk[c]/dm))}
+function expAuto(){const ids=C.map((c,j)=>j).filter(j=>S.c[j]);return ids.reduce((b,x)=>expUrg(x)>expUrg(b)?x:b,ids[0])}
+function expC(){return S.expPick>=0&&S.c[S.expPick]?S.expPick:expAuto()}
 function rdAdd(n){const t=S.bk.reduce((a,b)=>a+b,0)||1;for(let i=0;i<NC;i++)S.rd[i]+=n*(t>1?S.bk[i]/t:1/NC)}
 // prendre des palettes prêtes pour un camion client : les clients prioritaires d'abord, puis au prorata. Renvoie la valeur.
 function rdTake(n,mx){let v=0;for(const lvl of [1,0]){const ids=[...Array(NC).keys()].filter(i=>S.rd[i]>1e-9&&(lvl===1?S.cpr[i]===1:S.cpr[i]!==1));let tot=ids.reduce((a,i)=>a+S.rd[i],0);if(tot<=0)continue;const take=Math.min(n,tot);for(const i of ids){const d=take*S.rd[i]/tot;S.rd[i]-=d;v+=d*C[i].px;S.cs[i].o+=d;if(mx)mx[i]+=d}n-=take;if(n<=1e-9)break}return v}
@@ -958,7 +963,7 @@ function act(a,k,i){
   case 'prioall':{const o=[...prOf(+k)];S.dout.forEach((_,j)=>S.dpr[j]=[...o]);toast('Priorité appliquée à toutes les portes d\'expédition');break}
   case 'rp':S.rp[+i]=+k;break;
   case 'tg':S.tg=+k;break;
-  case 'call':{if(S.cd>0||S.yard.length>=capY())break;const ids=C.map((c,j)=>j).filter(j=>S.c[j]);const j=ids.reduce((b,x)=>C[x].pal>C[b].pal?x:b,ids[0]);const c=C[j];S.yard.push({p:c.pal,tot:c.pal,x:S.lv.xdz?Math.round(c.pal*c.xd):0,w:0,c:j});S.cd=callCd();toast('Camion express en route : '+c.pal+' palettes de '+c.n);break}
+  case 'call':{if(S.cd>0||S.yard.length>=capY())break;const j=expC();S.expPick=-1;const c=C[j];S.yard.push({p:c.pal,tot:c.pal,x:S.lv.xdz?Math.round(c.pal*c.xd):0,w:0,c:j});S.cd=callCd();toast('Camion express en route : '+c.pal+' palettes de '+c.n);break}
   case 'grow':{const j=+k;if(S.c[j]&&pay(growCost(j))){S.cv[j]++;toast(C[j].n+' : volume ×'+fmt(1.4**S.cv[j],2))}break}
   case 'sign':{const j=+k;if(!S.c[j]&&svc()>=C[j].svc&&pay(C[j].cost)){S.c[j]=1;S.nx[j]=C[j].every*.5;toast('Contrat signé : '+C[j].n);post(meN()+' signe '+C[j].n)}break}
   case 'site':G.cur=+k;S=G.sites[G.cur];buildDocks();buildSites();break;
@@ -987,6 +992,7 @@ const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</spa
 const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
 let inc=0,seenAff=new Set();
 function renderS2(){
+ {const em=document.getElementById('expm');if(em&&!em.hidden){setH(document.getElementById('expl'),`<button class="alt pickb" data-n="exp" data-k="-1"><span></span><span><b>Automatique · le plus urgent</b><br><span class="small">En ce moment : ${C[expAuto()].n}</span></span><span class="small">${S.expPick<0?'actuel':''}</span></button>`+C.map((c,i)=>{if(!S.c[i])return '';const dm=Math.max(.1,c.dem*1.4**S.cv[i]),t=S.sk[i]/dm;return `<button class="alt pickb" data-n="exp" data-k="${i}" style="border-color:${S.expPick===i?'var(--yel)':c.col}"><i class="cdot" style="background:${c.col};width:12px;height:12px"></i><span><b>${c.n}</b><br><span class="small">${c.pal} pal. par camion${doorNeed()[i]>S.sk[i]+1e-6?' · camion à quai sans stock':S.cpr[i]>0?' · prioritaire':''}</span></span><span class="small"><b>stock ${fmt(S.sk[i],0)}</b><br>${t<1?'moins d\'1 min':'≈ '+fmt(t,0)+' min'}</span></button>`}).join(''))}}
  {const l=document.getElementById('prepl');if(l){const t=S.pick>=0&&S.pickT>0?C[S.pick].n.split(' ')[0]+' · '+Math.ceil(S.pickT)+' s':'auto';if(l.textContent!==t)l.textContent=t}}
  {const el=document.getElementById('pleg');if(el)setH(el,C.map((c,i)=>S.c[i]?`<span><i class="cdot" style="background:${c.col}"></i>${c.n.split(' ')[0]}</span>`:'').join(''))}
  const now=Date.now(),sig=[...Array(NC).keys()].filter(i=>S.c[i]);
@@ -1092,7 +1098,7 @@ function update(){renderS2();if(!document.getElementById('t-al').hidden){renderA
  document.querySelectorAll('button[data-a=rp]').forEach(b=>b.classList.toggle('on',S.rp[+b.dataset.i]===+b.dataset.k));
  document.querySelectorAll('button[data-a=tg]').forEach(b=>b.classList.toggle('on',S.tg===+b.dataset.k));
  T.tginfo='Les clients livrent plus tant que ton stock est sous '+Math.round(capR()*TG[S.tg].v)+' palettes, et ralentissent au-delà. Plus de stock = plus de stockage facturé, mais racks pleins plus vite.';
- T.calll=S.cd>0?'Camion express dans '+Math.ceil(S.cd)+' s':S.yard.length>=capY()?'Parking plein':'Appeler un camion express';
+ {const j=expC(),c=C[j];T.calll=S.cd>0?'Camion express dans '+Math.ceil(S.cd)+' s':S.yard.length>=capY()?'Parking plein':'Camion express · '+c.n.split(' ')[0]+' · '+c.pal+' pal.'+(S.expPick>=0?' (choisi)':'')}
  T.payinfo='Masse salariale en ce moment : '+fmt((payR()+adminR())*60,0)+' €/min'+(S.lv.ord?', dont '+fmt(adminR()*60,0)+' €/min pour l\'ordonnanceur.':'.');
  // améliorations
  const U=(a,lv,now,next,btn)=>{T['ul-'+a]=lv;T['ud-'+a]=now+(next?' → '+next:'');T['ub-'+a]=btn};
@@ -1203,7 +1209,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='8';
+const APPV='9';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1230,6 +1236,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:8,t:'Camion express : le bon client',l:['Le parking poids lourds passe au-dessus du plan de l\'entrepôt, dans l\'onglet Quais','Le camion express vient maintenant pour le client le plus urgent : camion à quai sans stock, puis prioritaire, puis le stock qui tient le moins','Le bouton affiche le client et le nombre de palettes avant d\'appeler','La petite flèche ▾ à côté permet de choisir un autre client pour le prochain appel']},
  {id:7,t:'Racks par client',l:['Dans l\'onglet Quais, chaque client a ses propres colonnes de racks, entourées de sa couleur','Quand tu prépares un client, ce sont ses colonnes qui baissent']},
  {id:6,t:'Préparation sans limite des portes, bouton plus simple',l:['Plus de limite des portes : on prépare pour chaque client tant que la zone de préparation a de la place','Préparer prépare tout de suite, sans redemander le client','La petite flèche ▾ à côté ouvre le choix du client (1 min en premier) ou le retour en automatique','Sous Préparer, tu vois le mode en cours : auto, ou le client choisi et le temps qui reste']},
  {id:5,t:'Le parking passe en ordre malin',l:['Le prochain camion à décharger n\'est plus forcément le premier arrivé : d\'abord celui qui va passer en surestarie, puis le client qui a un camion à quai sans stock, puis un prioritaire, puis le client dont le stock tient le moins','Dans le parking, la liste est dans l\'ordre de passage, avec la raison sous le camion','Touche un camion pour le faire entrer en premier à la prochaine porte libre. Retouche-le pour revenir à l\'automatique','Attention : faire passer un camion devant fait attendre les autres, et la surestarie reste payante']},
@@ -1619,6 +1626,9 @@ document.addEventListener('click',e=>{
  else if(a==='pick'){const i=+k;S.pick=i;S.pickT=i>=0?60:0;document.getElementById('pickm').hidden=true;if(i>=0){prep(S.fiab/100);toast('Préparation : '+C[i].n+' passe en premier pendant 1 min')}else toast('Préparation automatique, camion par camion')}
  else if(a==='yfirst'){const id=+k;S.yfirst=S.yfirst===id?null:id;const y=S.yard.find(x=>x.id===id);toast(S.yfirst===id?(y&&y.c>=0&&y.c<NC?C[y.c].n:'Ce camion')+' entre en premier à la prochaine porte libre':'Ordre automatique rétabli');save();update()}
  else if(a==='pickopen'){document.getElementById('pickm').hidden=false;renderS2()}
+ else if(a==='expopen'){document.getElementById('expm').hidden=false;renderS2()}
+ else if(a==='expx')document.getElementById('expm').hidden=true;
+ else if(a==='exp'){S.expPick=+k;document.getElementById('expm').hidden=true;save();update()}
  else if(a==='pickx')document.getElementById('pickm').hidden=true;
  else if(a==='trrefuse'){const t=net.tr.find(x=>String(x.id)===String(k));if(t&&confirm('Refuser les camions de '+WHO[t.de].n+' pas encore partis ? Ceux déjà en route arrivent quand même.')){const pt=+t.camions_partis||0;sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:Math.min(t.palettes,pt*TRK)})}).then(()=>{post(meN()+' refuse la suite de l\'envoi de '+WHO[t.de].n+' (plus de place)');toast('Suite refusée : '+(t.camions-pt)+' camion'+(t.camions-pt>1?'s':'')+' annulé'+(t.camions-pt>1?'s':''));sync()}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}}
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
