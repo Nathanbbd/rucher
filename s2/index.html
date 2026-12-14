@@ -471,7 +471,7 @@ const C=[
  {n:'Électro Plus',col:'#4a90e2',d:'Volumineux, flux régulier.',pal:33,every:90,dem:16,px:1.1,xd:0,cost:15000,svc:85,cyc:60,len:15,pm:1.8},
  {n:'Pharma Santé',col:'#2ec4a0',d:'Petits camions fréquents, très bien payé.',pal:12,every:50,dem:10,px:1.5,xd:0,cost:40000,svc:92,cyc:90,len:12,pm:1.6},
  {n:'Mode & Cie',col:'#9b6dff',d:'Collections : pics de soldes.',pal:26,every:70,dem:20,px:1.1,xd:0,cost:120000,svc:90,cyc:55,len:18,pm:2.2},
- {n:'Brico Pro',col:'#b58a5a',d:'Palettes lourdes, flux soutenu.',pal:33,every:60,dem:30,px:.9,xd:0,cost:400000,svc:93,cyc:80,len:20,pm:1.7}
+ {n:'Brico Pro',col:'#a3d95b',d:'Palettes lourdes, flux soutenu.',pal:33,every:60,dem:30,px:.9,xd:0,cost:400000,svc:93,cyc:80,len:20,pm:1.7}
 ];
 const NC=C.length;
 // pic d'un client : même calendrier pour tout le monde (calculé sur l'heure réelle)
@@ -682,7 +682,7 @@ const readyCap=()=>Math.min(capZ(),Math.max(outC()*S.dout.length,2*doorCap()));
 function skTake(n){while(n>1e-9){let j=0;for(let i=1;i<NC;i++)if(S.sk[i]>S.sk[j])j=i;const d=Math.min(n,S.sk[j]);if(d<=1e-9)break;S.sk[j]-=d;n-=d}}
 function skAdd(n,c){S.sk[c>=0&&c<NC?c:0]+=n}
 // palettes prêtes rendues (camion client qui repart vide) : réparties comme les commandes
-const ccol=c=>c>=0&&c<NC?C[c].col:'#8e5bd6';
+const ccol=c=>c>=0&&c<NC?C[c].col:'#9aa0a6';
 function dmx(k){S.dmx=S.dmx||[];return S.dmx[k]=S.dmx[k]||clArr(0)}
 function rdBack(k,v){if(S.dcl)S.dcl[k]=-1;const m=dmx(k);let u=0;for(let i=0;i<NC;i++){S.rd[i]+=m[i];u+=m[i];m[i]=0}if(v-u>1e-9)rdAdd(v-u)}
 function doorCl(k){S.dcl=S.dcl||[];const c=S.dcl[k];if(c>=0&&c<NC)return c;
@@ -694,11 +694,20 @@ function rdAdd(n){const t=S.bk.reduce((a,b)=>a+b,0)||1;for(let i=0;i<NC;i++)S.rd
 // prendre des palettes prêtes pour un camion client : les clients prioritaires d'abord, puis au prorata. Renvoie la valeur.
 function rdTake(n,mx){let v=0;for(const lvl of [1,0]){const ids=[...Array(NC).keys()].filter(i=>S.rd[i]>1e-9&&(lvl===1?S.cpr[i]===1:S.cpr[i]!==1));let tot=ids.reduce((a,i)=>a+S.rd[i],0);if(tot<=0)continue;const take=Math.min(n,tot);for(const i of ids){const d=take*S.rd[i]/tot;S.rd[i]-=d;v+=d*C[i].px;S.cs[i].o+=d;if(mx)mx[i]+=d}n-=take;if(n<=1e-9)break}return v}
 // répartition de la préparation : équitable selon les commandes, ×4 pour un prioritaire, rien pour un client en pause, tout pour le client choisi
-function prepAlloc(n){const out=clArr(0);let left=n;
+// Besoin des remorques à quai : ce qu'il manque pour les remplir, moins ce qui est déjà prêt.
+function doorNeed(){const oc=outC(),nd=clArr(0);(S.dcl||[]).forEach((c,k)=>{if(c>=0&&c<NC&&k<S.dout.length&&!S.dtr[k]&&S.dgap[k]===0)nd[c]+=Math.max(0,oc-S.dout[k])});for(let i=0;i<NC;i++)nd[i]=Math.max(0,nd[i]-S.rd[i]);return nd}
+function prepAlloc(n){const out=clArr(0);let left=n;const can=i=>S.cpr[i]>=0?Math.max(0,Math.min(S.bk[i],S.sk[i])-out[i]):0;
+ // 1. le client choisi au bouton Préparer
+ if(S.pick>=0&&S.pick<NC){const d=Math.min(left,Math.max(0,Math.min(S.bk[S.pick],S.sk[S.pick])-out[S.pick]));out[S.pick]+=d;left-=d}
+ // 2. les camions déjà à quai (prioritaires d'abord)
+ {const nd=doorNeed();for(const lvl of [1,0])for(let i=0;i<NC&&left>1e-9;i++){if((S.cpr[i]===1)!==(lvl===1))continue;const d=Math.min(left,nd[i],can(i));out[i]+=d;left-=d}}
+ // 3. un camion complet à la fois : le client le plus pressé jusqu'à une remorque prête
+ {const oc=outC();for(let g=0;g<NC&&left>1e-9;g++){let best=-1,bv=0;for(let i=0;i<NC;i++){if(can(i)<=1e-9||S.rd[i]+out[i]>=oc-1e-6)continue;const v=S.bk[i]*(S.cpr[i]===1?4:1)+(S.rd[i]+out[i])*2;if(v>bv){bv=v;best=i}}if(best<0)break;const d=Math.min(left,can(best),oc-S.rd[best]-out[best]);out[best]+=d;left-=d}}
+ // 4. le reste, au prorata des commandes
  for(let pass=0;pass<3&&left>1e-9;pass++){const w=[...Array(NC).keys()].map(i=>{const cap=Math.min(S.bk[i],S.sk[i])-out[i];if(cap<=1e-9||S.cpr[i]<0)return 0;return S.bk[i]*(S.cpr[i]===1?4:1)*(S.pick===i?50:1)});const tw=w.reduce((a,b)=>a+b,0);if(tw<=0)break;
   let used=0;for(let i=0;i<NC;i++){if(!w[i])continue;const d=Math.min(left*w[i]/tw,Math.min(S.bk[i],S.sk[i])-out[i]);out[i]+=d;used+=d}left-=used;if(used<=1e-9)break}
  return out}
-function prep(n){if(S.inv>0)return 0;n=Math.min(n,S.stock,S.back,(S.back>=backMax()*.9?capZ():readyCap())-S.ready);if(n<=0)return 0;{const a=prepAlloc(n);n=a.reduce((x,y)=>x+y,0);if(n<=1e-9)return 0;for(let i=0;i<NC;i++){S.sk[i]-=a[i];S.bk[i]-=a[i];S.rd[i]+=a[i]}}S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
+function prep(n){if(S.inv>0)return 0;{const D=doorNeed().reduce((a,b)=>a+b,0);n=Math.min(n,S.stock,S.back,Math.max((S.back>=backMax()*.9?capZ():readyCap())-S.ready,Math.min(D,capZ()-S.ready)))}if(n<=0)return 0;{const a=prepAlloc(n);n=a.reduce((x,y)=>x+y,0);if(n<=1e-9)return 0;for(let i=0;i<NC;i++){S.sk[i]-=a[i];S.bk[i]-=a[i];S.rd[i]+=a[i]}}S.stock-=n;S.back-=n;S.ready+=n;S.st.prPal=(S.st.prPal||0)+n;if(S===G.sites[0]&&G.repr){let r=n;for(const k in G.repr){const d=Math.min(r,G.repr[k]);G.repr[k]-=d;r-=d;if(G.repr[k]<1)delete G.repr[k]}}S.fiab=Math.max(60,S.fiab-.004*n);return n}
 function treat(n){n=Math.min(n,S.lit,Math.max(0,capR()-S.stock));if(n<=0)return 0;S.lit-=n;S.stock+=n;{let j=0;for(let i=1;i<NC;i++)if(S.sk[i]>S.sk[j])j=i;S.sk[j]+=n}S.st.litT+=n;return n}
 
 function stepSite(dt){
@@ -795,10 +804,10 @@ function buildPlan(){
  let si='<g id="sideIn">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);si+=`<g data-pick="in-${k}"><rect x="-62" y="${y-12}" width="74" height="40" fill="transparent"/><text id="il${k}" x="-22" y="${y-3}" text-anchor="middle"></text><rect id="ic${k}" x="-58" y="${y}" width="12" height="24" rx="3" fill="var(--yel)"/><rect id="it${k}" x="-46" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("ip"+k,34)}<rect id="id${k}" x="5" y="${y}" width="5" height="24" rx="1"/></g>`}P.push(si+'</g>');
  P.push('<rect x="10" y="147" width="360" height="252" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/>');
  const zone=(id,x,y,w,h,c,t)=>{let z=`<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/><text id="${id}t" x="${x+8}" y="${y+14}"></text>`;for(let i=0;i<12;i++)z+=`<rect id="${id}s${i}" x="${x+8+i*13}" y="${y+21}" width="11" height="11" rx="2" fill="${c}"/>`;return z+'</g>'};
- P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--xd)'));
- for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/><rect id="rv${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="#8e5bd6" opacity=".55"/>`)}
+ P.push(zone('zr',22,156,168,40,'#e53935'),zone('zx',196,156,162,40,'var(--mute)'));
+ for(let c=0;c<11;c++){const x=26+c*31;P.push(`<rect id="rc${c}" x="${x}" y="206" width="12" height="104" rx="2" fill="none" stroke="var(--mute)"/><rect id="rf${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="var(--pal)"/><rect id="rv${c}" x="${x+2}" y="208" width="8" height="0" rx="1" fill="#ffffff" opacity=".25"/>`)}
  P.push('<text id="rkt" x="22" y="326" class="m"></text>');
- P.push(zone('zp',22,334,168,40,'#1D9E75'),zone('ze',196,334,162,40,'var(--acc)'));
+ P.push(zone('zp',22,334,168,40,'var(--mute)'),zone('ze',196,334,162,40,'var(--mute)'));
  let so='<g id="sideOut">';for(let j=0;j<4;j++){const k=8+j,y=sideY(j);so+=`<g data-pick="out-${k}"><rect x="368" y="${y-12}" width="76" height="52" fill="transparent"/><rect id="od${k}" x="370" y="${y}" width="5" height="24" rx="1"/><rect id="ot${k}" x="376" y="${y}" width="50" height="24" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${hs("op"+k,26)}<rect id="oc${k}" x="426" y="${y}" width="12" height="24" rx="3" fill="var(--acc)"/><text id="ol${k}" x="401" y="${y-3}" text-anchor="middle"></text><text id="om${k}" x="401" y="${y+36}" text-anchor="middle" class="m"></text></g>`}P.push(so+'</g>');
  for(let k=0;k<8;k++){const x=dx(k);P.push(`<g data-pick="out-${k}"><rect x="${x-6}" y="396" width="38" height="104" fill="transparent"/><rect id="od${k}" x="${x}" y="399" width="26" height="5" rx="1"/><rect id="ot${k}" x="${x}" y="405" width="26" height="56" rx="2" fill="var(--trl)" stroke="var(--asph)"/>${slots("op"+k,x,26)}<rect id="oc${k}" x="${x-2}" y="461" width="30" height="11" rx="3" fill="var(--acc)"/><text id="ol${k}" x="${x+13}" y="486" text-anchor="middle"></text><text id="om${k}" x="${x+13}" y="498" text-anchor="middle" class="m"></text></g>`)}
  document.getElementById('plan').innerHTML=P.join('');
@@ -817,20 +826,20 @@ function updatePlan(){
   A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
   {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
    const sh=k>=8,sw=48/Math.max(1,Math.ceil(tot/2)),y0=sh?sideY(k-8):0;
-   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?ccol(d.c):'var(--xd)'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?ccol(d.c):'var(--xd)'})}}
-  A('id'+k,{fill:b?RED:own?'var(--yel)':GR});
+   for(let i=0;i<34;i++){const e='ip'+k+'-'+i,on=i<n;vis(e,on);if(on)A(e,sh?{x:(-45+Math.floor(i/2)*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:i<n-nx?ccol(d.c):'#cfd8dc'}:{y:(87+Math.floor(i/2)*st).toFixed(1),height:(st-1).toFixed(1),fill:i<n-nx?ccol(d.c):'#cfd8dc'})}}
+  A('id'+k,{fill:b?RED:own?'#5f6670':GR});
  }
  const nxTr={};for(const k in (S.hold||{}))nxTr[k]=S.dgap[k];
  for(let k=0;k<12;k++){
   const out_=!(k<S.dout.length)&&k>=maxD(S.dout);A('ot'+k,{opacity:out_?.3:1});
   const own=k<S.dout.length,gap=own&&S.dgap[k]>0,b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<outC()/2;
-  vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].col:'var(--acc)'});vis('ot'+k,!own||!gap||sel);
+  vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].col:'#5f6670'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
   {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/outC()*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
    const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0,mx=own?dmx(k):null;
-   const pc=i=>{if(S.dtr[k]||!mx)return 'var(--pal)';let pos=(i+.5)/Math.max(1,n)*v;for(let j=0;j<NC;j++){if(pos<mx[j])return C[j].col;pos-=mx[j]}return 'var(--xd)'};
+   const pc=i=>{if(S.dtr[k]||!mx)return '#9aa0a6';let pos=(i+.5)/Math.max(1,n)*v;for(let j=0;j<NC;j++){if(pos<mx[j])return C[j].col;pos-=mx[j]}return '#cfd8dc'};
    for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:pc(i)}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:pc(i)})}}
-  A('od'+k,{fill:b?RED:own?'var(--acc)':GR});
+  A('od'+k,{fill:b?RED:own?'#5f6670':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
   $('om'+k).textContent=!own?'':S.dtr[k]?(S.dtr[k].to==='evt'?'→ événement':'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin')):gap?dur(Math.ceil(nxTr[k]!==undefined?nxTr[k]:S.dgap[k])).replace(' min ',':').replace(' s','s'):b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
   A('om'+k,{class:warn||b?'w':'m',style:gap&&nxTr[k]!==undefined?'fill:var(--ok);font-weight:800':''});
@@ -843,7 +852,7 @@ function updatePlan(){
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
  const inc=S===G.sites[0]?incoming().sure:0,pj=S.stock+inc;
  for(let c=0;c<11;c++){const on=c<nc;A('rc'+c,{'stroke-dasharray':on?'':'3 3',opacity:on?1:.4});const f=on?Math.max(0,Math.min(1,(S.stock-c*per)/per)):0,g=on?Math.max(0,Math.min(1,(pj-c*per)/per)):0;{let pos=(c+Math.min(f,1)/2)*per,j=0;while(j<NC-1&&pos>=S.sk[j]){pos-=S.sk[j];j++}A('rf'+c,{height:(100*f).toFixed(1),y:(208+100*(1-f)).toFixed(1),fill:f>0?C[j].col:'var(--pal)'})}A('rv'+c,{height:(100*(g-f)).toFixed(1),y:(208+100*(1-g)).toFixed(1)})}
- $('rkt').innerHTML='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' <tspan style="fill:#8e5bd6;font-weight:700">→ '+fmt(pj,0)+' avec les '+fmt(inc,0)+' qui arrivent'+(pj>capR()?' (trop : +'+fmt(pj-capR(),0)+')':'')+'</tspan>':'');
+ $('rkt').innerHTML='Racks · '+fmt(S.stock,0)+' / '+capR()+' palettes'+(inc>=1?' <tspan style="fill:#cfd8dc;font-weight:700">→ '+fmt(pj,0)+' avec les '+fmt(inc,0)+' qui arrivent'+(pj>capR()?' (trop : +'+fmt(pj-capR(),0)+')':'')+'</tspan>':'');
  // détail de la porte choisie
  const box=$('dockinfo');box.hidden=!pick;
  if(pick){const [w,ks]=pick.split('-'),k=+ks,inb=w==='in',own=inb?k<S.din.length:k<S.dout.length;let t,d,brk=0;
@@ -981,7 +990,7 @@ function renderS2(){
 <div class="small">Prêtes</div><div class="segb" style="height:14px">${C.map((c,i)=>S.rd[i]>0?`<i style="width:${S.rd[i]/Math.max(rd,readyCap())*100}%;background:${c.col}"></i>`:'').join('')}</div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:13px">${sig.map(i=>`<span><i class="cdot" style="background:${C[i].col}"></i>${C[i].n.split(' ')[0]} <b>${fmt(S.sk[i],0)}</b> · ${fmt(S.bk[i],0)} cmd</span>`).join('')}</div>`);
  }
- const pm=document.getElementById('pickm');if(!pm.hidden)setH(document.getElementById('pickl'),`<button class="alt pickb" data-n="pick" data-k="-1"><span></span><span><b>Automatique · équitable</b><br><span class="small">Selon les commandes et tes priorités</span></span><span class="small">${S.pick<0?'actuel':''}</span></button>`+sig.map(i=>{const c=C[i],p=pkInfo(i,now),off=S.cpr[i]<0||S.sk[i]<1||S.bk[i]<1;return `<button class="alt pickb" data-n="pick" data-k="${i}" ${off?'disabled':''} style="border-color:${S.pick===i?'var(--yel)':c.col}"><i class="cdot" style="background:${c.col};width:12px;height:12px"></i><span><b>${c.n}</b><br><span class="small">${S.cpr[i]<0?'en pause':S.cpr[i]>0?'prioritaire':'normal'}${p.on?' · en pic':p.next<900?' · pic dans '+dur(Math.ceil(p.next)):''}</span></span><span class="small"><b>${fmt(S.bk[i],0)} cmd</b><br>stock ${fmt(S.sk[i],0)}</span></button>`}).join(''));
+ const pm=document.getElementById('pickm');if(!pm.hidden)setH(document.getElementById('pickl'),`<button class="alt pickb" data-n="pick" data-k="-1"><span></span><span><b>Automatique · camion par camion</b><br><span class="small">D'abord le camion à quai, puis une remorque complète pour le client le plus pressé</span></span><span class="small">${S.pick<0?'actuel':''}</span></button>`+sig.map(i=>{const c=C[i],p=pkInfo(i,now),off=S.cpr[i]<0||S.sk[i]<1||S.bk[i]<1;return `<button class="alt pickb" data-n="pick" data-k="${i}" ${off?'disabled':''} style="border-color:${S.pick===i?'var(--yel)':c.col}"><i class="cdot" style="background:${c.col};width:12px;height:12px"></i><span><b>${c.n}</b><br><span class="small">${S.cpr[i]<0?'en pause':S.cpr[i]>0?'prioritaire':'normal'}${p.on?' · en pic':p.next<900?' · pic dans '+dur(Math.ceil(p.next)):''}</span></span><span class="small"><b>${fmt(S.bk[i],0)} cmd</b><br>stock ${fmt(S.sk[i],0)}</span></button>`}).join(''));
 }
 function update(){renderS2();if(!document.getElementById('t-al').hidden){renderAl();renderOff()}
  const T={},W={},F={},SV={};
@@ -1173,7 +1182,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='4';
+const APPV='5';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1200,6 +1209,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:4,t:'Préparation camion par camion et couleurs plus claires',l:['La préparation sert d\'abord le camion qui est à quai, puis prépare une remorque complète pour le client le plus pressé avant de passer au suivant','Les prioritaires passent toujours devant, et le client choisi au bouton Préparer reste en tête pendant 1 min','Sur le plan, seuls les camions et les palettes portent les couleurs des clients : portes et zones sont en gris pour ne plus se confondre','Brico Pro passe en vert clair pour ne plus ressembler aux palettes en bois']},
  {id:3,t:'Un client par camion',l:['Chaque remorque d\'expédition est réservée à un seul client et prend sa couleur. Elle ne charge que ses palettes','La remorque va au client prioritaire, sinon à celui qui a le plus de palettes prêtes sans camion','Un client avec peu de palettes fait partir des camions moins pleins : à toi de choisir entre remplir et servir vite']},
  {id:2,t:'Les couleurs des clients sur les quais',l:['Sur le plan, chaque camion, chaque palette et chaque colonne de racks prend la couleur de son client','Les commandes et les palettes prêtes sont coloriées par client, et une légende est sous le plan','Au parking, la cabine a la couleur du client et le contour passe en orange ou en rouge quand le camion est en retard','Nouvel onglet Alliance : ce qui arrive aux étapes 2 et 3']},
  {id:1,t:'Bienvenue dans la saison 2 (aperçu)',l:['6 clients de l\'alliance : chacun a son stock, ses commandes et ses pics. Une commande ne se prépare qu\'avec le stock de son client','Onglet Clients : la frise des pics sur l\'heure qui vient, et pour chaque client ses commandes, son stock, son service et sa priorité (En pause, Normal, Prioritaire)','Demander une réception pour un client précis, quand son stock va manquer','Bouton Préparer : choisis le client qui passe en premier pendant 1 min, ou laisse la préparation automatique et équitable','Entrepôt : le stock et les palettes prêtes par couleur de client','Aperçu solo : l\'alliance (navettes, camions, événements) arrive à l\'étape suivante. Ta partie de la saison 1 n\'est pas touchée']}
@@ -1582,7 +1592,7 @@ document.addEventListener('click',e=>{
  else if(a==='send')sendPal();
  else if(a==='cpr'){const [i,v]=k.split(':').map(Number);S.cpr[i]=v;save()}
  else if(a==='ccall'){const i=+k,c=C[i];if(S.cd>0||S.yard.length>=capY()||!S.c[i])return;if(!pay(callC(i)))return;S.yard.push({p:c.pal,tot:c.pal,x:0,w:0,c:i});S.cd=callCd();toast('Réception demandée : '+c.pal+' palettes de '+c.n)}
- else if(a==='pick'){const i=+k;S.pick=i;S.pickT=i>=0?60:0;document.getElementById('pickm').hidden=true;if(i>=0){prep(S.fiab/100);toast('Préparation : '+C[i].n+' passe en premier pendant 1 min')}else toast('Préparation automatique et équitable')}
+ else if(a==='pick'){const i=+k;S.pick=i;S.pickT=i>=0?60:0;document.getElementById('pickm').hidden=true;if(i>=0){prep(S.fiab/100);toast('Préparation : '+C[i].n+' passe en premier pendant 1 min')}else toast('Préparation automatique, camion par camion')}
  else if(a==='pickx')document.getElementById('pickm').hidden=true;
  else if(a==='trrefuse'){const t=net.tr.find(x=>String(x.id)===String(k));if(t&&confirm('Refuser les camions de '+WHO[t.de].n+' pas encore partis ? Ceux déjà en route arrivent quand même.')){const pt=+t.camions_partis||0;sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:Math.min(t.palettes,pt*TRK)})}).then(()=>{post(meN()+' refuse la suite de l\'envoi de '+WHO[t.de].n+' (plus de place)');toast('Suite refusée : '+(t.camions-pt)+' camion'+(t.camions-pt>1?'s':'')+' annulé'+(t.camions-pt>1?'s':''));sync()}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}}
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
