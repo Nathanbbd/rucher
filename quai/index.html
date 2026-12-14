@@ -873,7 +873,7 @@ function updatePlan(){
  const yo=yardOrder();for(let i=0;i<12;i++){vis('pk'+i,i<capY());const y=S.yard[yo[i]];vis('pkt'+i,!!y);A('pkr'+i,{stroke:y&&y.w>WAITMAX?RED:y&&y.w>RDVWIN?'#ff8f00':'var(--line)','stroke-width':y&&y.w>RDVWIN?2:1});if(y)A('pkc'+i,{fill:ccol(y.c)})}
  for(let k=0;k<12;k++){
   const own=k<S.din.length,d=S.din[k],b=own&&S.bin[k]>0,sel=pick==='in-'+k,out=!own&&k>=maxD(S.din);A('it'+k,{opacity:out?.3:1});
-  $('il'+k).textContent=own?'R'+(k+1)+(shutI(k)&&!d?' · fermée':''):'';
+  $('il'+k).textContent=own?'R'+(k+1)+(shutI(k)&&!d?' · fermée':''):'';A('il'+k,{style:own&&shutI(k)&&!d?'fill:#e53935;font-weight:800':''});
   vis('ic'+k,own&&!!d);if(d)A('ic'+k,{fill:ccol(d.c)});vis('it'+k,!own||!!d||sel);
   A('it'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&d?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&d?'var(--trl)':'none'});
   {const tot=own&&d?d.tot:0,n=own&&d?Math.ceil(d.p-1e-6):0,nx=own&&d?Math.ceil(d.x-1e-6):0,st=52/Math.max(1,Math.ceil(tot/2));
@@ -894,7 +894,7 @@ function updatePlan(){
   A('od'+k,{fill:b?RED:own?'#5f6670':GR});
   $('ol'+k).textContent=own?'E'+(k+1):'';
   $('om'+k).textContent=!own?'':shutO(k)&&!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null)?'fermée':wt?wtLab(k):S.dtr[k]?(S.dtr[k].to==='evt'?'→ événement':'→ '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:'cousin')):gap?dur(Math.ceil(nxTr[k]!==undefined?nxTr[k]:S.dgap[k])).replace(' min ',':').replace(' s','s'):b?'panne':dur(Math.max(0,S.dct[k])).replace(' min ',':').replace(' s','s');
-  A('om'+k,{class:warn||b?'w':'m',style:gap&&nxTr[k]!==undefined?'fill:var(--ok);font-weight:800':''});
+  A('om'+k,{class:warn||b?'w':'m',style:shE?'fill:#e53935;font-weight:800':gap&&nxTr[k]!==undefined?'fill:var(--ok);font-weight:800':''});
  }
  const sq=(id,n,t,arr)=>{$(id+'t').textContent=t;let tot=arr?arr.reduce((a,b)=>a+b,0):0;for(let i=0;i<12;i++){vis(id+'s'+i,i<n);if(arr&&tot>0&&i<n){let pos=(i+.5)/n*tot,c=0;while(c<NC-1&&pos>=arr[c]){pos-=arr[c];c++}A(id+'s'+i,{fill:C[c].col})}}};
  sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
@@ -1319,7 +1319,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='118';
+const APPV='119';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
