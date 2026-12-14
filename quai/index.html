@@ -761,7 +761,7 @@ function stepSite(dt){
  treat(qaR()*dt);
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
  if(S.lv.itr)S.fiab=Math.min(100,S.fiab+itrR()*dt);
- const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;{const f=bm/(bm+l);let lp=0,ru=0;for(let i=0;i<NC;i++){const li=S.bk[i]*(1-f);S.bk[i]-=li;S.cs[i].l+=li;if(S.sk[i]<1)ru+=li;else lp+=li}S.st.rupt+=ru;if(lp>0&&!quiet){S.st.lost+=lp;S.sv.l+=lp;pen(4*lp,'penLost')}}}
+ const bm=backMax();if(S.back>bm){const l=S.back-bm;S.back=bm;{const f=bm/(bm+l);let lp=0,ru=0;for(let i=0;i<NC;i++){const li=S.bk[i]*(1-f);S.bk[i]-=li;S.cs[i].l+=li;if(S.sk[i]<1||alWait())ru+=li;else lp+=li}S.st.rupt+=ru;if(lp>0&&!quiet){S.st.lost+=lp;S.sv.l+=lp;pen(4*lp,'penLost')}}}
  for(const [arr,lab] of [[S.bin,'R'],[S.bout,'E']])arr.forEach((b,k)=>{if(b>0){arr[k]=Math.max(0,b-dt);if(arr[k]===0&&S===G.sites[G.cur]&&!quiet)toast('Porte '+lab+(k+1)+' réparée')}else if(!quiet&&arr.length>=2&&Math.random()<brkP()*dt){arr[k]=fixT();S.st.brk++;if(S===G.sites[G.cur])toast('Panne : porte '+lab+(k+1)+' bloquée (niveleur HS)')}});
  S.dout.forEach((_,k)=>{if(S.dgap[k]>0)S.dgap[k]=Math.max(0,S.dgap[k]-dt);else if(alNeed()&&!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null))S.dct[k]=CUT;else S.dct[k]-=dt});
  assignTr();qaStep(dt);
@@ -867,7 +867,7 @@ function updatePlan(){
   const own=k<S.dout.length,wt=own&&alNeed()&&!S.dtr[k]&&S.dgap[k]<=0&&!(S.dfl&&S.dfl[k]!=null),gap=own&&(S.dgap[k]>0||wt),b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<outC()/2;
   vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].col:'#5f6670'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
-  {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/outC()*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
+  {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/dcap(k)*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
    const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0,mx=own?dmx(k):null;
    const pc=i=>{if(S.dtr[k]||!mx)return '#9aa0a6';let pos=(i+.5)/Math.max(1,n)*v;for(let j=0;j<NC;j++){if(pos<mx[j])return C[j].col;pos-=mx[j]}return '#cfd8dc'};
    for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:pc(i)}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:pc(i)})}}
@@ -901,7 +901,7 @@ function updatePlan(){
   const locked=!own&&k>=maxD(inb?S.din:S.dout);
   if(!own){t=(inb?'Porte R':'Porte E')+(k+1)+(locked?' · hors bâtiment':' · emplacement libre');d=locked?'Agrandis le bâtiment (Améliorer → Bâtiment) pour pouvoir construire cette porte.':'Construis une porte de '+(inb?'réception':'expédition')+' en plus.'}
   else if(inb){brk=S.bin[k];const x=S.din[k];t='Porte R'+(k+1)+(x?' · '+tname(x):'');d=brk>0?'En panne · réparée seule dans '+dur(brk):x?Math.ceil(x.p)+' palettes à décharger'+(x.x>=1?' dont '+Math.ceil(x.x)+' en cross-dock':''):'Libre, en attente d\'un camion'}
-  else{brk=S.bout[k];t='Porte E'+(k+1)+(alNeed()&&!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null)&&S.dgap[k]<=0?' · en attente d\'un camion de l\'alliance ('+(wtLab()==='attente'?(net.alWhy==='file'?'un cousin est avant toi dans la file':'aucun camion libre pour l\'instant'):'arrive : '+wtLab().replace('🚛 ',''))+')':'')+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées'+(S.dtr[k].fl?' · camion de l\'alliance':'')+' · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':(S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].n+' · ':'En attente d\'un client · ')+Math.floor(S.dout[k])+' / '+OUT+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
+  else{brk=S.bout[k];t='Porte E'+(k+1)+(alNeed()&&!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null)&&S.dgap[k]<=0?' · en attente d\'un camion de l\'alliance ('+(wtLab()==='attente'?(net.alWhy==='file'?'un cousin est avant toi dans la file':'aucun camion libre pour l\'instant'):'arrive : '+wtLab().replace('🚛 ',''))+')':'')+(S.dtr[k]?' · transfert vers '+(WHO[S.dtr[k].to]?WHO[S.dtr[k].to].n:''):'');d=S.dtr[k]&&!(brk>0)?Math.floor(S.dout[k])+' / '+S.dtr[k].cap+' palettes chargées'+(S.dtr[k].fl?' · camion de l\'alliance':'')+' · part dès qu\'il est plein':brk>0?'En panne · réparée seule dans '+dur(brk):S.dgap[k]>0?'Remorque à quai dans '+Math.ceil(S.dgap[k])+' s':(S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].n+' · ':'En attente d\'un client · ')+Math.floor(S.dout[k])+' / '+dcap(k)+' palettes · départ dans '+dur(Math.max(0,S.dct[k]))}
   $('di-t').textContent=t;$('di-d').textContent=d;
   $('di-fix').hidden=!(brk>0);$('di-fix').dataset.k=w+'-'+k;
   {const pr=$('di-pr');pr.hidden=inb||!own;if(!inb&&own){const o=prOf(k);setH(pr,'<div class="small">Ordre de chargement de cette porte</div>'+o.map((ty,i)=>`<div class="pr"><span class="n">${i+1}</span><span>${PRN[ty]}</span>${i?`<button class="alt" data-a="prio" data-k="${k}-${ty}">Monter ▲</button>`:'<span class="small">en premier</span>'}</div>`).join('')+(S.dout.length>1?`<button class="alt" data-a="prioall" data-k="${k}">Appliquer à toutes les portes d'expé</button>`:''))}}
@@ -1018,6 +1018,8 @@ function renderCou(){const el=document.getElementById('coubody');if(!el||documen
 // porte sans camion de l'alliance : arrivée du prochain camion, sinon attente
 // aller chez le client (s) : +10 s par niveau de développement du client
 const cTrip=i=>i>=0&&i<NC?(C[i].trip||30)+10*(S.cv[i]||0):45;
+// une porte d'expédition attend un camion de l'alliance : les commandes perdues ne sont pas pénalisées
+const alWait=()=>alNeed()&&S.dout.some((_,k)=>!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null)&&S.dgap[k]<=0&&S.bout[k]<=0);
 function wtLab(){const f=(G.fl||[]).filter(x=>!x.u).sort((a,b)=>(a.arr||0)-(b.arr||0))[0];if(f){const t=Math.ceil(((f.arr||0)-Date.now())/1000);return t>0?'🚛 '+dur(t).replace(' min ',':').replace(' s','s'):'🚛 à quai'}return 'attente'}
 function renderS2(){
  renderCou();
@@ -1245,7 +1247,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='104';
+const APPV='105';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1272,6 +1274,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:6,t:'Moins de pertes en attendant les camions',l:['Quand une porte attend un camion de l\'alliance, les commandes qui débordent ne coûtent plus de pénalité (elles comptent comme rupture)','La porte affiche la vraie capacité du camion à quai (14, 33 ou 44 palettes) au lieu de 26']},
  {id:5,t:'Flotte de l\'alliance plus juste',l:['Chacun a droit à sa part des camions quand les autres sont en ligne : un joueur ne peut plus réserver toute la flotte','Les navettes et les événements chargent la vraie capacité du camion (Porteur 14, Semi 33, Méga 44)','Dans la flotte, les événements s\'affichent « événement « … » » pour ne plus confondre avec un camion en panne']},
  {id:4,t:'Moins de pannes au début, livraisons plus rapides',l:['Pas de panne tant que tu n\'as qu\'une porte de réception ou d\'expédition. Les pannes commencent quand tu en as 2 du même type','Livraisons clients plus courtes : 30 s de route pour la Brasserie et Jouets, jusqu\'à 1 min 30 pour les clients plus loin (Brico Pro). Un client développé est un peu plus loin (+10 s par niveau)','Un camion de l\'alliance revient donc plus vite : environ 1 min 45 pour un client proche, au lieu de 3 min']},
  {id:3,t:'Portes d\'expédition plus claires',l:['Quand une porte attend un camion de l\'alliance, elle est en pointillés et affiche « 🚛 0:32 » (le camion qui arrive) ou « attente » (aucun camion libre). Avant, elle restait bloquée sur 2:00','Touche la porte pour savoir pourquoi elle attend']},
