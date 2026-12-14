@@ -255,6 +255,11 @@ nav .dot.on{display:block}
 .tr.out .tg{background:var(--ok)}.tr.in .tg{background:#8e5bd6}
 .allist{display:grid;gap:6px;margin:8px 0}
 .allist .pr>span:nth-child(2){white-space:nowrap}
+.alsum{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;font-weight:700}
+.alsum i,.aldots i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.aldots{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0}
+.aldots i{margin:0;width:14px;height:10px}
+.alall summary{cursor:pointer;font-weight:700;font-size:13px;margin-top:6px}
 .allist .pr.lb{opacity:.75}
 .allist .pr.rt{box-shadow:inset 4px 0 0 var(--ok)}
 .allist .pr.ap{box-shadow:inset 4px 0 0 #8e5bd6}
@@ -296,22 +301,12 @@ button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 </style>
 <section class="tab" id="t-grp" hidden>
 <h2>Le groupe</h2>
-<p class="sub">Ton réseau avec tes cousins, les appels d'offres et les trophées. Pour grandir, agrandis ton bâtiment dans Améliorer.</p>
+<p class="sub">Ton réseau avec tes cousins : la carte, les événements et tes envois. La caisse et les camions communs sont dans l'onglet Alliance.</p>
 <div class="card block" id="evtcard" hidden>
 <div class="dhead"><h3>Événements en cours</h3><span class="small" id="evtn"></span></div>
 <div class="evleg">Barre : plein = arrivé · rayé = en route · pâle = réservé, pas encore parti</div>
 <div id="evlist"></div>
 <div class="small" id="evnext"></div>
-</div>
-<div class="card block" id="offcard" hidden>
-<div class="dhead"><h3>📦 Commandes à reprendre</h3><span class="small">entraide quand un cousin déborde</span></div>
-<div class="small">Quand un cousin a trop de commandes pour ses portes, il en propose une partie. Tu les prépares avec ton stock, tu les expédies avec tes portes et tu touches la vente, moins une commission de 10 % pour lui.</div>
-<div id="offbody" style="display:grid;gap:6px;margin-top:8px"></div>
-</div>
-<div class="card block" id="alcard" hidden>
-<div class="dhead"><h3>🤝 L'alliance</h3><span class="small">caisse et camions communs</span></div>
-<div class="small">Les navettes entre cousins et les événements roulent avec les camions de l'alliance. Chaque trajet coûte du gasoil à la caisse, et 20 % des primes d'événements y retournent.</div>
-<div id="albody"></div>
 </div>
 <div class="card block">
 <div class="dhead"><h3>Le réseau des cousins</h3><span class="small" data-t="netst"></span></div>
@@ -374,6 +369,20 @@ button.mini{padding:4px 8px;min-height:0;font-size:12px;margin-left:6px}
 body.qa-on{padding-bottom:166px}
 #toast.show{opacity:1}
 </style>
+<section class="tab" id="t-al" hidden>
+<h2>L'alliance</h2>
+<p class="sub">Ce qu'on partage : la caisse, les camions, les quais de l'alliance et les commandes à reprendre.</p>
+<div class="card block" id="alcard" hidden>
+<div class="dhead"><h3>🤝 L'alliance</h3><span class="small">caisse et camions communs</span></div>
+<div class="small">Les navettes entre cousins et les événements roulent avec les camions de l'alliance. Chaque trajet coûte du gasoil à la caisse, et 20 % des primes d'événements y retournent.</div>
+<div id="albody"></div>
+</div>
+<div class="card block" id="offcard" hidden>
+<div class="dhead"><h3>📦 Commandes à reprendre</h3><span class="small">entraide quand un cousin déborde</span></div>
+<div class="small">Quand un cousin a trop de commandes pour ses portes, il en propose une partie. Tu les prépares avec ton stock, tu les expédies avec tes portes et tu touches la vente, moins une commission de 10 % pour lui.</div>
+<div id="offbody" style="display:grid;gap:6px;margin-top:8px"></div>
+</div>
+</section>
 <section class="tab" id="t-stats" hidden>
 <h2>Les KPI</h2>
 <p class="sub" data-t="kpisub"></p>
@@ -393,16 +402,6 @@ body.qa-on{padding-bottom:166px}
 <div class="card"><h3>Compte de résultat</h3><div class="st" id="st2"></div></div>
 <div class="card"><h3>Qualité</h3><div class="st" id="st3"></div></div>
 </div>
-<div class="card" style="margin-top:12px">
-<h3>Sauvegarde</h3>
-<div class="small">Exporte un code et garde-le dans tes Notes. Colle-le ici pour retrouver ta partie, même sur un autre appareil.</div>
-<button data-x="export">Exporter ma partie</button>
-<textarea id="savebox" rows="3" placeholder="Colle ici un code de sauvegarde" style="width:100%;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical;word-break:break-all"></textarea>
-<button class="alt" data-x="import" id="impbtn">Importer ce code</button>
-<div class="small" id="savemsg" aria-live="polite"></div>
-</div>
-<button class="alt reset" data-n="newsall">Voir les nouveautés</button>
-<button class="alt reset" data-a="reset" data-t="resetl">Tout recommencer à zéro</button>
 </section>
 
 </div>
@@ -414,15 +413,23 @@ body.qa-on{padding-bottom:166px}
 <button data-tab="up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 5 11h4v6h6v-6h4zM5 19h14v2H5z"/></svg>Améliorer<span class="dot" id="d-up"></span></button>
 <button data-tab="cli"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v4H4zm0 6h7v10H4zm9 0h7v4h-7zm0 6h7v4h-7z"/></svg>Clients<span class="dot" id="d-cli"></span></button>
 <button data-tab="grp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v3h4v3a5 5 0 0 1-5 5h-.5A5 5 0 0 1 13 16.9V19h4v2H7v-2h4v-2.1A5 5 0 0 1 8.5 14H8a5 5 0 0 1-5-5V6h4zm-2 5v1a3 3 0 0 0 2 2.8V8zm14 0h-2v3.8A3 3 0 0 0 19 9z"/></svg>Groupe<span class="dot" id="d-grp"></span></button>
-<button data-tab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></svg>KPI</button>
+<button data-tab="al"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12l4-4 4 2 2-2 4 1 6 3v2l-3 1-5 5-2-1-3 2-3-3-3-1zM9 13l3 3m-1-5 4 4"/></svg>Alliance<span class="dot" id="d-al"></span></button>
 </nav>
 <div id="toast"></div>
 <div class="pop" id="pop" hidden><div><b id="popt"></b><div class="small" id="popd"></div></div><div class="row2"><button data-n="popgo">Envoyer</button><button class="alt" data-n="popno">Plus tard</button></div></div>
-<div class="who" id="settings" hidden><div class="whob"><h2>Réglages</h2>
+<div class="who" id="settings" hidden><div class="whob" style="max-height:88vh;overflow:auto"><h2>Réglages</h2>
 <div class="small" id="setv"></div>
 <button data-n="upcheck">Rechercher une mise à jour</button>
 <button class="alt" data-n="newsall2">Voir les nouveautés</button>
-<div class="small">La sauvegarde (exporter, importer) et la remise à zéro sont en bas de l'onglet KPI.</div>
+<div style="display:grid;gap:8px;margin-top:6px">
+<h3>Sauvegarde</h3>
+<div class="small">Exporte un code et garde-le dans tes Notes. Colle-le ici pour retrouver ta partie, même sur un autre appareil.</div>
+<button data-x="export">Exporter ma partie</button>
+<textarea id="savebox" rows="3" placeholder="Colle ici un code de sauvegarde" style="width:100%;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical;word-break:break-all"></textarea>
+<button class="alt" data-x="import" id="impbtn">Importer ce code</button>
+<div class="small" id="savemsg" aria-live="polite"></div>
+</div>
+<button class="alt reset" data-a="reset" data-t="resetl">Tout recommencer à zéro</button>
 <button class="alt" data-n="setclose">Fermer</button></div></div>
 <div class="who" id="news" hidden><div class="whob news"><h2>Quoi de neuf ?</h2><div id="newsl"></div><button data-n="newsok">C'est parti</button></div></div>
 <div class="who" id="who" hidden><div class="whob"><h2>Qui es-tu ?</h2><p class="small">Ton entrepôt fait partie du réseau des cousins.</p>
@@ -889,7 +896,7 @@ function showTab(n){
 const kv=(el,rows)=>{const h=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');if(el.innerHTML!==h)el.innerHTML=h};
 const setH=(el,h)=>{if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}};
 let inc=0,seenAff=new Set();
-function update(){if(!document.getElementById('t-grp').hidden)renderAl();
+function update(){if(!document.getElementById('t-al').hidden){renderAl();renderOff()}
  const T={},W={},F={},SV={};
  const sh=shift(),hr=(G.clock/30+6)%24,day=Math.floor((G.clock/30+6)/24)+1;
  T.clock=(WHO[G.me]?'Entrepôt '+WHO[G.me].r:S.name)+' · Jour '+day+' · '+String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0')+' · '+SH[sh];
@@ -912,7 +919,7 @@ function update(){if(!document.getElementById('t-grp').hidden)renderAl();
  document.getElementById('xdcard').hidden=true;// carte retirée à la demande : le cross-dock reste visible sur le plan
  const broken=S.bin.concat(S.bout).filter(b=>b>0).length;
  if(tab==='quais')updatePlan();
- if(tab==='grp'&&Math.floor(Date.now()/1000)!==update.ns){renderEvt();update.ns=Math.floor(Date.now()/1000);renderNet()}
+ if((tab==='grp'||tab==='al')&&Math.floor(Date.now()/1000)!==update.ns){renderEvt();update.ns=Math.floor(Date.now()/1000);renderNet()}
  T.rates=(qaOn()?'🤝 Quai de l\'alliance : '+(S.qa&&S.qa.fl?'camion chargé '+Math.floor(S.qa.p)+' / '+TRK+' pal.':qaOver()?'débord, un camion de l\'alliance arrive':'en attente (pas de débord)')+'. ':'')+(S.yard.concat(S.din).some(x=>x&&x.c<0)?'Cabines violettes : camions envoyés par tes cousins. ':'')+'Réception : '+(S.lv.ci?fmt(ciR()*60)+' pal./min par porte':'à la main')+' · Expédition : '+(S.lv.co?fmt(coR()*60)+' pal./min par porte':'à la main');
  {const arr=C.reduce((a,c,i)=>a+(S.c[i]?c.pal*60/c.every*1.4**S.cv[i]:0),0)*inbM();
   const cmd=dem()*SHDEM[sh]*evDem(),xdf=C.reduce((a,c,i)=>a+(S.c[i]&&S.lv.xdz?c.pal*60/c.every*1.4**S.cv[i]*c.xd:0),0)*SHARR[sh]*evArr();
@@ -1079,7 +1086,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='68';
+const APPV='69';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1113,6 +1120,7 @@ const NEWS=[
  {id:5,t:'Nouveautés dans le jeu',l:['Cette fenêtre te montre les ajouts à chaque mise à jour','Tu peux la revoir en bas de l\'onglet KPI']},
  {id:6,t:'Événements communs',l:['Un nouvel événement (festival, Black Friday, salon…) toutes les heures, ouvert 3 heures : il y en a toujours 3 en cours','Chacun envoie 1, 2 ou 3 camions depuis ses quais pour remplir l\'objectif à trois','Chaque camion est payé, et si l\'objectif est atteint, la prime est partagée selon les camions de chacun']},
  {id:25,t:'Chargement débloqué',l:['Corrigé : quand un envoi ou un événement attendait un camion de l\'alliance, les camions clients à quai se vidaient sans arrêt et ne partaient jamais']},
+ {id:38,t:'Nouvel onglet Alliance',l:['L\'onglet KPI est remplacé par un onglet Alliance : caisse, camions, quais de l\'alliance et commandes à reprendre','La flotte en un coup d\'œil : un résumé par état et un carré de couleur par camion. La liste ne montre que tes camions, la flotte entière se déplie au besoin','La sauvegarde (exporter, importer) et la remise à zéro sont maintenant dans les réglages']},
  {id:37,t:'Remorques plus grandes',l:['Les remorques client grossissent avec ton bâtiment et ton chargement (26 palettes au départ, jusqu\'à plus de 90) : tes portes sortent enfin ce que tu prépares','Plus aucune commande perdue à cause de la limite de préparation : si ta file de commandes va déborder, tes préparateurs continuent']},
  {id:36,t:'Préparation calée sur les portes',l:['La zone « prêtes » affiche sa vraie limite : « 1 054 / 1 022 (limite des portes) »','Tes préparateurs s\'arrêtent quand les palettes prêtes dépassent 2 min de ce que tes portes peuvent sortir : plus de tas de palettes qui ne descendent pas','Les commandes s\'accumulent alors en attente, et c\'est elles que tes cousins peuvent reprendre quand tu déborde']},
  {id:35,t:'Entraide : quai de l\'alliance et commandes réaffectées',l:['Quai de l\'alliance : la caisse installe une porte en plus chez un cousin (25 000 €). Quand ses palettes prêtes débordent, les camions de l\'alliance viennent les charger et les livrer à ses clients (15 % de la vente pour la caisse)','Commandes à reprendre : quand un cousin est saturé, une partie de ses commandes est proposée aux autres. Celui qui reprend les prépare avec son stock et ses portes, touche la vente et verse 10 % de commission','Tes commandes reprises de cousins sont indiquées sur le plan : « dont X de cousins »']},
@@ -1213,25 +1221,29 @@ function renderAl(){
  const body=document.getElementById('albody');
  if(!alOn()){body.innerHTML='<div class="small dinfo">'+(net.al===null?'L\'alliance n\'est pas encore ouverte : Nathan doit lancer le script SQL. En attendant, les envois partent comme avant.':'Connexion à l\'alliance…')+'</div>';return}
  const A=net.al,now=Date.now(),lieuN=l=>l==='evt'?'sur un événement':WHO[l]?'chez '+WHO[l].n:'au dépôt',myDock=id=>{for(const st of G.sites)for(let k=0;k<st.dout.length;k++){const d=st.dtr[k];if(d&&d.fl===id)return Math.floor(st.dout[k])+' / '+d.cap+' pal.'}return null};
- const fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='';
-  if(res){const a=Date.parse(x.arrive||0)-now;if(a>0){st='à vide vers '+who+(me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(a/1000));cls='ap'}else{const ld=me?myDock(x.id):null;st=me?(ld?'à ton quai · chargé '+ld:'à ton entrepôt, attend une porte libre'):'à quai chez '+who+', en chargement';cls='q'}}
+ const fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='',cat;
+  if(res){const a=Date.parse(x.arrive||0)-now;if(a>0){st='à vide vers '+who+(me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(a/1000));cls='ap';cat='vide'}else{const ld=me?myDock(x.id):null;st=me?(ld?'à ton quai · chargé '+ld:'à ton entrepôt, attend une porte libre'):'à quai chez '+who+', en chargement';cls='q';cat='quai'}}
   else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:x.lieu==='cli'?QATRIP:WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
-   if(trip&&el<trip){st=who+' → '+(x.vers||'?')+(x.charge?' · '+x.charge+' pal.':'')+' · arrive dans '+dur(Math.ceil(trip-el));cls='rt'}
-   else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q'}
-   else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap'}}
-  else{st='libre · au dépôt';cls='lb'}
-  return{i:i+1,st,cls,free:!res&&!(x.etat==='route'&&l>0)}});
+   if(trip&&el<trip){st=who+' → '+(x.vers||'?')+(x.charge?' · '+x.charge+' pal.':'')+' · arrive dans '+dur(Math.ceil(trip-el));cls='rt';cat='route'}
+   else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q';cat='dech'}
+   else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap';cat='retour'}}
+  else{st='libre · au dépôt';cls='lb';cat='libre'}
+  return{i:i+1,st,cls,cat,me:me&&cat!=='libre'&&cat!=='retour',free:cat==='libre'}});
  const libres=fl.filter(x=>x.free).length,by={};let pr=0;for(const d of A.dons){if(d.source==='prime')pr+=+d.montant;else by[d.joueur]=(by[d.joueur]||0)+ +d.montant}
  const wait=G.sites.some(s=>s.noTr);
  const html=`<div class="st"><span>Caisse commune</span><b>${fmt(A.caisse,0)} €</b><span>Camions</span><b>${fl.length} · ${libres} libre${libres>1?'s':''}</b><span>Gasoil par trajet</span><b>${AL.gas} €</b></div>`
-  +(fl.length?`<div class="allist">${fl.map(x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>Camion ${x.i}</span><span class="small">${x.st}</span></div>`).join('')}</div>`:'<div class="small dinfo">Aucun camion : sans camion, pas de navette ni d\'événement. Remplissez la caisse et achetez le premier !</div>')
+  +(fl.length?(()=>{const CAT={libre:['libres','#9aa0a6'],vide:['à vide vers vous','#8e5bd6'],quai:['à quai','var(--acc)'],route:['en route','var(--ok)'],dech:['en déchargement','#f0a030'],retour:['retour au dépôt','#5b6b7a']},n={};fl.forEach(x=>n[x.cat]=(n[x.cat]||0)+1);
+   const line=x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>Camion ${x.i}</span><span class="small">${x.st}</span></div>`,mine=fl.filter(x=>x.me);
+   return `<div class="alsum">${Object.keys(CAT).filter(k=>n[k]).map(k=>`<span><i style="background:${CAT[k][1]}"></i>${n[k]} ${CAT[k][0]}</span>`).join('')}</div><div class="aldots">${fl.map(x=>`<i title="Camion ${x.i} · ${x.st}" style="background:${CAT[x.cat][1]}"></i>`).join('')}</div>`
+    +`<div class="small"><b>Tes camions</b></div>`+(mine.length?`<div class="allist">${mine.map(line).join('')}</div>`:'<div class="small">Aucun camion en route pour toi en ce moment.</div>')
+    +`<details class="alall"${renderAl.open?' open':''}><summary>Voir toute la flotte (${fl.length})</summary><div class="allist">${fl.map(line).join('')}</div></details>`})():'<div class="small dinfo">Aucun camion : sans camion, pas de navette ni d\'événement. Remplissez la caisse et achetez le premier !</div>')
   +((A.file||[]).length?`<div class="small dinfo"><b>File d'attente des camions</b> (dans l'ordre des demandes) : ${A.file.map((f,i)=>(i+1)+'. '+(WHO[f.joueur]?WHO[f.joueur].n:f.joueur)+(f.joueur===G.me?' (toi)':'')).join(' · ')}</div>`:'')
   +(wait||net.alWhy?`<div class="small dinfo" style="color:var(--warn,#c62828)">⏳ Un envoi est prêt mais ${G.sites.some(s=>s.noTr===2)&&!net.alWhy?'un camion de l\'alliance arrive à vide vers toi':net.alWhy==='caisse'?'la caisse n\'a plus de quoi payer le gasoil':net.alWhy==='file'?'un cousin a demandé un camion avant toi : tu es dans la file':'aucun camion de l\'alliance n\'est libre'}.</div>`:'')
   +`<div class="small">Verser de ton argent (tu as ${fmt(G.money,0)} €)</div><div class="row2"><button class="alt" data-n="aldon" data-k="1000">1 000 €</button><button class="alt" data-n="aldon" data-k="10000">10 000 €</button><button class="alt" data-n="aldon" data-k="50000">50 000 €</button></div>`
   +`<button data-n="albuy" ${A.caisse<AL.prix?'disabled':''}>Acheter un camion · ${fmt(AL.prix,0)} €</button>`
   +`<div class="small"><b>Quais de l'alliance</b> : une porte en plus chez chacun, où les camions de l'alliance emportent les palettes clients en trop (${Math.round(QACOM*100)} % de la vente pour la caisse).</div><div class="row2">${Object.keys(WHO).map(j=>{const pj=net.players.find(x=>x.id===j),on=pj&&+pj.quai_al>0;return on?`<button class="alt" disabled>✓ ${WHO[j].n}</button>`:`<button class="alt" data-n="alquai" data-k="${j}" ${A.caisse<QAP?'disabled':''}>${WHO[j].n} · ${fmt(QAP,0)} €</button>`}).join('')}</div>`
   +`<div class="small">Versements : ${Object.keys(WHO).map(j=>WHO[j].n+' '+fmt(by[j]||0,0)+' €').join(' · ')}${pr?' · primes d\'événements '+fmt(pr,0)+' €':''}</div>`;
- if(body._h!==html){body.innerHTML=html;body._h=html}
+ if(body._h!==html){const d=body.querySelector('.alall');if(d)renderAl.open=d.open;body.innerHTML=html;body._h=html;const d2=body.querySelector('.alall');if(d2)d2.addEventListener('toggle',()=>{renderAl.open=d2.open})}
 }
 const needPal=()=>{const v=Math.max(0,Math.floor(+document.getElementById('needq').value||0));return nunit==='cam'?v*TRK:v};
 function incoming(){let road=0,load=0;for(const t of net.tr||[]){const nT=Math.max(t.camions,+t.camions_partis||0);if(t.vers!==G.me||t.camions_livres>=nT)continue;let dl=0;for(let i=0;i<t.camions_livres;i++)dl+=truckPal(t,i);const left=Math.max(0,(Array.isArray(t.charges)?Math.max(t.palettes,t.charges.reduce((a,b)=>a+b,0)):t.palettes)-dl);if(+t.cadence>0){road+=left;continue}const gone=Math.min(left,Math.max(0,(+t.camions_partis||0)-t.camions_livres)*TRK);road+=gone;load+=left-gone}
