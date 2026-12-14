@@ -1280,7 +1280,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='114';
+const APPV='115';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1307,6 +1307,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:15,t:'Onglet Alliance plus stable',l:['La liste des camions ne bouge plus pendant que tu la touches ou la fais défiler, et elle se met à jour une fois par seconde','Les camions restent toujours dans le même ordre']},
  {id:14,t:'Envois : la place libre est juste',l:['La marge gardée pour les propres camions du cousin était de 10 % de sa capacité : sur un gros entrepôt, ça faisait plus de 500 palettes, et il paraissait « plein » alors qu\'il avait de la place','La marge est maintenant de 10 %, au plus 66 palettes (2 camions)']},
  {id:13,t:'Stock du cousin par client',l:['Groupe → Envoyer des palettes : quand tu choisis un cousin, tu vois son stock client par client (barre à la couleur du client), ses commandes, ce qui lui manque et sa place libre','Le client qu\'il a demandé est encadré en jaune']},
  {id:12,t:'Camions d\'occasion',l:['Les camions de l\'alliance s\'usent : +1 % par livraison client, +2 % par navette ou événement. Un camion usé met plus de temps chez les clients (jusqu\'à +50 %)','Revendre un camion libre au dépôt : 60 % du prix neuf × (1 - usure), versés dans la caisse (l\'alliance garde au moins 3 camions)','Marché de l\'occasion dans l\'onglet Alliance : 3 camions usés (20 à 70 %) moins chers, nouvelles offres toutes les heures, le premier qui achète l\'emporte']},
@@ -1406,12 +1407,18 @@ async function alBuy(t){
 }
 function occH(A){const o=net.occ;if(!Array.isArray(o)||!o.length)return '';const fin=Date.parse(o[0].fin)-Date.now();
  return `<div class="small" style="margin-top:8px"><b>Occasion</b> · nouvelles offres dans ${dur(Math.max(0,Math.ceil(fin/1000)))} · un camion usé met plus de temps chez les clients (jusqu'à +50 %)</div><div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${o.map(x=>`<button data-n="alocc" data-k="${x.slot}" ${x.pris||A.caisse<x.prix?'disabled':''}>${FT[x.type].n} · ${FT[x.type].cap} pal.<br><span class="small">usure ${Math.round(x.usure)} %<br>${x.pris?'vendu':fmt(x.prix,0)+' €'}</span></button>`).join('')}</div>`}
+let alDown=false,alUp=0,alLast=0;
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#t-al'))alDown=true},true);
+document.addEventListener('pointerup',()=>{if(alDown){alDown=false;alUp=Date.now()}},true);
+document.addEventListener('pointercancel',()=>{alDown=false;alUp=Date.now()},true);
+document.addEventListener('scroll',()=>{if(!document.getElementById('t-al').hidden)alUp=Date.now()},{passive:true,capture:true});
 function renderAl(){
+ if(alDown||Date.now()-alUp<700||Date.now()-alLast<1000)return;alLast=Date.now();
  const el=document.getElementById('alcard');if(!el)return;el.hidden=!G.me;if(el.hidden)return;
  const body=document.getElementById('albody');
  if(!alOn()){body.innerHTML='<div class="small dinfo">'+(net.al===null?'L\'alliance n\'est pas encore ouverte : Nathan doit lancer le script SQL. En attendant, les envois partent comme avant.':'Connexion à l\'alliance…')+'</div>';return}
  const A=net.al,now=Date.now(),lieuN=l=>l==='evt'?'sur un événement':WHO[l]?'chez '+WHO[l].n:'au dépôt',myDock=id=>{for(const st of G.sites)for(let k=0;k<st.dout.length;k++){const d=st.dtr[k];if(d&&d.fl===id)return Math.floor(st.dout[k])+' / '+d.cap+' pal.'}return null};
- const fl=A.fl.map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='',cat;
+ const fl=A.fl.slice().sort((a,b)=>a.id-b.id).map((x,i)=>{const l=Date.parse(x.libre_a)-now,who=WHO[x.par]?WHO[x.par].n:'?',me=x.par===G.me,res=x.resa&&l>0&&(x.etat==='quai'||x.etat==='approche');let st,cls='',cat;
   if(res){const a=Date.parse(x.arrive||0)-now;if(a>0){st='à vide vers '+who+(me?' (toi)':'')+' · arrive dans '+dur(Math.ceil(a/1000));cls='ap';cat='vide'}else{const ld=me?myDock(x.id):null;st=me?(ld?'à ton quai · chargé '+ld:'à ton entrepôt, attend une porte libre'):'à quai chez '+who+', en chargement';cls='q';cat='quai'}}
   else if(x.etat==='route'&&l>0){const el=(now-Date.parse(x.depart||now))/1000,trip=x.vers==='dépôt'||x.lieu==='depot'?0:x.lieu==='evt'?EVTRIP:x.lieu==='cli'?Math.max(1,(Date.parse(x.libre_a)-Date.parse(x.depart||now))/1000-UNL-DEP):WHO[x.lieu]&&WHO[x.par]?TRAVEL(x.par,x.lieu):0;
    if(trip&&el<trip){st=who+' → '+(x.vers||'?')+(x.charge?' · '+x.charge+' pal.':'')+' · arrive dans '+dur(Math.ceil(trip-el));cls='rt';cat='route'}
