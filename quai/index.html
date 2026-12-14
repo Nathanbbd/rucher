@@ -522,6 +522,11 @@ if(!G||!G.sites){
  if(old&&old.lv){const s=freshSite(SITES[0]);Object.assign(s,{c:old.c,yard:old.yard||[],din:old.din,dout:old.dout,stock:old.stock,ready:old.ready,back:old.back});Object.assign(s.lv,old.lv);Object.assign(s.st,old.st||{});s.yard.forEach(y=>y.x=y.x||0);s.din=s.din.map(d=>d&&Object.assign({x:0},d));G.sites=[s];G.money=old.money;G.runCa=G.life=(old.st&&old.st.ca)||0;G.t=old.t}
 }
 G.sites=G.sites.map(s=>{const f=freshSite(s.name);const m=Object.assign(f,s);m.lv=Object.assign(lv0(),s.lv);m.st=Object.assign(st0(),s.st);m.dout.forEach((_,k)=>{if(m.dct[k]==null)m.dct[k]=CUT*(k+1)/m.dout.length;if(m.dgap[k]==null)m.dgap[k]=0;if(m.bout[k]==null)m.bout[k]=0;if(m.dpp[k]==null)m.dpp[k]=0});m.din.forEach((_,k)=>{if(m.bin[k]==null)m.bin[k]=0});return m});
+// v111 : Jouets se développait gratuitement (coût 0) : on remet son volume à zéro, on ramène les commandes au plafond et on rembourse les pénalités
+if(!G.fixGrow){G.fixGrow=1;let bad=0;for(const s of G.sites)if(s.cv&&s.cv[1]>2)bad=1;
+ if(bad){let r=0;for(const s of G.sites){s.cv[1]=0;r+=s.st.pen||0;s.st.pen=0;for(const k in s.st)if(/^pen/.test(k))s.st[k]=0;
+   const bm=200;if(s.back>bm){const f=bm/s.back;s.back=bm;s.bk=s.bk.map(x=>x*f)}for(const z of s.cs||[])z.l=0;s.yard=s.yard.slice(0,4)}
+  G.money+=r;G.fixMsg=Math.round(r)}}
 G=Object.assign(freshG(),G);
 let S=G.sites[G.cur]||G.sites[0];
 
@@ -547,7 +552,7 @@ const brk=(l=S.lv.secu)=>.03*.7**l;
 const itrR=(l=S.lv.itr)=>l?.02*l:0;
 const evDem=()=>G.ev?EV[G.ev.i].dem:1, evArr=()=>G.ev?EV[G.ev.i].arr:1;
 const dem=()=>C.reduce((a,c,i)=>a+(S.c[i]?c.dem*1.4**S.cv[i]*pkM(i):0),0);
-const growCost=i=>(i?C[i].cost*.5:400)*2.2**S.cv[i];
+const growCost=i=>(C[i].cost>0?C[i].cost*.5:400+200*i)*2.2**S.cv[i];
 const backMax=()=>Math.max(40,Math.round(dem()*3));
 const FEE={in:2,out:5,sto:.01,xd:9,rdv:15};
 const svcOf=s=>{const t=s.sv.o+s.sv.l;return t<5?100:s.sv.o/t*100};
@@ -1037,6 +1042,7 @@ function renderXp(){const c=document.getElementById('xpcard');if(!c)return;c.hid
  const n=(G.fl||[]).length;document.getElementById('xpn').textContent=n+' camion'+(n>1?'s':'');
  setH(document.getElementById('xpl'),rows.length?rows.map(r=>r.h).join(''):`<div class="small">Aucun camion pour toi en ce moment${net.alWhy==='file'?' : un cousin est avant toi dans la file':net.alWhy==='caisse'?' : la caisse ne peut plus payer le gasoil':S.ready+S.xd>=1?' : aucun camion libre':''}.</div>`)}
 function renderS2(){
+ if(G.fixMsg){toast('Correction : Jouets remis à son vrai volume et '+fmt(G.fixMsg,0)+' € de pénalités remboursés');G.fixMsg=0;save()}
  renderXp();
  renderCou();
  renderSendCl();renderNeedCl();
@@ -1263,7 +1269,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='110';
+const APPV='111';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1290,6 +1296,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:11,t:'Correction : développer Jouets',l:['Bug : « Développer » Jouets ne coûtait rien, on pouvait multiplier son volume à l\'infini. Résultat : des milliers de commandes, un parking plein et des pénalités énormes','Le développement coûte maintenant 600 € pour Jouets (puis ×2,2 à chaque niveau), 400 € pour la Brasserie','Si tu étais touché : volume de Jouets remis à zéro, commandes ramenées à 200 et toutes tes pénalités remboursées']},
  {id:10,t:'Remplissage des camions juste',l:['Sur le plan, la remorque d\'un camion de navette ou d\'événement se remplit selon sa vraie taille : un Porteur de 14 palettes est plein à 14, il ne part plus « à moitié vide » à l\'écran']},
  {id:9,t:'Rush plus lisible',l:['La carte des événements Rush ⚡ n\'a plus ce fond crème illisible : fond sombre avec un liseré jaune, comme le reste du jeu']},
  {id:8,t:'Parking expédition',l:['Sous le plan des quais : les camions de l\'alliance qui viennent pour toi, à quai (avec le client et le chargement), au parking en attente d\'une porte, ou en route avec le temps d\'arrivée']},
