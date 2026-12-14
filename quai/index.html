@@ -106,7 +106,7 @@ nav .dot.on{display:block}
 .prio .pr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--bg);font-weight:700}
 .prio .pr button{min-height:36px;padding:2px 12px}
 .prio .n{font:800 18px "Barlow Condensed",system-ui;text-align:center}
-.dockinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.dockinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;position:fixed;left:10px;right:10px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:8;max-height:52vh;overflow:auto;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 12px 10px;box-shadow:0 10px 30px rgba(0,0,0,.55);max-width:560px;margin:0 auto}.dockinfo[hidden]{display:none}.dockinfo .dix{position:absolute;top:6px;right:6px;min-height:0;width:34px;height:34px;padding:0;border-radius:50%;font-size:18px;background:var(--asph);color:var(--ink)}.dockinfo>div:first-of-type{padding-right:36px}
 .dock.broken{border-color:var(--acc);background:light-dark(#fff1ec,#3a221b)}
 .fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--acc)}
 .fix button{min-height:40px;padding:4px 10px;font-size:13px}
@@ -151,6 +151,7 @@ nav .dot.on{display:block}
 <div class="pleg" id="pleg"></div>
 <div class="small" data-t="rates"></div>
 <div class="dockinfo" id="dockinfo" hidden>
+<button class="dix" data-n="dclose" aria-label="Fermer">✕</button>
 <div><b id="di-t"></b><div class="small" id="di-d"></div></div>
 <div id="di-pr" class="prio"></div>
 <button class="alt" data-n="shut" id="di-shut" hidden></button>
@@ -1319,7 +1320,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='119';
+const APPV='120';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1346,6 +1347,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:20,t:'Détail des portes en pop-up',l:['Quand tu touches une porte, son détail s\'ouvre dans une petite fenêtre en bas de l\'écran : plus besoin de descendre','Touche ✕ ou retouche la porte pour la fermer']},
  {id:19,t:'Portes fermées bien affichées',l:['Une porte fermée est dessinée vide en pointillés (plus de remorque blanche), et son détail dit simplement « fermée »']},
  {id:18,t:'Arrivées des camions par porte',l:['Chaque porte en attente affiche maintenant l\'arrivée de SON camion : la 1re porte le 1er camion qui arrive, la 2e le suivant… et « attente » s\'il n\'y en a pas assez. Avant, toutes les portes affichaient le même temps']},
  {id:17,t:'Fermer des portes (idée de Nico)',l:['Touche une porte sur le plan → « Fermer la porte ». Le camion déjà à quai finit, puis plus aucun camion n\'y vient','Une porte fermée ne coûte plus de salaire : on ouvre quand c\'est le rush, on ferme quand c\'est calme','Il reste toujours au moins une porte de réception et une d\'expédition ouvertes']},
@@ -1795,6 +1797,7 @@ document.addEventListener('click',e=>{
  else if(a==='shut'){const [w,ks]=k.split(':'),j=+ks;S.shut=S.shut||{i:[],o:[]};S.shut[w]=S.shut[w]||[];const sh=!!S.shut[w][j];
   if(!sh&&(w==='i'?openI():openO())<=1){toast('Garde au moins une porte de chaque type ouverte');return}
   S.shut[w][j]=!sh;toast((w==='i'?'Porte R':'Porte E')+(j+1)+(sh?' ouverte':' fermée : le camion à quai finit, puis plus rien n\'y arrive'));save();update()}
+ else if(a==='dclose'){pick=null;update()}
  else if(a==='pickx')document.getElementById('pickm').hidden=true;
  else if(a==='trrefuse'){const t=net.tr.find(x=>String(x.id)===String(k));if(t&&confirm('Refuser les camions de '+WHO[t.de].n+' pas encore partis ? Ceux déjà en route arrivent quand même.')){const pt=+t.camions_partis||0;sb('transferts?id=eq.'+t.id,{method:'PATCH',body:JSON.stringify({camions:pt,palettes:Math.min(t.palettes,pt*TRK)})}).then(()=>{post(meN()+' refuse la suite de l\'envoi de '+WHO[t.de].n+' (plus de place)');toast('Suite refusée : '+(t.camions-pt)+' camion'+(t.camions-pt>1?'s':'')+' annulé'+(t.camions-pt>1?'s':''));sync()}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}}
  else if(a==='trcancel'){if(confirm('Annuler ce qui reste de cet envoi ? Les palettes reviennent dans ton stock.'))cancelTr(k)}
