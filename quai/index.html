@@ -1325,7 +1325,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='121';
+const APPV='122';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1726,7 +1726,7 @@ function renderNet(){renderEvt();renderAl();renderOff();offBadge();
  const line=t=>{const out=t.de===G.me,o=WHO[out?t.vers:t.de].n,left=t.camions-t.camions_livres,pt=t.camions_partis,ld=+t.cadence===0,rf=!out&&ld&&pt<t.camions?` <button class="alt mini" data-n="trrefuse" data-k="${t.id}">Refuser la suite</button>`:'';
   const eta=ld?(t.depart?TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.depart))/1000:1e9):TRAVEL(t.de,t.vers)-(Date.now()-Date.parse(t.envoye))/1000;
   if(ld&&left&&pt<t.camions)return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. · <b>${pt} / ${t.camions}</b> camion${t.camions>1?'s':''} partis${out?' (chargement à tes portes d\'expé)':' (chargement chez '+esc(o)+')'}${t.camions_livres?' · '+t.camions_livres+' arrivés':''}${rf}</div>`;
-  return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):t.camions_livres+' / '+t.camions+' arrivés':'terminé'}</div>`};
+  return `<div class="li tr ${out?'out':'in'}"><span class="tg">${out?'→ Envoi':'← Réception'}</span> <b>${out?'à ':'de '}${esc(o)}</b> · ${t.palettes} pal. en ${t.camions} camion${t.camions>1?'s':''} · ${left?eta>0?'arrivée dans '+dur(eta):out&&!onlineIds().includes(t.vers)?'arrivés chez '+esc(o)+' · déchargés quand '+esc(o)+' ouvrira le jeu':t.camions_livres+' / '+t.camions+' arrivés · déchargement en cours':'terminé'}</div>`};
  const tin=net.tr.filter(t=>t.vers===G.me).slice(0,6),tout=net.tr.filter(t=>t.de===G.me).slice(0,6);
  setH(document.getElementById('trlist'),(tin.length||tout.length)?'<div class="small trh">Tu reçois</div>'+(tin.map(line).join('')||'<div class="li small">Rien en route vers toi.</div>')+'<div class="small trh">Tu envoies</div>'+(tout.map(line).join('')||'<div class="li small">Aucun envoi.</div>'):'<div class="small">Aucun transfert pour l\'instant.</div>');
  setH(document.getElementById('feed'),net.feed.length?net.feed.map(f=>`<div class="li">${esc(f.message)} <span class="small">· ${new Date(f.quand).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="small">Rien pour l\'instant.</div>');
