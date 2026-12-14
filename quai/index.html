@@ -871,7 +871,7 @@ function updatePlan(){
   const own=k<S.dout.length,wt=own&&alNeed()&&!S.dtr[k]&&S.dgap[k]<=0&&!(S.dfl&&S.dfl[k]!=null),gap=own&&(S.dgap[k]>0||wt),b=own&&S.bout[k]>0,v=own?S.dout[k]:0,sel=pick==='out-'+k,warn=own&&!gap&&S.dct[k]<30&&v<outC()/2;
   vis('oc'+k,own&&!gap);if(own)A('oc'+k,{fill:S.dtr[k]?'var(--ok)':S.dcl&&S.dcl[k]>=0?C[S.dcl[k]].col:'#5f6670'});vis('ot'+k,!own||!gap||sel);
   A('ot'+k,{stroke:b?RED:sel?'var(--xd)':own?'var(--asph)':'var(--mute)','stroke-dasharray':own&&!gap?'':'3 3','stroke-width':b||sel?2.5:1.2,fill:own&&!gap?'var(--trl)':'none'});
-  {const on=own&&!gap,n=on?Math.floor((S.dtr[k]?v:v/dcap(k)*OUT)+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
+  {const on=own&&!gap,n=on?Math.floor(v/(S.dtr[k]?Math.max(1,S.dtr[k].cap):dcap(k))*OUT+1e-6):0,st=52/(OUT/2);/* camion de transfert : jusqu'à 33 palettes, on garde la même grille */
    const sd=k>=8,sw=48/(OUT/2),y0=sd?sideY(k-8):0,mx=own?dmx(k):null;
    const pc=i=>{if(S.dtr[k]||!mx)return '#9aa0a6';let pos=(i+.5)/Math.max(1,n)*v;for(let j=0;j<NC;j++){if(pos<mx[j])return C[j].col;pos-=mx[j]}return '#cfd8dc'};
    for(let i=0;i<OUT;i++){const e='op'+k+'-'+i,sh=on&&i<n;vis(e,sh);if(sh)A(e,sd?{x:(377+(OUT/2-1-Math.floor(i/2))*sw).toFixed(1),width:(sw-1).toFixed(1),y:(y0+2.5+(i%2)*10).toFixed(1),fill:pc(i)}:{y:(407+(OUT/2-1-Math.floor(i/2))*st).toFixed(1),height:(st-1).toFixed(1),fill:pc(i)})}}
@@ -1263,7 +1263,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='108';
+const APPV='109';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1290,6 +1290,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:10,t:'Remplissage des camions juste',l:['Sur le plan, la remorque d\'un camion de navette ou d\'événement se remplit selon sa vraie taille : un Porteur de 14 palettes est plein à 14, il ne part plus « à moitié vide » à l\'écran']},
  {id:9,t:'Rush plus lisible',l:['La carte des événements Rush ⚡ n\'a plus ce fond crème illisible : fond sombre avec un liseré jaune, comme le reste du jeu']},
  {id:8,t:'Parking expédition',l:['Sous le plan des quais : les camions de l\'alliance qui viennent pour toi, à quai (avec le client et le chargement), au parking en attente d\'une porte, ou en route avec le temps d\'arrivée']},
  {id:7,t:'Camions de l\'alliance plus fluides',l:['Parking d\'expédition : quand ta porte est occupée et que des palettes attendent, le camion suivant est appelé à l\'avance et patiente près de la porte','Plus d\'attente de 15 s après le départ d\'un camion de l\'alliance : le suivant se met à quai tout de suite','Un camion bloqué « en attente d\'une porte » qui n\'était plus suivi par le jeu est remis en service automatiquement']},
