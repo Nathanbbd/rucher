@@ -689,7 +689,11 @@ function assignTr(){
  if(alNeed()){S.dfl=S.dfl||[];S.dout.forEach((v,k)=>{if(shutO(k))return;if(S.dtr[k]||S.dgap[k]>0||S.bout[k]>0||S.dfl[k]!=null||(S.hold&&S.hold[k]!==undefined))return;
   if(S.ready<1&&S.xd<1)return;const f=(G.fl||[]).find(x=>!x.u&&(x.arr||0)<=Date.now());if(!f){S.noTr=S.noTr||((G.fl||[]).some(x=>!x.u)?2:1);return}f.u=1;S.dfl[k]=f.id;S.dct[k]=CUT})}
 }
-function prepTr(n){let used=0;if(S.inv>0)return 0;for(const t of S.trq){if(n<=0)break;if(!t.need)continue;const m=Math.min(n,t.need,S.stock,t.c>=0&&t.c<NC?S.sk[t.c]:1e9);if(m<=0)continue;t.need-=m;t.ready+=m;S.stock-=m;if(t.c>=0&&t.c<NC)S.sk[t.c]-=m;else skTake(m);n-=m;used+=m;S.fiab=Math.max(60,S.fiab-.004*m)}return used}
+function prepTr(n){let used=0;if(S.inv>0)return 0;for(const t of S.trq){if(n<=0)break;if(!t.need||t.to!=='evt')continue;const m=Math.min(n,t.need,S.stock,t.c>=0&&t.c<NC?S.sk[t.c]:1e9);if(m<=0)continue;t.need-=m;t.ready+=m;S.stock-=m;if(t.c>=0&&t.c<NC)S.sk[t.c]-=m;else skTake(m);n-=m;used+=m;S.fiab=Math.max(60,S.fiab-.004*m)}return used}
+const xdCapN=()=>Math.max(capX(),15),navRd=()=>S.trq.reduce((a,t)=>a+(t.to!=='evt'?t.ready||0:0),0);
+function xdOut(dt){if(S.inv>0)return;let room=xdCapN()-S.xd-navRd(),n=Math.max(ciR()*Math.max(1,openI()),.5)*dt;
+ for(const t of S.trq){if(n<=0||room<=0)break;if(t.to==='evt'||!t.need)continue;const m=Math.min(n,room,t.need,S.stock,t.c>=0&&t.c<NC?S.sk[t.c]:1e9);if(m<=0)continue;
+  t.need-=m;t.ready+=m;S.stock-=m;if(t.c>=0&&t.c<NC)S.sk[t.c]-=m;else skTake(m);n-=m;room-=m}}
 function departTr(k){
  const d=S.dtr[k],pal=Math.round(S.dout[k]),t=S.trq.find(x=>x.id===d.id),ev=d.to==='evt';
  if(t)t.shipped=(t.shipped||0)+pal;
@@ -778,6 +782,7 @@ function stepSite(dt){
  S.din.forEach((d,k)=>{if(!d||S.bin[k]>0)return;unload(d,ciR()*dt);if(d.p<=1e-6){S.din[k]=null;S.st.tIn++}});
  if(S.stock>0)gain(S.stock*FEE.sto*negM()*dt,'caSto');
  if(S.inv>0){S.inv-=dt;if(S.inv<=0){S.inv=0;S.fiab=100}}
+ xdOut(dt);
  {const cap=prR()*dt,u=prepTr(cap/2),c=prep(cap-u);if(cap-u-c>1e-9)prepTr(cap-u-c)}
  treat(qaR()*dt);
  if(S.lit>5)pen((S.lit-5)*.05*dt,'penLit');
@@ -899,7 +904,7 @@ function updatePlan(){
  }
  const sq=(id,n,t,arr)=>{$(id+'t').textContent=t;let tot=arr?arr.reduce((a,b)=>a+b,0):0;for(let i=0;i<12;i++){vis(id+'s'+i,i<n);if(arr&&tot>0&&i<n){let pos=(i+.5)/n*tot,c=0;while(c<NC-1&&pos>=arr[c]){pos-=arr[c];c++}A(id+'s'+i,{fill:C[c].col})}}};
  sq('zr',Math.min(12,Math.ceil(S.lit)),S.lit>=1?'Réception · '+Math.ceil(S.lit)+' litige'+(S.lit>=2?'s':''):'Réception · '+fmt(ciR()*60*okIn(),0)+' pal./min');
- vis('zx',S.lv.xdz>0);if(S.lv.xdz)sq('zx',Math.ceil(S.xd/Math.max(1,capX())*12),'Cross-dock · '+fmt(S.xd,0)+' / '+capX());
+ {const nv=navRd(),on=S.lv.xdz>0||nv>=1;vis('zx',on);if(on)sq('zx',Math.ceil((S.xd+nv)/xdCapN()*12),'Cross-dock · '+fmt(S.xd+nv,0)+' / '+xdCapN()+(nv>=1?' · navettes '+fmt(nv,0):''))}
  {const rp=S===G.sites[0]?Object.values(G.repr||{}).reduce((a,b)=>a+b,0):0;sq('zp',Math.ceil(S.back/backMax()*12),'Commandes · '+fmt(S.back,0)+' pal.'+(rp>=1?' (dont '+fmt(rp,0)+' de cousins)':''),S.bk)}
  {const tr=S.trq.reduce((a,t)=>a+(t.ready||0),0);const rc=Math.round(readyCap()),lim=rc<capZ();sq('ze',Math.ceil(Math.min(1,(S.ready+tr)/rc)*12),'Prêtes · '+fmt(S.ready,0)+' / '+fmt(rc,0)+(lim?' (limite des portes)':'')+(tr>=1?' + '+fmt(tr,0)+' envois':''),S.rd)}
  const nc=Math.min(11,3+2*S.lv.rk),per=capR()/nc;
@@ -1320,7 +1325,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='120';
+const APPV='121';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1347,6 +1352,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:21,t:'Navettes par le cross-dock',l:['Les palettes envoyées aux cousins ne passent plus par la préparation : elles sortent des racks directement dans la zone cross-dock, à la vitesse de tes caristes de réception','Ta préparation reste toute entière pour tes clients (et les événements)','La zone cross-dock limite la sortie : améliore-la pour envoyer plus vite']},
  {id:20,t:'Détail des portes en pop-up',l:['Quand tu touches une porte, son détail s\'ouvre dans une petite fenêtre en bas de l\'écran : plus besoin de descendre','Touche ✕ ou retouche la porte pour la fermer']},
  {id:19,t:'Portes fermées bien affichées',l:['Une porte fermée est dessinée vide en pointillés (plus de remorque blanche), et son détail dit simplement « fermée »']},
  {id:18,t:'Arrivées des camions par porte',l:['Chaque porte en attente affiche maintenant l\'arrivée de SON camion : la 1re porte le 1er camion qui arrive, la 2e le suivant… et « attente » s\'il n\'y en a pas assez. Avant, toutes les portes affichaient le même temps']},
