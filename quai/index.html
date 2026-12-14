@@ -156,6 +156,10 @@ nav .dot.on{display:block}
 <button data-a="dout" id="di-bout">Construire<span class="p"></span></button>
 </div>
 </div>
+<div class="card block" id="xpcard" hidden>
+<div class="dhead"><h3>Parking expédition</h3><span class="small" id="xpn"></span></div>
+<div class="small" style="margin-bottom:6px">Les camions de l'alliance qui viennent pour toi.</div><div id="xpl" style="display:flex;flex-direction:column;gap:6px"></div>
+</div>
 <div class="card block chain"><div class="dhead"><h3>Ta chaîne logistique</h3><span class="small">en palettes par minute</span></div><div id="chain"></div></div>
 <div class="card block">
 <h3>Programmation des réceptions</h3>
@@ -1021,7 +1025,19 @@ const cTrip=i=>i>=0&&i<NC?(C[i].trip||30)+10*(S.cv[i]||0):45;
 // une porte d'expédition attend un camion de l'alliance : les commandes perdues ne sont pas pénalisées
 const alWait=()=>alNeed()&&S.dout.some((_,k)=>!S.dtr[k]&&!(S.dfl&&S.dfl[k]!=null)&&S.dgap[k]<=0&&S.bout[k]<=0);
 function wtLab(){const f=(G.fl||[]).filter(x=>!x.u).sort((a,b)=>(a.arr||0)-(b.arr||0))[0];if(f){const t=Math.ceil(((f.arr||0)-Date.now())/1000);return t>0?'🚛 '+dur(t).replace(' min ',':').replace(' s','s'):'🚛 à quai'}return 'attente'}
+// parking d'expédition : camions de l'alliance réservés pour moi
+function renderXp(){const c=document.getElementById('xpcard');if(!c)return;c.hidden=!alNeed();if(c.hidden)return;const now=Date.now();
+ const at={};for(const s of G.sites){(s.dfl||[]).forEach((id,k)=>{if(id!=null)at[id]={k,cl:s.dcl&&s.dcl[k]>=0?s.dcl[k]:-1,v:s.dout[k],cap:siteVal(s,()=>dcap(k))}});s.dtr.forEach((d,k)=>{if(d&&d.fl)at[d.fl]={k,tr:d,v:s.dout[k],cap:d.cap}})}
+ const rows=(G.fl||[]).map(x=>{const ty=FT[ftOf(x.id)],a=at[x.id],eta=Math.ceil(((x.arr||0)-now)/1000);
+  let st,col='#9aa0a6',ord;
+  if(a){st='à quai E'+(a.k+1)+' · '+(a.tr?(a.tr.to==='evt'?'événement':'→ '+(WHO[a.tr.to]?WHO[a.tr.to].n:'cousin')):a.cl>=0?C[a.cl].n:'en attente d\'un client')+' · '+Math.floor(a.v)+' / '+a.cap+' pal.';col=a.tr?'var(--ok)':a.cl>=0?C[a.cl].col:col;ord=0}
+  else if(eta>0){st='arrive dans '+dur(eta);ord=2}
+  else{st='au parking · attend une porte libre';col='var(--yel)';ord=1}
+  return {ord,h:`<div class="ychip"><i class="cdot" style="background:${col}"></i><span><b>${ty.n}</b> · ${ty.cap} pal.<br><span class="small">${st}</span></span></div>`}}).sort((a,b)=>a.ord-b.ord);
+ const n=(G.fl||[]).length;document.getElementById('xpn').textContent=n+' camion'+(n>1?'s':'');
+ setH(document.getElementById('xpl'),rows.length?rows.map(r=>r.h).join(''):`<div class="small">Aucun camion pour toi en ce moment${net.alWhy==='file'?' : un cousin est avant toi dans la file':net.alWhy==='caisse'?' : la caisse ne peut plus payer le gasoil':S.ready+S.xd>=1?' : aucun camion libre':''}.</div>`)}
 function renderS2(){
+ renderXp();
  renderCou();
  renderSendCl();renderNeedCl();
  {const em=document.getElementById('expm');if(em&&!em.hidden){setH(document.getElementById('expl'),`<button class="alt pickb" data-n="exp" data-k="-1"><span></span><span><b>Automatique · le plus urgent</b><br><span class="small">En ce moment : ${C[expAuto()].n}</span></span><span class="small">${S.expPick<0?'actuel':''}</span></button>`+C.map((c,i)=>{if(!S.c[i])return '';const dm=Math.max(.1,c.dem*1.4**S.cv[i]),t=S.sk[i]/dm;return `<button class="alt pickb" data-n="exp" data-k="${i}" style="border-color:${S.expPick===i?'var(--yel)':c.col}"><i class="cdot" style="background:${c.col};width:12px;height:12px"></i><span><b>${c.n}</b><br><span class="small">${c.pal} pal. par camion${doorNeed()[i]>S.sk[i]+1e-6?' · camion à quai sans stock':S.cpr[i]>0?' · prioritaire':''}</span></span><span class="small"><b>stock ${fmt(S.sk[i],0)}</b><br>${t<1?'moins d\'1 min':'≈ '+fmt(t,0)+' min'}</span></button>`}).join(''))}}
@@ -1247,7 +1263,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='106';
+const APPV='107';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1274,6 +1290,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:8,t:'Parking expédition',l:['Sous le plan des quais : les camions de l\'alliance qui viennent pour toi, à quai (avec le client et le chargement), au parking en attente d\'une porte, ou en route avec le temps d\'arrivée']},
  {id:7,t:'Camions de l\'alliance plus fluides',l:['Parking d\'expédition : quand ta porte est occupée et que des palettes attendent, le camion suivant est appelé à l\'avance et patiente près de la porte','Plus d\'attente de 15 s après le départ d\'un camion de l\'alliance : le suivant se met à quai tout de suite','Un camion bloqué « en attente d\'une porte » qui n\'était plus suivi par le jeu est remis en service automatiquement']},
  {id:6,t:'Moins de pertes en attendant les camions',l:['Quand une porte attend un camion de l\'alliance, les commandes qui débordent ne coûtent plus de pénalité (elles comptent comme rupture)','La porte affiche la vraie capacité du camion à quai (14, 33 ou 44 palettes) au lieu de 26']},
  {id:5,t:'Flotte de l\'alliance plus juste',l:['Chacun a droit à sa part des camions quand les autres sont en ligne : un joueur ne peut plus réserver toute la flotte','Les navettes et les événements chargent la vraie capacité du camion (Porteur 14, Semi 33, Méga 44)','Dans la flotte, les événements s\'affichent « événement « … » » pour ne plus confondre avec un camion en panne']},
