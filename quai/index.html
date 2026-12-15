@@ -1325,7 +1325,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='127';
+const APPV='128';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1394,7 +1394,7 @@ function tname(d){return d.c>=0?C[d.c].n:'Transfert de '+(d.src||'?')}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 async function sb(path,opt={}){
  const r=await fetch(NET.url+path,{...opt,headers:{apikey:NET.key,Authorization:'Bearer '+NET.key,'Content-Type':'application/json',Prefer:'return=representation'}});
- const t=await r.text();if(!r.ok)throw new Error(r.status===401||r.status===403?'accès refusé par le serveur':'erreur '+r.status);return t?JSON.parse(t):null}
+ const t=await r.text();if(!r.ok){const w=(opt.method||'GET')+' '+path.split('?')[0];net.lastBad=w+' '+r.status+' '+t.slice(0,120);throw new Error((r.status===401||r.status===403?'accès refusé par le serveur':'erreur '+r.status)+' ('+w+')')}return t?JSON.parse(t):null}
 // ---- Alliance des cousins : caisse commune + flotte de camions pour les navettes et les événements ----
 // dépôt virtuel à égale distance de tout le monde : après chaque livraison le camion y retourne, et il en repart pour chaque réservation
 const AL={prix:10000,gas:50},EVTRIP=90,UNL=30,DEP=45;
@@ -1543,7 +1543,7 @@ function diagSnap(){const s0=G.sites[0],st=s0.st,now=Date.now(),r=x=>Math.round(
  const cum={prep:st.prPal||0,charge:st.outPal||0,recu:st.inPal||0,envois:st.trOut||0,cross:st.xdPal||0,camSortis:st.tOut||0,camEntres:st.tIn||0};
  // débits mesurés : écart avec un point pris il y a 2 à 10 min
  G.dg=G.dg||{t:now,c:cum};let mes=null;const dm=(now-G.dg.t)/60e3;if(dm>=2){mes={};for(const k in cum)mes[k]=r((cum[k]-(G.dg.c[k]||0))/dm);mes.minutes=r(dm)}if(dm>=10)G.dg={t:now,c:cum};
- return siteVal(s0,()=>({v:APPV,reseau:net.errAt?{err:net.err,il_y_a_s:Math.round((Date.now()-net.errAt)/1000),n:net.errN}:null,nc:G.need>0&&G.needC!=null?G.needC:null,cl:C.map((c,i)=>S.c[i]?{sk:Math.round(S.sk[i]),bk:Math.round(S.bk[i]),rd:Math.round(S.rd[i]),sv:Math.round(cSvc(i)),pr:S.cpr[i]}:null),ca:Math.round(G.life),quand:new Date(now).toISOString(),poste:shift(),equipe:S.staff[shift()],niveaux:{...S.lv},
+ return siteVal(s0,()=>({v:APPV,reseau:net.errAt||net.softErr?{err:net.err,il_y_a_s:net.errAt?Math.round((Date.now()-net.errAt)/1000):null,n:net.errN,soft:net.softErr||null,last:net.lastBad||null}:null,nc:G.need>0&&G.needC!=null?G.needC:null,cl:C.map((c,i)=>S.c[i]?{sk:Math.round(S.sk[i]),bk:Math.round(S.bk[i]),rd:Math.round(S.rd[i]),sv:Math.round(cSvc(i)),pr:S.cpr[i]}:null),ca:Math.round(G.life),quand:new Date(now).toISOString(),poste:shift(),equipe:S.staff[shift()],niveaux:{...S.lv},
   portes:{reception:S.din.length,expedition:S.dout.length,expEnPanne:S.bout.filter(b=>b>0).length,expAttenteRemorque:S.dgap.filter(g=>g>0).length,expEnvoi:S.dtr.filter(Boolean).length,expReserveesAlliance:Object.keys(S.hold||{}).length,recEnPanne:S.bin.filter(b=>b>0).length},
   priorites:S.dpr,
   debitsTheoriquesParMin:{reception:r(ciR()*60*S.din.length),preparation:r(prR()*60),chargement:r(coR()*60*S.dout.length)},
@@ -1626,13 +1626,13 @@ async function sync(){
   G.seenNeed=G.seenNeed||{};
   for(const p of net.players){if(p.id===G.me)continue;const b=+p.besoin||0,old=G.seenNeed[p.id]||0;if(b>old&&!popQ.some(x=>x.id===p.id))popQ.push({id:p.id,b});G.seenNeed[p.id]=b}
   showPop();
-  await deliver();
-  try{await alTick()}catch(_){}
+  try{await deliver()}catch(e){net.softErr=e.message}
+  try{await alTick()}catch(e){net.softErr=e.message}
   try{await offTick()}catch(_){}
   try{while(G.evq&&G.evq.length){const q=G.evq[0],w=typeof q==='object'?(q.l||1):1;const body=typeof q==='object'?{evt:q.e,joueur:G.me,camions:w,parti:true}:{evt:q,joueur:G.me,camions:1};try{await sb('contributions',{method:'POST',body:JSON.stringify(body)})}catch(e){if(!/erreur 4\d\d/.test(e.message||''))throw e;body.camions=1;await sb('contributions',{method:'POST',body:JSON.stringify(body)})}if(typeof q==='object'){(evLiv[q.e]=evLiv[q.e]||[]).push([Date.now(),body.camions]);(evRows[q.e]=evRows[q.e]||[]).push({evt:q.e,joueur:G.me,camions:body.camions,parti:true,quand:new Date().toISOString()})}G.evq.shift()}}catch(_){}
  for(const id in (G.trfix||{})){const v=G.trfix[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions:v.c,palettes:v.c?v.p:0})});delete G.trfix[id]}catch(e){}}
   for(const id in (G.trp||{})){const v=G.trp[id];try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({camions_partis:v.p,depart:v.at})});if(v.c)try{await sb('transferts?id=eq.'+id,{method:'PATCH',body:JSON.stringify({charges:v.c})})}catch(_){}delete G.trp[id]}catch(e){}}
-  while(G.outbox&&G.outbox.length){await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})});G.outbox.shift()}
+  while(G.outbox&&G.outbox.length){try{await sb('fil',{method:'POST',body:JSON.stringify({joueur:G.me,message:G.outbox[0].slice(0,200)})})}catch(e){net.softErr=e.message;if(!/erreur 4|refusé/.test(e.message))break}G.outbox.shift()}
   net.ok=true;net.last=Date.now();net.err='';
  }catch(e){net.ok=false;net.errAt=Date.now();net.errN=(net.errN||0)+1;net.err=location.protocol==='https:'&&!/github\.io$/.test(location.hostname)?'le réseau ne marche que sur nathanbbd.github.io':(e.message||'pas de connexion')}
  net.busy=false;renderNet();
