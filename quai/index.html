@@ -1325,7 +1325,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='123';
+const APPV='125';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1352,6 +1352,8 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:24,t:'Pannes des camions de l\'alliance',l:['Un camion usé peut tomber en panne en allant chez un client : 1 % de risque à 0 % d\'usure, 8,5 % à 50 %, 16 % à 100 %','Une panne = 2 min de dépannage en plus (le camion revient plus tard) et une réparation de 10 % du prix neuf payée par la caisse','Réviser un camion libre au dépôt (onglet Alliance) remet son usure à 0 % : 30 % du prix neuf × usure. L\'usure passe en rouge à 60 %']},
+ {id:23,t:'Appel des camions plus juste',l:['Le jeu n\'appelle plus des camions juste d\'après tes palettes prêtes : il retire la place qui reste dans les camions déjà à quai et la capacité de ceux déjà en route vers toi (un Méga couvre 44 palettes)','Il n\'appelle donc que les camions qui manquent vraiment, ce qui en laisse plus aux cousins']},
  {id:22,t:'Événements en palettes',l:['Les objectifs des événements sont maintenant en palettes (ex. 165 palettes au lieu de 5 camions) : un Porteur de 14 palettes compte pour 14, un Méga pour 44','Tu réserves par paquets de 33, 66 ou 99 palettes ; les camions de l\'alliance font autant de trajets qu\'il faut','La prime se partage selon les palettes arrivées à temps']},
  {id:21,t:'Navettes par le cross-dock',l:['Les palettes envoyées aux cousins ne passent plus par la préparation : elles sortent des racks directement dans la zone cross-dock, à la vitesse de tes caristes de réception','Ta préparation reste toute entière pour tes clients (et les événements)','La zone cross-dock limite la sortie : améliore-la pour envoyer plus vite']},
  {id:20,t:'Détail des portes en pop-up',l:['Quand tu touches une porte, son détail s\'ouvre dans une petite fenêtre en bas de l\'écran : plus besoin de descendre','Touche ✕ ou retouche la porte pour la fermer']},
@@ -1404,7 +1406,8 @@ const rpc=(f,a)=>sb('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
 // secs = durée du trajet chargé (0 = on rend le camion sans partir) ; dest = où le camion se retrouve ensuite
 const usOf=id=>{const f=net.al&&net.al.fl?net.al.fl.find(x=>x.id===id):null;return f?+f.usure||0:0};
 function alFree(id,secs,gas,v,dest,charge){const x=(G.fl||[]).find(x=>x.id===id);G.fl=(G.fl||[]).filter(x=>x.id!==id);if(!x||!x.resa)return;
- if(gas&&secs)(G.usq=G.usq||[]).push({f:id,d:dest==='cli'?1:2});
+ if(gas&&secs){(G.usq=G.usq||[]).push({f:id,d:dest==='cli'?1:2});
+  const us=usOf(id);if(dest==='cli'&&Math.random()<.01+us/100*.15){secs+=120;v='🔧 en panne · '+v;(G.pnq=G.pnq||[]).push(id);if(!quiet)toast('🔧 Un camion de l\'alliance est tombé en panne en route ('+Math.round(us)+' % d\'usure) : 2 min de dépannage, réparation payée par la caisse')}}
  if(!secs){const done=Math.min(DEP,Math.max(0,(Date.now()-(x.at||Date.now()))/1000));secs=(x.arr||0)<=Date.now()?DEP:done;v='dépôt';dest='depot'}
  (G.flq=G.flq||[]).push({id,r:x.resa,secs:Math.round(secs),gas,v:v||null,dest:dest||null,charge:charge||null})}
 async function alTick(){
@@ -1415,6 +1418,7 @@ async function alTick(){
  // camions qui reprennent la route ou qu'on n'a finalement pas utilisés
  const now=Date.now();G.fl=G.fl||[];
  G.fl=G.fl.filter(x=>x.resa||x.u);G.flq=(G.flq||[]).filter(q=>q.r);
+ while(G.pnq&&G.pnq.length){const f=G.pnq[0];try{const p=await rpc('alliance_panne',{f});if(p)post(meN()+' : un camion de l\'alliance est tombé en panne, dépannage '+fmt(+p,0)+' € 🔧')}catch(_){G.pnq=[];break}G.pnq.shift()}
  while(G.usq&&G.usq.length){const q=G.usq[0];try{await rpc('alliance_user',{f:q.f,d:q.d})}catch(_){G.usq=[];break}G.usq.shift()}
  try{const o=await rpc('alliance_occasions',{});net.occ=Array.isArray(o)?o:null}catch(_){net.occ=null}
  while(G.flq.length){const q=G.flq[0];await rpc('alliance_liberer',{f:q.id,r:q.r,secs:q.secs,gas:!!q.gas,v:q.v,dest:q.dest||null,charge:q.charge||null});G.flq.shift()}
@@ -1426,7 +1430,12 @@ async function alTick(){
  // besoin stable : camions encore à charger, plafonné au nombre de portes d'expédition (pas aux portes libres à l'instant, qui changent sans arrêt)
  let want=0,since=Infinity;for(const s of G.sites){let dem=0;for(const t of s.trq)if(t.left>0){dem+=Math.ceil(t.left/TRK);since=Math.min(since,t.at||1)}want+=Math.min(Math.max(1,s.dout.length),dem)}
  if(siteVal(G.sites[0],()=>qaNeed())){want++;if(since===Infinity)since=Date.now()}
- for(const s of G.sites){const free=s.dout.filter((_,k)=>!s.dtr[k]&&!(s.dfl&&s.dfl[k]!=null)&&!(s.shut&&s.shut.o&&s.shut.o[k])).length,n=free===0&&s.ready+s.xd>=10?1:Math.min(free,Math.ceil((s.ready+s.xd)/30));if(n>0){want+=n;if(since===Infinity)since=Date.now()}}
+ // camions à appeler pour les clients : palettes prêtes, moins la place qui reste dans les camions déjà à quai, moins la capacité des camions déjà en route vers moi
+ {let need=0,free=0;for(const s of G.sites){free+=s.dout.filter((_,k)=>!s.dtr[k]&&!(s.dfl&&s.dfl[k]!=null)&&!(s.shut&&s.shut.o&&s.shut.o[k])).length;
+   const room=siteVal(s,()=>s.dout.reduce((a,v,k)=>a+(s.dfl&&s.dfl[k]!=null?Math.max(0,dcap(k)-v):0),0));need+=Math.max(0,s.ready+s.xd-room)}
+  const un=G.fl.filter(x=>!x.u&&!x.idle),rest=need-un.reduce((a,x)=>a+FT[ftOf(x.id)].cap,0);
+  const n=rest<=0?0:free===0?(rest>=10&&un.length===0?1:0):Math.min(free,Math.ceil(rest/TRK));
+  if(n>0||un.length){want+=n+un.length;if(n>0&&since===Infinity)since=Date.now()}}
  // part équitable de la flotte : pas plus que sa part quand les cousins sont en ligne (les camions déjà en charge comptent)
  {const fl=(net.al&&net.al.fl||[]).length,on=Math.max(1,onlineIds().filter(k=>k!==G.me).length+1),share=Math.max(1,Math.ceil(fl/on));want=Math.min(want,Math.max(0,share-G.fl.filter(x=>x.u).length))}
  // demandes servies dans l'ordre : on prend sa place dans la file dès qu'on a un envoi, on rend les camions dont on n'a plus besoin
@@ -1447,6 +1456,8 @@ async function alDon(m){
  catch(e){G.money+=m;toast('Versement impossible : '+(e.message||'pas de connexion'))}
  save();renderAl();
 }
+async function alRev(id){if(!alOn()||!net.ok)return;const f=net.al.fl.find(x=>x.id===id);if(!f)return;
+ try{const p=await rpc('alliance_reviser',{j:G.me,f:id});if(p==null){toast('Révision impossible : le camion doit être libre au dépôt, et la caisse doit pouvoir payer');return}post(meN()+' fait réviser un '+FT[f.type].n.toLowerCase()+' ('+Math.round(+f.usure||0)+' % d\'usure) pour '+fmt(+p,0)+' € 🔧');toast('Camion révisé : usure à 0 %');await alTick()}catch(e){toast('Révision impossible pour l\'instant')}}
 async function alSell(id){if(!alOn()||!net.ok)return;const f=net.al.fl.find(x=>x.id===id);if(!f)return;
  try{const p=await rpc('alliance_vendre',{j:G.me,f:id});if(p==null){toast('Revente impossible : le camion doit être libre au dépôt, et l\'alliance garde au moins 3 camions');return}post(meN()+' revend un '+FT[f.type].n.toLowerCase()+' d\'occasion ('+Math.round(+f.usure||0)+' % d\'usure) pour '+fmt(+p,0)+' € 💶');toast('Vendu '+fmt(+p,0)+' €, versés dans la caisse');await alTick()}catch(e){toast('Revente impossible pour l\'instant')}}
 async function alOcc(slot){if(!alOn()||!net.ok)return;const o=(net.occ||[]).find(x=>x.slot===slot);if(!o)return;
@@ -1477,12 +1488,12 @@ function renderAl(){
    else if(trip&&el<trip+UNL){st='en déchargement '+(x.lieu==='cli'?'chez les clients':x.lieu==='evt'?'sur '+(x.vers||'l\'événement'):WHO[x.lieu]?'chez '+WHO[x.lieu].n:'')+' · '+dur(Math.ceil(trip+UNL-el));cls='q';cat='dech'}
    else{st='retour à vide au dépôt · libre dans '+dur(Math.ceil(l/1000));cls='ap';cat='retour'}}
   else{st='libre · au dépôt';cls='lb';cat='libre'}
-  return{id:x.id,us:Math.round(+x.usure||0),pv:FT[x.type]?Math.round(FT[x.type].prix*.6*(1-(+x.usure||0)/100)):0,i:i+1,ty:FT[x.type]?FT[x.type].n:'Camion',st,cls,cat,me:me&&cat!=='libre'&&cat!=='retour',free:cat==='libre'}});
+  return{id:x.id,us:Math.round(+x.usure||0),pr:FT[x.type]?Math.round(FT[x.type].prix*.3*(+x.usure||0)/100):0,pn:String(x.vers||'').startsWith('🔧'),pv:FT[x.type]?Math.round(FT[x.type].prix*.6*(1-(+x.usure||0)/100)):0,i:i+1,ty:FT[x.type]?FT[x.type].n:'Camion',st,cls,cat,me:me&&cat!=='libre'&&cat!=='retour',free:cat==='libre'}});
  const libres=fl.filter(x=>x.free).length,by={};let pr=0;for(const d of A.dons){if(d.source==='prime')pr+=+d.montant;else by[d.joueur]=(by[d.joueur]||0)+ +d.montant}
  const wait=G.sites.some(s=>s.noTr);
  const html=`<div class="st"><span>Caisse commune</span><b>${fmt(A.caisse,0)} €</b><span>Camions</span><b>${fl.length} · ${libres} libre${libres>1?'s':''}</b><span>Gasoil par trajet</span><b>${AL.gas} €</b></div>`
   +(fl.length?(()=>{const CAT={libre:['libres','#9aa0a6'],vide:['à vide vers vous','#8e5bd6'],quai:['à quai','var(--acc)'],route:['en route','var(--ok)'],dech:['en déchargement','#f0a030'],retour:['retour au dépôt','#5b6b7a']},n={};fl.forEach(x=>n[x.cat]=(n[x.cat]||0)+1);
-   const line=x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>${x.ty} ${x.i}<br><span class="small">usure ${x.us} %</span></span><span class="small">${x.st}${x.free&&A.fl.length>3?`<br><button class="alt sellb" data-n="alsell" data-k="${x.id}">Revendre · ${fmt(x.pv,0)} €</button>`:''}</span></div>`,mine=fl.filter(x=>x.me);
+   const line=x=>`<div class="pr ${x.cls}"><span class="n">🚛</span><span>${x.ty} ${x.i}<br><span class="small" style="${x.us>=60?'color:#e53935;font-weight:700':''}">usure ${x.us} %${x.us>=60?' · risque de panne':''}</span></span><span class="small">${x.st}${x.free&&x.us>=5?`<br><button class="alt sellb" data-n="alrev" data-k="${x.id}" ${A.caisse<x.pr?'disabled':''}>Réviser · ${fmt(x.pr,0)} €</button>`:''}${x.free&&A.fl.length>3?`<br><button class="alt sellb" data-n="alsell" data-k="${x.id}">Revendre · ${fmt(x.pv,0)} €</button>`:''}</span></div>`,mine=fl.filter(x=>x.me);
    return `<div class="alsum">${Object.keys(CAT).filter(k=>n[k]).map(k=>`<span><i style="background:${CAT[k][1]}"></i>${n[k]} ${CAT[k][0]}</span>`).join('')}</div><div class="aldots">${fl.map(x=>`<i title="Camion ${x.i} · ${x.st}" style="background:${CAT[x.cat][1]}"></i>`).join('')}</div>`
     +`<div class="small"><b>Tes camions</b></div>`+(mine.length?`<div class="allist">${mine.map(line).join('')}</div>`:'<div class="small">Aucun camion en route pour toi en ce moment.</div>')
     +`<details class="alall"${renderAl.open?' open':''}><summary>Voir toute la flotte (${fl.length})</summary><div class="allist">${fl.map(line).join('')}</div></details>`})():'<div class="small dinfo">Aucun camion : sans camion, pas de navette ni d\'événement. Remplissez la caisse et achetez le premier !</div>')
@@ -1811,6 +1822,7 @@ document.addEventListener('click',e=>{
  else if(a==='aldon')alDon(+k);
  else if(a==='albuy')alBuy(k);
  else if(a==='alsell')alSell(+k);
+ else if(a==='alrev')alRev(+k);
  else if(a==='alocc')alOcc(k);
  else if(a==='alquai'){if(confirm('Installer un quai de l\'alliance chez '+WHO[k].n+' pour '+fmt(QAP,0)+' € pris dans la caisse ?'))rpc('alliance_quai',{j:G.me,cible:k}).then(r=>{if(r){post(meN()+' installe un quai de l\'alliance chez '+WHO[k].n+' 🏗️');toast('Quai de l\'alliance installé chez '+WHO[k].n);sync()}else toast('Pas assez dans la caisse, ou déjà installé')}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}
  else if(a==='offtake')offTake(+k);
