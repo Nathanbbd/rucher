@@ -1325,7 +1325,7 @@ const TRAVEL=(a,b)=>60*Math.abs(REG.indexOf(WHO[a].r)-REG.indexOf(WHO[b].r));
 const TRPRICE=4,TRK=33;
 let meArm=null,nunit='pal',unit='pal',popQ=[],maxSend=null;
 // Version du jeu : à augmenter à chaque mise à jour publiée.
-const APPV='125';
+const APPV='126';
 async function checkUpd(manual){
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='(\d+)'/);
   if(m&&+m[1]>+APPV){document.getElementById('upd').hidden=false;if(manual)toast('Nouvelle version trouvée : touche « Mettre à jour »')}
@@ -1352,6 +1352,7 @@ const evtAt=(now=Date.now())=>evtById(Math.floor(now/EVP));
 let evNet={};
 // Journal des mises à jour : affiché une fois à l'ouverture après chaque mise à jour.
 const NEWS=[
+ {id:25,t:'Contrats de maintenance et « Tout réviser »',l:['Onglet Alliance → Maintenance : contrat Entretien (150 € par camion pour 24 h : usure ÷2, pannes ÷2) ou Premium (400 € par camion : usure ÷3, pannes ÷4, dépannage gratuit), payé par la caisse','Bouton « Tout réviser » : révise d\'un coup tous les camions libres au dépôt, avec le total affiché']},
  {id:24,t:'Pannes des camions de l\'alliance',l:['Un camion usé peut tomber en panne en allant chez un client : 1 % de risque à 0 % d\'usure, 8,5 % à 50 %, 16 % à 100 %','Une panne = 2 min de dépannage en plus (le camion revient plus tard) et une réparation de 10 % du prix neuf payée par la caisse','Réviser un camion libre au dépôt (onglet Alliance) remet son usure à 0 % : 30 % du prix neuf × usure. L\'usure passe en rouge à 60 %']},
  {id:23,t:'Appel des camions plus juste',l:['Le jeu n\'appelle plus des camions juste d\'après tes palettes prêtes : il retire la place qui reste dans les camions déjà à quai et la capacité de ceux déjà en route vers toi (un Méga couvre 44 palettes)','Il n\'appelle donc que les camions qui manquent vraiment, ce qui en laisse plus aux cousins']},
  {id:22,t:'Événements en palettes',l:['Les objectifs des événements sont maintenant en palettes (ex. 165 palettes au lieu de 5 camions) : un Porteur de 14 palettes compte pour 14, un Méga pour 44','Tu réserves par paquets de 33, 66 ou 99 palettes ; les camions de l\'alliance font autant de trajets qu\'il faut','La prime se partage selon les palettes arrivées à temps']},
@@ -1404,17 +1405,19 @@ const alOn=()=>!!(net.al&&typeof net.al==='object');
 const alNeed=()=>alOn()||(net.al===undefined&&!!G.alKnown);
 const rpc=(f,a)=>sb('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
 // secs = durée du trajet chargé (0 = on rend le camion sans partir) ; dest = où le camion se retrouve ensuite
+// contrat de maintenance : entretien = usure ÷2 et pannes ÷2 ; premium = usure ÷3, pannes ÷4 et dépannage gratuit
+const CT={entretien:{n:'Entretien',r:150,u:.5,p:.5},premium:{n:'Premium',r:400,u:1/3,p:.25}},ctOf=()=>net.al&&net.al.ct&&CT[net.al.ct]?CT[net.al.ct]:null;
 const usOf=id=>{const f=net.al&&net.al.fl?net.al.fl.find(x=>x.id===id):null;return f?+f.usure||0:0};
 function alFree(id,secs,gas,v,dest,charge){const x=(G.fl||[]).find(x=>x.id===id);G.fl=(G.fl||[]).filter(x=>x.id!==id);if(!x||!x.resa)return;
- if(gas&&secs){(G.usq=G.usq||[]).push({f:id,d:dest==='cli'?1:2});
-  const us=usOf(id);if(dest==='cli'&&Math.random()<.01+us/100*.15){secs+=120;v='🔧 en panne · '+v;(G.pnq=G.pnq||[]).push(id);if(!quiet)toast('🔧 Un camion de l\'alliance est tombé en panne en route ('+Math.round(us)+' % d\'usure) : 2 min de dépannage, réparation payée par la caisse')}}
+ if(gas&&secs){(G.usq=G.usq||[]).push({f:id,d:Math.round((dest==='cli'?1:2)*(ctOf()?ctOf().u:1)*100)/100});
+  const us=usOf(id);if(dest==='cli'&&Math.random()<(.01+us/100*.15)*(ctOf()?ctOf().p:1)){secs+=120;v='🔧 en panne · '+v;if(!(net.al&&net.al.ct==='premium'))(G.pnq=G.pnq||[]).push(id);if(!quiet)toast('🔧 Un camion de l\'alliance est tombé en panne en route ('+Math.round(us)+' % d\'usure) : 2 min de dépannage, réparation payée par la caisse')}}
  if(!secs){const done=Math.min(DEP,Math.max(0,(Date.now()-(x.at||Date.now()))/1000));secs=(x.arr||0)<=Date.now()?DEP:done;v='dépôt';dest='depot'}
  (G.flq=G.flq||[]).push({id,r:x.resa,secs:Math.round(secs),gas,v:v||null,dest:dest||null,charge:charge||null})}
 async function alTick(){
  let a,f,d;
- try{[a,f,d]=await Promise.all([sb('alliance?select=caisse&id=eq.1'),sb('flotte?select=*&order=id'),sb('dons?select=joueur,montant,source')])}
+ try{[a,f,d]=await Promise.all([sb('alliance?select=*&id=eq.1'),sb('flotte?select=*&order=id'),sb('dons?select=joueur,montant,source')])}
  catch(e){if(/erreur 4\d\d/.test(e.message||'')){net.al=null;G.alKnown=0;return}throw e}
- net.al={caisse:a&&a[0]?+a[0].caisse:0,fl:f||[],dons:d||[]};G.alKnown=1;
+ net.al={caisse:a&&a[0]?+a[0].caisse:0,ct:a&&a[0]&&a[0].contrat_fin&&Date.parse(a[0].contrat_fin)>Date.now()?a[0].contrat:null,ctFin:a&&a[0]&&a[0].contrat_fin?Date.parse(a[0].contrat_fin):0,fl:f||[],dons:d||[]};G.alKnown=1;
  // camions qui reprennent la route ou qu'on n'a finalement pas utilisés
  const now=Date.now();G.fl=G.fl||[];
  G.fl=G.fl.filter(x=>x.resa||x.u);G.flq=(G.flq||[]).filter(q=>q.r);
@@ -1456,6 +1459,10 @@ async function alDon(m){
  catch(e){G.money+=m;toast('Versement impossible : '+(e.message||'pas de connexion'))}
  save();renderAl();
 }
+async function alRevAll(){if(!alOn()||!net.ok)return;const ids=net.al.fl.filter(x=>!x.resa&&Date.parse(x.libre_a)<=Date.now()&&(+x.usure||0)>=5).map(x=>x.id);let n=0,t=0;
+ for(const id of ids){try{const p=await rpc('alliance_reviser',{j:G.me,f:id});if(p==null)break;n++;t+=+p}catch(_){break}}
+ if(n){post(meN()+' fait réviser '+n+' camion'+(n>1?'s':'')+' de l\'alliance pour '+fmt(t,0)+' € 🔧');toast(n+' camion'+(n>1?'s':'')+' révisé'+(n>1?'s':'')+' pour '+fmt(t,0)+' €'+(n<ids.length?' (la caisse n\'a pas suffi pour tous)':''))}else toast('Révision impossible : caisse insuffisante ou camions plus au dépôt');await alTick()}
+async function alCt(k){if(!alOn()||!net.ok||!CT[k])return;try{const p=await rpc('alliance_contrat',{j:G.me,n:k});if(p==null){toast('Pas assez dans la caisse pour ce contrat');return}post(meN()+' souscrit le contrat de maintenance '+CT[k].n+' pour 24 h ('+fmt(+p,0)+' €) 🛠️');toast('Contrat '+CT[k].n+' actif 24 h');await alTick()}catch(e){toast('Contrat impossible pour l\'instant')}}
 async function alRev(id){if(!alOn()||!net.ok)return;const f=net.al.fl.find(x=>x.id===id);if(!f)return;
  try{const p=await rpc('alliance_reviser',{j:G.me,f:id});if(p==null){toast('Révision impossible : le camion doit être libre au dépôt, et la caisse doit pouvoir payer');return}post(meN()+' fait réviser un '+FT[f.type].n.toLowerCase()+' ('+Math.round(+f.usure||0)+' % d\'usure) pour '+fmt(+p,0)+' € 🔧');toast('Camion révisé : usure à 0 %');await alTick()}catch(e){toast('Révision impossible pour l\'instant')}}
 async function alSell(id){if(!alOn()||!net.ok)return;const f=net.al.fl.find(x=>x.id===id);if(!f)return;
@@ -1468,6 +1475,10 @@ async function alBuy(t){
  catch(e){toast('Achat impossible : '+(e.message||'pas de connexion'))}
  renderAl();
 }
+function mntH(A,fl){const n=A.fl.length,c=ctOf(),rv=fl.filter(x=>x.free&&x.us>=5),rt=rv.reduce((a,x)=>a+x.pr,0);
+ return `<div class="small" style="margin-top:6px"><b>Maintenance</b> · ${c?`contrat <b>${c.n}</b> actif encore ${dur(Math.max(0,Math.round((net.al.ctFin-Date.now())/1000)))}`:'aucun contrat'}</div>
+ <div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.keys(CT).map(k=>`<button class="alt" data-n="alct" data-k="${k}" ${A.caisse<CT[k].r*n?'disabled':''}>${CT[k].n} 24 h · ${fmt(CT[k].r*n,0)} €<br><span class="small">${k==='entretien'?'usure ÷2 · pannes ÷2':'usure ÷3 · pannes ÷4 · dépannage gratuit'}</span></button>`).join('')}</div>
+ ${rv.length?`<button class="alt" data-n="alrevall" ${A.caisse<rv[0].pr?'disabled':''}>🔧 Tout réviser (${rv.length} camion${rv.length>1?'s':''} au dépôt) · ${fmt(rt,0)} €</button>`:''}`}
 function occH(A){const o=net.occ;if(!Array.isArray(o)||!o.length)return '';const fin=Date.parse(o[0].fin)-Date.now();
  return `<div class="small" style="margin-top:8px"><b>Occasion</b> · nouvelles offres dans ${dur(Math.max(0,Math.ceil(fin/1000)))} · un camion usé met plus de temps chez les clients (jusqu'à +50 %)</div><div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${o.map(x=>`<button data-n="alocc" data-k="${x.slot}" ${x.pris||A.caisse<x.prix?'disabled':''}>${FT[x.type].n} · ${FT[x.type].cap} pal.<br><span class="small">usure ${Math.round(x.usure)} %<br>${x.pris?'vendu':fmt(x.prix,0)+' €'}</span></button>`).join('')}</div>`}
 let alDown=false,alUp=0,alLast=0;
@@ -1500,6 +1511,7 @@ function renderAl(){
   +((A.file||[]).length?`<div class="small dinfo"><b>File d'attente des camions</b> (dans l'ordre des demandes) : ${A.file.map((f,i)=>(i+1)+'. '+(WHO[f.joueur]?WHO[f.joueur].n:f.joueur)+(f.joueur===G.me?' (toi)':'')).join(' · ')}</div>`:'')
   +(wait||net.alWhy?`<div class="small dinfo" style="color:var(--warn,#c62828)">⏳ Un envoi est prêt mais ${G.sites.some(s=>s.noTr===2)&&!net.alWhy?'un camion de l\'alliance arrive à vide vers toi':net.alWhy==='caisse'?'la caisse n\'a plus de quoi payer le gasoil':net.alWhy==='file'?'un cousin a demandé un camion avant toi : tu es dans la file':'aucun camion de l\'alliance n\'est libre'}.</div>`:'')
   +`<div class="small">Verser de ton argent (tu as ${fmt(G.money,0)} €)</div><div class="row2"><button class="alt" data-n="aldon" data-k="1000">1 000 €</button><button class="alt" data-n="aldon" data-k="10000">10 000 €</button><button class="alt" data-n="aldon" data-k="50000">50 000 €</button></div>`
+  +mntH(A,fl)
   +`<div class="small"><b>Acheter un camion</b> (expéditions clients, navettes, événements)</div><div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.keys(FT).map(t=>`<button data-n="albuy" data-k="${t}" ${A.caisse<FT[t].prix?'disabled':''}>${FT[t].n} · ${FT[t].cap} pal.<br><span class="small">${fmt(FT[t].prix,0)} €</span></button>`).join('')}</div>`+occH(A)
   +`<div class="small"><b>Quais de l'alliance</b> : une porte en plus chez chacun, où les camions de l'alliance emportent les palettes clients en trop (${Math.round(QACOM*100)} % de la vente pour la caisse).</div><div class="row2">${Object.keys(WHO).map(j=>{const pj=net.players.find(x=>x.id===j),on=pj&&+pj.quai_al>0;return on?`<button class="alt" disabled>✓ ${WHO[j].n}</button>`:`<button class="alt" data-n="alquai" data-k="${j}" ${A.caisse<QAP?'disabled':''}>${WHO[j].n} · ${fmt(QAP,0)} €</button>`}).join('')}</div>`
   +`<div class="small">Versements : ${Object.keys(WHO).map(j=>WHO[j].n+' '+fmt(by[j]||0,0)+' €').join(' · ')}${pr?' · primes d\'événements '+fmt(pr,0)+' €':''}</div>`;
@@ -1823,6 +1835,8 @@ document.addEventListener('click',e=>{
  else if(a==='albuy')alBuy(k);
  else if(a==='alsell')alSell(+k);
  else if(a==='alrev')alRev(+k);
+ else if(a==='alrevall')alRevAll();
+ else if(a==='alct')alCt(k);
  else if(a==='alocc')alOcc(k);
  else if(a==='alquai'){if(confirm('Installer un quai de l\'alliance chez '+WHO[k].n+' pour '+fmt(QAP,0)+' € pris dans la caisse ?'))rpc('alliance_quai',{j:G.me,cible:k}).then(r=>{if(r){post(meN()+' installe un quai de l\'alliance chez '+WHO[k].n+' 🏗️');toast('Quai de l\'alliance installé chez '+WHO[k].n);sync()}else toast('Pas assez dans la caisse, ou déjà installé')}).catch(e=>toast('Impossible : '+(e.message||'pas de connexion')))}
  else if(a==='offtake')offTake(+k);
