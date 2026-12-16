@@ -13,3 +13,6 @@ do $$ declare t text; begin
   end loop;
 end $$;
 grant usage, select on all sequences in schema public to anon, authenticated;
+
+-- v9 : position des trains de chacun (horloge de l'aller-retour)
+alter table rails_lignes add column if not exists trajet numeric, add column if not exists t0 timestamptz;
