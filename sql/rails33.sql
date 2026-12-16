@@ -16,3 +16,22 @@ grant usage, select on all sequences in schema public to anon, authenticated;
 
 -- v9 : position des trains de chacun (horloge de l'aller-retour)
 alter table rails_lignes add column if not exists trajet numeric, add column if not exists t0 timestamptz;
+
+-- v10 : réserve commune (charbon, carburant, bois), caisse commune, gare de Paris, grands contrats
+create table if not exists rails_reserve (id text primary key, qte numeric not null default 0);
+insert into rails_reserve (id, qte) values ('charbon',500),('carburant',500),('bois',300),('caisse',0),('gare',0) on conflict (id) do nothing;
+alter table rails_reserve enable row level security;
+drop policy if exists jeu on rails_reserve;
+create policy jeu on rails_reserve for select to anon, authenticated using (true);
+grant select on rails_reserve to anon, authenticated;
+-- ajoute d (positif) ou retire au plus -d (négatif) ; renvoie ce qui a vraiment été ajouté ou retiré
+create or replace function rails_res(r text, d numeric) returns numeric language plpgsql security definer set search_path = public as $$
+declare q numeric; t numeric;
+begin
+  insert into rails_reserve (id, qte) values (r, 0) on conflict (id) do nothing;
+  select qte into q from rails_reserve where id = r for update;
+  if d >= 0 then update rails_reserve set qte = q + d where id = r; return d; end if;
+  t := least(q, -d); update rails_reserve set qte = q - t where id = r; return -t;
+end $$;
+revoke all on function rails_res(text, numeric) from public;
+grant execute on function rails_res(text, numeric) to anon, authenticated;
