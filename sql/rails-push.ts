@@ -109,15 +109,16 @@ Deno.serve(async (req) => {
   }
   if (!ev.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
 
-  const done = await db("rails_push_envoye?select=id&id=in.(" + ev.map((e) => '"' + e.key.replace(/"/g, "") + '"').join(",") + ")");
+  const done = await db("rails_push_envoye?select=id&id=in." + encodeURIComponent("(" + ev.map((e) => '"' + e.key.replace(/"/g, "") + '"').join(",") + ")"));
   const seen = new Set((done || []).map((d: { id: string }) => d.id));
   const todo = ev.filter((e) => !seen.has(e.key));
   if (!todo.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
-  await db("rails_push_envoye?on_conflict=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: todo.map((e) => ({ id: e.key })) });
+  const fresh = await db("rails_push_envoye?on_conflict=id&select=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: todo.map((e) => ({ id: e.key })) });
+  const mine = new Set((fresh || []).map((d: { id: string }) => d.id));
 
   const subs = await db("rails_push?select=*");
   let sent = 0;
-  for (const e of todo) {
+  for (const e of todo.filter((x) => mine.has(x.key))) {
     for (const s of (subs || []).filter((x: { joueur: string }) => e.to.includes(x.joueur))) {
       try {
         const r = await sendPush(s.sub, JSON.stringify({ title: e.title, body: e.body, url: "./rails/" }), k.pub, k.priv, SUBJ);
