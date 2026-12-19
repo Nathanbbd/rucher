@@ -1,8 +1,8 @@
 // Rails 33 · notifications sur le téléphone (Edge Function Supabase « rails-push »)
 // Appelée chaque minute par pg_cron. Appelée avec ?pub=1 par le jeu : renvoie la clé publique pour s'abonner.
 // Aucune bibliothèque : chiffrement et signature avec WebCrypto. Les clés VAPID sont créées au premier appel (table rails_push_cle).
-// Notifications : chantier, recherche, incident, attend (un cousin attend ta moitié), contrat, panne, attente, caisse.
-// Chaque événement n'est envoyé qu'une fois ; les rappels (panne, attente, attend, caisse) au plus une fois par heure ; rien de 23 h à 8 h.
+// Notifications : nouveau contrat, chantier, recherche, incident, attend (un cousin attend ta moitié), contrat, panne, attente, caisse.
+// Chaque événement n'est envoyé qu'une fois ; les rappels (panne, attente, attend) au plus une fois par heure, la caisse une fois par jour. Jour et nuit.
 // ---- Web Push sans dépendance (WebCrypto) : VAPID (RFC 8292) + chiffrement aes128gcm (RFC 8291)
 const enc = new TextEncoder();
 const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -83,7 +83,7 @@ const GOWN: Record<string, string> = { charbon: "nath", acier: "nath", bois: "ni
 const RCH: Record<string, [string, number]> = { sig: ["Signalisation automatique", 375000], wag: ["Wagons longs", 300000], load: ["Quais de chargement rapide", 250000], eco: ["Chaudières économes", 200000],
   "l-se": ["LGV Sud-Est", 300000], "l-med": ["LGV Méditerranée", 250000], "l-est": ["LGV Est", 300000], "l-nord": ["LGV Nord", 225000], "l-atl": ["LGV Atlantique", 300000], "l-bre": ["LGV Bretagne", 225000],
   "c-rou": ["Ville de Rouen", 500000], "c-tro": ["Ville de Troyes", 500000], "c-val": ["Ville de Valence", 500000] };
-const DEF: Record<string, boolean> = { chantier: true, recherche: true, incident: true, attend: true, contrat: true, panne: false, attente: false, caisse: false };
+const DEF: Record<string, boolean> = { ncontrat: true, chantier: true, recherche: true, incident: true, attend: true, contrat: true, panne: false, attente: false, caisse: false };
 const START = Date.parse("2026-12-19T10:30:00Z"); // rien d'avant la mise en service
 const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR");
 const dur = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " h " + String(m).padStart(2, "0") : m + " min"; };
@@ -97,13 +97,11 @@ Deno.serve(async (req) => {
     const k = await keys();
     if (new URL(req.url).searchParams.get("pub")) return new Response(JSON.stringify({ pub: k.pub }), { headers: CORS });
     const nowMs = Date.now(), now = new Date(nowMs);
-    const hParis = +new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric", hourCycle: "h23" }).format(now);
-    if (hParis >= 23 || hParis < 8) return new Response(JSON.stringify({ sent: 0, nuit: true }), { headers: CORS });
     const hour = Math.floor(nowMs / 3600e3), day = Math.floor(nowMs / 864e5);
-    const since = new Date(Math.max(START, nowMs - 12 * 3600e3)).toISOString();
+    const since = new Date(Math.max(START, nowMs - 2 * 3600e3)).toISOString();
     const ev: Ev[] = [];
 
-    // chantiers, recherches et incidents qui viennent de se terminer ou de commencer (12 h en arrière : ceux de la nuit partent à 8 h)
+    // chantiers, recherches et incidents qui viennent de se terminer ou de commencer
     const rows = await db("rails_voies?select=*&fin=gte." + encodeURIComponent(since) + "&fin=lte." + encodeURIComponent(now.toISOString()));
     for (const r of rows || []) {
       const key = r.id + "|" + r.fin;
@@ -138,6 +136,17 @@ Deno.serve(async (req) => {
     const R: Record<string, number> = {};
     for (const x of res || []) R[x.id] = +x.qte;
     const KP = 6 * 3600e3, P = Math.floor(nowMs / KP), left = (P + 1) * KP - nowMs;
+    {
+      // nouveau contrat national : prévenir chacun au début de la fenêtre de 6 h
+      const h0 = Math.imul(P, 2654435761) >>> 0;
+      const gs = [["charbon", "acier"][h0 & 1], ["bois", "cereales"][(h0 >> 1) & 1], ["chimie", "carburant"][(h0 >> 2) & 1]];
+      const fin = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date((P + 1) * KP));
+      if (nowMs - P * KP < 2 * 3600e3) for (const p of ["nath", "nico", "lulu"]) {
+        const mine = gs.find((g) => GOWN[g] === p);
+        ev.push({ key: "ncontrat|" + P + "|" + p, to: p, type: "ncontrat", title: "🏆 Nouveau contrat national",
+          body: "Livrez à Paris 1 500 t de " + gs.map((g) => GOOD[g]).join(", ") + " avant " + fin + "." + (mine ? " Ta part : " + GOOD[mine] + "." : "") });
+      }
+    }
     if (left > 0 && left <= 2 * 3600e3) {
       const h = Math.imul(P, 2654435761) >>> 0;
       for (const g of [["charbon", "acier"][h & 1], ["bois", "cereales"][(h >> 1) & 1], ["chimie", "carburant"][(h >> 2) & 1]]) {
