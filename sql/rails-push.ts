@@ -2,7 +2,6 @@
 // Appelée chaque minute par pg_cron : envoie une notification quand un chantier ou une recherche se termine.
 // Appelée avec ?pub=1 par le jeu : renvoie la clé publique pour s'abonner.
 // Aucune bibliothèque : chiffrement et signature avec WebCrypto. Les clés VAPID sont créées toutes seules au premier appel et rangées dans rails_push_cle (inaccessible au jeu).
-import { createClient } from "npm:@supabase/supabase-js@2";
 
 // ---- Web Push sans dépendance (WebCrypto) : VAPID (RFC 8292) + chiffrement aes128gcm (RFC 8291)
 const enc = new TextEncoder();
@@ -48,7 +47,17 @@ async function sendPush(sub: { endpoint: string; keys: { p256dh: string; auth: s
     Authorization: await vapidAuth(sub.endpoint, pub, priv, subject) } });
 }
 
-const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+// accès à la base avec la clé secrète du projet (nouvelle clé sb_secret_… ou ancienne clé service_role)
+const URLB = Deno.env.get("SUPABASE_URL")! + "/rest/v1/";
+const SKEY = (() => { try { const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); const v = j.default || Object.values(j)[0]; if (v) return String(v); } catch (_) { /* rien */ } return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""; })();
+async function db(path: string, opt: { method?: string; body?: unknown; prefer?: string } = {}) {
+  const h: Record<string, string> = { apikey: SKEY, "Content-Type": "application/json", Prefer: opt.prefer || "return=representation" };
+  if (!SKEY.startsWith("sb_")) h.Authorization = "Bearer " + SKEY;
+  const r = await fetch(URLB + path, { method: opt.method || "GET", headers: h, body: opt.body === undefined ? undefined : JSON.stringify(opt.body) });
+  const t = await r.text();
+  if (!r.ok) throw new Error("base " + r.status + " sur " + path.split("?")[0] + " : " + t.slice(0, 200) + (SKEY ? "" : " (aucune clé secrète trouvée)"));
+  return t ? JSON.parse(t) : null;
+}
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Content-Type": "application/json" };
 const CITY: Record<string, [string, string]> = {"lil": ["Lille", "ne"], "dun": ["Dunkerque", "ne"], "ami": ["Amiens", "ne"], "rei": ["Reims", "ne"], "met": ["Metz", "ne"], "nan": ["Nancy", "ne"], "str": ["Strasbourg", "ne"], "mul": ["Mulhouse", "ne"], "bes": ["Besançon", "ne"], "dij": ["Dijon", "ne"], "bre": ["Brest", "ou"], "ren": ["Rennes", "ou"], "cae": ["Caen", "ou"], "hav": ["Le Havre", "ou"], "man": ["Le Mans", "ou"], "nts": ["Nantes", "ou"], "tou": ["Tours", "ou"], "roc": ["La Rochelle", "ou"], "bdx": ["Bordeaux", "ou"], "lim": ["Limoges", "ou"], "lyo": ["Lyon", "se"], "ste": ["Saint-Étienne", "se"], "gre": ["Grenoble", "se"], "cle": ["Clermont", "se"], "mar": ["Marseille", "se"], "nic": ["Nice", "se"], "mon": ["Montpellier", "se"], "nim": ["Nîmes", "se"], "tls": ["Toulouse", "se"], "per": ["Perpignan", "se"], "par": ["Paris", "px"], "rou": ["Rouen", "ou"], "tro": ["Troyes", "ne"], "val": ["Valence", "se"]};
 const WHO: Record<string, string> = { ne: "nath", ou: "nico", se: "lulu" };
@@ -58,15 +67,16 @@ const RCH: Record<string, string> = { sig: "Signalisation automatique", wag: "Wa
   "c-rou": "Ville de Rouen", "c-tro": "Ville de Troyes", "c-val": "Ville de Valence" };
 
 async function keys() {
-  let { data } = await sb.from("rails_push_cle").select("*").eq("id", 1).maybeSingle();
+  let row = (await db("rails_push_cle?id=eq.1&select=*"))[0];
   let ok = false;
-  try { ok = !!data && !!JSON.parse(data.priv).d; } catch (_) { ok = false; }
+  try { ok = !!row && !!JSON.parse(row.priv).d; } catch (_) { ok = false; }
   if (!ok) {
     const k = await newVapid();
-    await sb.from("rails_push_cle").upsert({ id: 1, pub: k.pub, priv: k.priv }, { onConflict: "id" });
-    ({ data } = await sb.from("rails_push_cle").select("*").eq("id", 1).single());
+    await db("rails_push_cle?on_conflict=id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { id: 1, pub: k.pub, priv: k.priv } });
+    row = (await db("rails_push_cle?id=eq.1&select=*"))[0];
   }
-  return data!;
+  if (!row) throw new Error("clés introuvables après création");
+  return row as { pub: string; priv: string };
 }
 
 Deno.serve(async (req) => {
@@ -78,7 +88,7 @@ Deno.serve(async (req) => {
 
   // chantiers et recherches terminés dans les 15 dernières minutes
   const now = new Date(), since = new Date(now.getTime() - 15 * 60e3);
-  const { data: rows } = await sb.from("rails_voies").select("*").gte("fin", since.toISOString()).lte("fin", now.toISOString());
+  const rows = await db("rails_voies?select=*&fin=gte." + encodeURIComponent(since.toISOString()) + "&fin=lte." + encodeURIComponent(now.toISOString()));
   const ev: { key: string; to: string[]; title: string; body: string }[] = [];
   for (const r of rows || []) {
     const key = r.id + "|" + r.fin;
@@ -99,19 +109,19 @@ Deno.serve(async (req) => {
   }
   if (!ev.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
 
-  const { data: done } = await sb.from("rails_push_envoye").select("id").in("id", ev.map((e) => e.key));
-  const seen = new Set((done || []).map((d) => d.id));
+  const done = await db("rails_push_envoye?select=id&id=in.(" + ev.map((e) => '"' + e.key.replace(/"/g, "") + '"').join(",") + ")");
+  const seen = new Set((done || []).map((d: { id: string }) => d.id));
   const todo = ev.filter((e) => !seen.has(e.key));
   if (!todo.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
-  await sb.from("rails_push_envoye").upsert(todo.map((e) => ({ id: e.key })), { onConflict: "id", ignoreDuplicates: true });
+  await db("rails_push_envoye?on_conflict=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: todo.map((e) => ({ id: e.key })) });
 
-  const { data: subs } = await sb.from("rails_push").select("*");
+  const subs = await db("rails_push?select=*");
   let sent = 0;
   for (const e of todo) {
-    for (const s of (subs || []).filter((x) => e.to.includes(x.joueur))) {
+    for (const s of (subs || []).filter((x: { joueur: string }) => e.to.includes(x.joueur))) {
       try {
         const r = await sendPush(s.sub, JSON.stringify({ title: e.title, body: e.body, url: "./rails/" }), k.pub, k.priv, SUBJ);
-        if (r.status === 404 || r.status === 410) await sb.from("rails_push").delete().eq("endpoint", s.endpoint);
+        if (r.status === 404 || r.status === 410) await db("rails_push?endpoint=eq." + encodeURIComponent(s.endpoint), { method: "DELETE", prefer: "return=minimal" });
         else if (r.status < 300) sent++;
       } catch (_) { /* on réessaiera au prochain chantier */ }
     }
