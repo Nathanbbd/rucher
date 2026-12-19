@@ -1,5 +1,5 @@
 // Garde les deux jeux en mémoire pour pouvoir jouer sans réseau.
-const CACHE = 'jeux-v73';
+const CACHE = 'jeux-v74';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
@@ -50,4 +50,21 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
   }
+});
+
+// Rails 33 : notifications envoyées par le serveur
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch (_) { d = { title: 'Rails 33', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Rails 33', {
+    body: d.body || '', icon: './rails/icons/icon-192.png', badge: './rails/icons/icon-192.png', data: { url: d.url || './rails/' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data && e.notification.data.url || './rails/', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(url) && 'focus' in c) return c.focus();
+    return clients.openWindow(url);
+  }));
 });
