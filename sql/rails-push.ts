@@ -1,7 +1,7 @@
 // Rails 33 · notifications sur le téléphone (Edge Function Supabase « rails-push »)
 // Appelée chaque minute par pg_cron. Appelée avec ?pub=1 par le jeu : renvoie la clé publique pour s'abonner.
 // Aucune bibliothèque : chiffrement et signature avec WebCrypto. Les clés VAPID sont créées au premier appel (table rails_push_cle).
-// Notifications : nouveau contrat, chantier, recherche, incident, attend (un cousin attend ta moitié), contrat, panne, attente, caisse.
+// Notifications : nouveau contrat, avancement du contrat, chantier, recherche, incident, attend (un cousin attend ta moitié), contrat, panne, attente, caisse.
 // Chaque événement n'est envoyé qu'une fois ; les rappels (panne, attente, attend) au plus une fois par heure, la caisse une fois par jour. Jour et nuit.
 // ---- Web Push sans dépendance (WebCrypto) : VAPID (RFC 8292) + chiffrement aes128gcm (RFC 8291)
 const enc = new TextEncoder();
@@ -83,7 +83,7 @@ const GOWN: Record<string, string> = { charbon: "nath", acier: "nath", bois: "ni
 const RCH: Record<string, [string, number]> = { sig: ["Signalisation automatique", 375000], wag: ["Wagons longs", 300000], load: ["Quais de chargement rapide", 250000], eco: ["Chaudières économes", 200000],
   "l-se": ["LGV Sud-Est", 300000], "l-med": ["LGV Méditerranée", 250000], "l-est": ["LGV Est", 300000], "l-nord": ["LGV Nord", 225000], "l-atl": ["LGV Atlantique", 300000], "l-bre": ["LGV Bretagne", 225000],
   "c-rou": ["Ville de Rouen", 500000], "c-tro": ["Ville de Troyes", 500000], "c-val": ["Ville de Valence", 500000] };
-const DEF: Record<string, boolean> = { ncontrat: true, chantier: true, recherche: true, incident: true, attend: true, contrat: true, panne: false, attente: false, caisse: false };
+const DEF: Record<string, boolean> = { ncontrat: true, cprog: true, chantier: true, recherche: true, incident: true, attend: true, contrat: true, panne: false, attente: false, caisse: false };
 const START = Date.parse("2026-12-19T10:30:00Z"); // rien d'avant la mise en service
 const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR");
 const dur = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " h " + String(m).padStart(2, "0") : m + " min"; };
@@ -145,6 +145,24 @@ Deno.serve(async (req) => {
         const mine = gs.find((g) => GOWN[g] === p);
         ev.push({ key: "ncontrat|" + P + "|" + p, to: p, type: "ncontrat", title: "🏆 Nouveau contrat national",
           body: "Livrez à Paris 1 500 t de " + gs.map((g) => GOOD[g]).join(", ") + " avant " + fin + "." + (mine ? " Ta part : " + GOOD[mine] + "." : "") });
+      }
+    }
+    {
+      // avancement du contrat : une part remplie, ou le contrat entier
+      const h1 = Math.imul(P, 2654435761) >>> 0;
+      const gs = [["charbon", "acier"][h1 & 1], ["bois", "cereales"][(h1 >> 1) & 1], ["chimie", "carburant"][(h1 >> 2) & 1]];
+      const q = (g: string) => R["k" + P + ":" + g] || 0, full = gs.filter((g) => q(g) >= 1500), rest = gs.filter((g) => q(g) < 1500);
+      const reste = rest.map((g) => NAME[GOWN[g]] + " " + fmt(1500 - q(g)) + " t de " + GOOD[g]).join(", ");
+      if (!rest.length) {
+        for (const p of ["nath", "nico", "lulu"]) ev.push({ key: "cfull|" + P + "|" + p, to: p, type: "cprog", title: "🏆 Contrat national rempli !",
+          body: "Bravo à vous trois : la récompense (20 000 € + 10 min de gains) arrive à ta prochaine ouverture du jeu." });
+      } else for (const g of full) {
+        const who = GOWN[g];
+        for (const p of ["nath", "nico", "lulu"].filter((x) => x !== who)) {
+          const mine = rest.find((x) => GOWN[x] === p);
+          ev.push({ key: "cpart|" + P + "|" + g + "|" + p, to: p, type: "cprog", title: "✅ " + NAME[who] + " a rempli sa part du contrat",
+            body: (mine ? "Il te reste " + fmt(1500 - q(mine)) + " t de " + GOOD[mine] + " à livrer à Paris. " : "") + "Encore à faire : " + reste + ". Fin dans " + dur(left / 1000) + "." });
+        }
       }
     }
     if (left > 0 && left <= 2 * 3600e3) {
