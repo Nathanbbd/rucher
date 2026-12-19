@@ -1,8 +1,8 @@
 // Rails 33 · notifications sur le téléphone (Edge Function Supabase « rails-push »)
-// Appelée chaque minute par pg_cron : envoie une notification quand un chantier ou une recherche se termine.
-// Appelée avec ?pub=1 par le jeu : renvoie la clé publique pour s'abonner.
-// Aucune bibliothèque : chiffrement et signature avec WebCrypto. Les clés VAPID sont créées toutes seules au premier appel et rangées dans rails_push_cle (inaccessible au jeu).
-
+// Appelée chaque minute par pg_cron. Appelée avec ?pub=1 par le jeu : renvoie la clé publique pour s'abonner.
+// Aucune bibliothèque : chiffrement et signature avec WebCrypto. Les clés VAPID sont créées au premier appel (table rails_push_cle).
+// Notifications : chantier, recherche, incident, attend (un cousin attend ta moitié), contrat, panne, attente, caisse.
+// Chaque événement n'est envoyé qu'une fois ; les rappels (panne, attente, attend, caisse) au plus une fois par heure ; rien de 23 h à 8 h.
 // ---- Web Push sans dépendance (WebCrypto) : VAPID (RFC 8292) + chiffrement aes128gcm (RFC 8291)
 const enc = new TextEncoder();
 const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -58,14 +58,6 @@ async function db(path: string, opt: { method?: string; body?: unknown; prefer?:
   if (!r.ok) throw new Error("base " + r.status + " sur " + path.split("?")[0] + " : " + t.slice(0, 200) + (SKEY ? "" : " (aucune clé secrète trouvée)"));
   return t ? JSON.parse(t) : null;
 }
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Content-Type": "application/json" };
-const CITY: Record<string, [string, string]> = {"lil": ["Lille", "ne"], "dun": ["Dunkerque", "ne"], "ami": ["Amiens", "ne"], "rei": ["Reims", "ne"], "met": ["Metz", "ne"], "nan": ["Nancy", "ne"], "str": ["Strasbourg", "ne"], "mul": ["Mulhouse", "ne"], "bes": ["Besançon", "ne"], "dij": ["Dijon", "ne"], "bre": ["Brest", "ou"], "ren": ["Rennes", "ou"], "cae": ["Caen", "ou"], "hav": ["Le Havre", "ou"], "man": ["Le Mans", "ou"], "nts": ["Nantes", "ou"], "tou": ["Tours", "ou"], "roc": ["La Rochelle", "ou"], "bdx": ["Bordeaux", "ou"], "lim": ["Limoges", "ou"], "lyo": ["Lyon", "se"], "ste": ["Saint-Étienne", "se"], "gre": ["Grenoble", "se"], "cle": ["Clermont", "se"], "mar": ["Marseille", "se"], "nic": ["Nice", "se"], "mon": ["Montpellier", "se"], "nim": ["Nîmes", "se"], "tls": ["Toulouse", "se"], "per": ["Perpignan", "se"], "par": ["Paris", "px"], "rou": ["Rouen", "ou"], "tro": ["Troyes", "ne"], "val": ["Valence", "se"]};
-const WHO: Record<string, string> = { ne: "nath", ou: "nico", se: "lulu" };
-const LV = ["", "voie unique", "voie double", "voie électrifiée", "grande vitesse"];
-const RCH: Record<string, string> = { sig: "Signalisation automatique", wag: "Wagons longs", load: "Quais de chargement rapide", eco: "Chaudières économes",
-  "l-se": "LGV Sud-Est", "l-med": "LGV Méditerranée", "l-est": "LGV Est", "l-nord": "LGV Nord", "l-atl": "LGV Atlantique", "l-bre": "LGV Bretagne",
-  "c-rou": "Ville de Rouen", "c-tro": "Ville de Troyes", "c-val": "Ville de Valence" };
-
 async function keys() {
   let row = (await db("rails_push_cle?id=eq.1&select=*"))[0];
   let ok = false;
@@ -79,55 +71,126 @@ async function keys() {
   return row as { pub: string; priv: string };
 }
 
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Content-Type": "application/json" };
+const CITY: Record<string, [string, string]> = {"lil": ["Lille", "ne"], "dun": ["Dunkerque", "ne"], "ami": ["Amiens", "ne"], "rei": ["Reims", "ne"], "met": ["Metz", "ne"], "nan": ["Nancy", "ne"], "str": ["Strasbourg", "ne"], "mul": ["Mulhouse", "ne"], "bes": ["Besançon", "ne"], "dij": ["Dijon", "ne"], "bre": ["Brest", "ou"], "ren": ["Rennes", "ou"], "cae": ["Caen", "ou"], "hav": ["Le Havre", "ou"], "man": ["Le Mans", "ou"], "nts": ["Nantes", "ou"], "tou": ["Tours", "ou"], "roc": ["La Rochelle", "ou"], "bdx": ["Bordeaux", "ou"], "lim": ["Limoges", "ou"], "lyo": ["Lyon", "se"], "ste": ["Saint-Étienne", "se"], "gre": ["Grenoble", "se"], "cle": ["Clermont", "se"], "mar": ["Marseille", "se"], "nic": ["Nice", "se"], "mon": ["Montpellier", "se"], "nim": ["Nîmes", "se"], "tls": ["Toulouse", "se"], "per": ["Perpignan", "se"], "par": ["Paris", "px"], "rou": ["Rouen", "ou"], "tro": ["Troyes", "ne"], "val": ["Valence", "se"]};
+const EDGES: string[] = ["ami-dun", "ami-hav", "ami-lil", "ami-par", "ami-rei", "bdx-lim", "bdx-roc", "bdx-tls", "bes-dij", "bes-lyo", "bes-mul", "bes-nan", "bre-cae", "bre-nts", "bre-ren", "cae-hav", "cae-man", "cae-par", "cae-ren", "cle-lim", "cle-lyo", "cle-ste", "dij-lyo", "dij-nan", "dij-par", "dij-tou", "dun-lil", "dun-rei", "gre-lyo", "gre-nic", "gre-nim", "gre-ste", "hav-man", "hav-par", "lil-rei", "lim-roc", "lim-tls", "lim-tou", "lyo-ste", "man-nts", "man-par", "man-ren", "man-tou", "mar-mon", "mar-nic", "mar-nim", "met-nan", "met-rei", "met-str", "mon-nim", "mon-per", "mon-tls", "mul-nan", "mul-str", "nan-str", "nic-nim", "nim-per", "nts-ren", "nts-roc", "nts-tou", "par-rei", "par-tou", "per-tls", "hav-rou", "ami-rou", "par-rou", "cae-rou", "rei-tro", "dij-tro", "par-tro", "nan-tro", "ste-val", "gre-val", "lyo-val", "nim-val", "lyo-par", "lyo-mar", "par-str", "lil-par", "bdx-par", "par-ren"];
+const WHO: Record<string, string> = { ne: "nath", ou: "nico", se: "lulu" };
+const NAME: Record<string, string> = { nath: "Nath", nico: "Nico", lulu: "Lulu" };
+const LV = ["", "voie unique", "voie double", "voie électrifiée", "grande vitesse"];
+const INC = [["❄️", "Neige", "trains ralentis pendant 1 h"], ["🌳", "Arbre sur la voie", "voie coupée 30 min"], ["🔥", "Incendie de talus", "voie coupée 45 min"], ["✊", "Grève", "voie coupée 1 h"]];
+const GOOD: Record<string, string> = { charbon: "charbon", acier: "acier", bois: "bois", cereales: "céréales", chimie: "chimie", carburant: "carburant" };
+const GOWN: Record<string, string> = { charbon: "nath", acier: "nath", bois: "nico", cereales: "nico", chimie: "lulu", carburant: "lulu" };
+const RCH: Record<string, [string, number]> = { sig: ["Signalisation automatique", 375000], wag: ["Wagons longs", 300000], load: ["Quais de chargement rapide", 250000], eco: ["Chaudières économes", 200000],
+  "l-se": ["LGV Sud-Est", 300000], "l-med": ["LGV Méditerranée", 250000], "l-est": ["LGV Est", 300000], "l-nord": ["LGV Nord", 225000], "l-atl": ["LGV Atlantique", 300000], "l-bre": ["LGV Bretagne", 225000],
+  "c-rou": ["Ville de Rouen", 500000], "c-tro": ["Ville de Troyes", 500000], "c-val": ["Ville de Valence", 500000] };
+const DEF: Record<string, boolean> = { chantier: true, recherche: true, incident: true, attend: true, contrat: true, panne: false, attente: false, caisse: false };
+const START = Date.parse("2026-12-19T10:30:00Z"); // rien d'avant la mise en service
+const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR");
+const dur = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " h " + String(m).padStart(2, "0") : m + " min"; };
+const edgeName = (eid: string) => { const [a, b] = eid.split("-"); return CITY[a] && CITY[b] ? CITY[a][0] + " – " + CITY[b][0] : eid; };
+const regsOf = (eid: string) => { const [a, b] = eid.split("-"); return [...new Set([CITY[a]?.[1], CITY[b]?.[1]].filter((x) => x && x !== "px"))] as string[]; };
+type Ev = { key: string; to: string; type: string; title: string; body: string };
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-  const k = await keys();
-  if (new URL(req.url).searchParams.get("pub")) return new Response(JSON.stringify({ pub: k.pub }), { headers: CORS });
-  const SUBJ = "https://nathanbbd.github.io/rucher/rails/";
+    const k = await keys();
+    if (new URL(req.url).searchParams.get("pub")) return new Response(JSON.stringify({ pub: k.pub }), { headers: CORS });
+    const nowMs = Date.now(), now = new Date(nowMs);
+    const hParis = +new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric", hourCycle: "h23" }).format(now);
+    if (hParis >= 23 || hParis < 8) return new Response(JSON.stringify({ sent: 0, nuit: true }), { headers: CORS });
+    const hour = Math.floor(nowMs / 3600e3), day = Math.floor(nowMs / 864e5);
+    const since = new Date(Math.max(START, nowMs - 12 * 3600e3)).toISOString();
+    const ev: Ev[] = [];
 
-  // chantiers et recherches terminés dans les 15 dernières minutes
-  const now = new Date(), since = new Date(now.getTime() - 15 * 60e3);
-  const rows = await db("rails_voies?select=*&fin=gte." + encodeURIComponent(since.toISOString()) + "&fin=lte." + encodeURIComponent(now.toISOString()));
-  const ev: { key: string; to: string[]; title: string; body: string }[] = [];
-  for (const r of rows || []) {
-    const key = r.id + "|" + r.fin;
-    if (r.id.startsWith("rch:")) {
-      ev.push({ key, to: ["nath", "nico", "lulu"], title: "🔬 Recherche terminée", body: (RCH[r.id.slice(4)] || r.id.slice(4)) + " est disponible pour vous trois !" });
-    } else if (r.id.includes("@")) {
-      const [eid, reg] = r.id.split("@"), [a, b] = eid.split("-");
-      const A = CITY[a], B = CITY[b];
-      if (!A || !B) continue;
-      const regs = [...new Set([A[1], B[1]].filter((x) => x !== "px"))];
-      const owner = WHO[reg], lvl = LV[+r.cible] || "nouveau niveau";
-      ev.push({ key, to: [owner], title: "🛤️ Chantier terminé", body: `${A[0]} – ${B[0]} : ta voie est passée en ${lvl}.` });
-      for (const o of regs.filter((x) => x !== reg)) {
-        ev.push({ key: key + "|" + o, to: [WHO[o]], title: "🛤️ Chantier terminé chez un cousin",
-          body: `${A[0]} – ${B[0]} : la moitié de ${owner[0].toUpperCase() + owner.slice(1)} est en ${lvl}. À toi de faire la tienne si ce n'est pas déjà fait !` });
+    // chantiers, recherches et incidents qui viennent de se terminer ou de commencer (12 h en arrière : ceux de la nuit partent à 8 h)
+    const rows = await db("rails_voies?select=*&fin=gte." + encodeURIComponent(since) + "&fin=lte." + encodeURIComponent(now.toISOString()));
+    for (const r of rows || []) {
+      const key = r.id + "|" + r.fin;
+      if (r.id.startsWith("rch:")) {
+        const n = RCH[r.id.slice(4)]?.[0] || r.id.slice(4);
+        for (const p of ["nath", "nico", "lulu"]) ev.push({ key: key + (p === "nath" ? "" : "|" + p), to: p, type: "recherche", title: "🔬 Recherche terminée", body: n + " est disponible pour vous trois !" });
+      } else if (r.id.startsWith("inc:")) {
+        if (nowMs - Date.parse(r.fin) > 15 * 60e3) continue; // un incident ne se rattrape pas le matin
+        const eid = EDGES[+r.niveau], t = INC[+r.cible];
+        if (!eid || !t) continue;
+        for (const g of regsOf(eid)) ev.push({ key: r.id + "|" + WHO[g], to: WHO[g], type: "incident", title: t[0] + " " + t[1] + " sur ta voie", body: edgeName(eid) + " : " + t[2] + ". Tu peux réparer depuis le jeu." });
+      } else if (r.id.includes("@")) {
+        const [eid, reg] = r.id.split("@"), owner = WHO[reg], lvl = LV[+r.cible] || "nouveau niveau";
+        if (!owner) continue;
+        ev.push({ key, to: owner, type: "chantier", title: "🛤️ Chantier terminé", body: edgeName(eid) + " : ta voie est passée en " + lvl + "." });
+        for (const o of regsOf(eid).filter((x) => x !== reg)) ev.push({ key: key + "|" + o, to: WHO[o], type: "chantier", title: "🛤️ Chantier terminé chez un cousin",
+          body: edgeName(eid) + " : la moitié de " + NAME[owner] + " est en " + lvl + ". À toi de faire la tienne si ce n'est pas déjà fait !" });
       }
     }
-  }
-  if (!ev.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
 
-  const done = await db("rails_push_envoye?select=id&id=in." + encodeURIComponent("(" + ev.map((e) => '"' + e.key.replace(/"/g, "") + '"').join(",") + ")"));
-  const seen = new Set((done || []).map((d: { id: string }) => d.id));
-  const todo = ev.filter((e) => !seen.has(e.key));
-  if (!todo.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
-  const fresh = await db("rails_push_envoye?on_conflict=id&select=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: todo.map((e) => ({ id: e.key })) });
-  const mine = new Set((fresh || []).map((d: { id: string }) => d.id));
-
-  const subs = await db("rails_push?select=*");
-  let sent = 0;
-  for (const e of todo.filter((x) => mine.has(x.key))) {
-    for (const s of (subs || []).filter((x: { joueur: string }) => e.to.includes(x.joueur))) {
-      try {
-        const r = await sendPush(s.sub, JSON.stringify({ title: e.title, body: e.body, url: "./rails/" }), k.pub, k.priv, SUBJ);
-        if (r.status === 404 || r.status === 410) await db("rails_push?endpoint=eq." + encodeURIComponent(s.endpoint), { method: "DELETE", prefer: "return=minimal" });
-        else if (r.status < 300) sent++;
-      } catch (_) { /* on réessaiera au prochain chantier */ }
+    // un cousin attend ta moitié de voie (bouton « Relancer »)
+    const fil = await db("rails_fil?select=id,joueur,message,quand&quand=gte." + encodeURIComponent(new Date(nowMs - 15 * 60e3).toISOString()) + "&message=like.*attend%20la%20part%20de*");
+    for (const f of fil || []) {
+      const m = String(f.message).match(/attend la part de (Nath|Nico|Lulu) sur (.+?) 🙏/);
+      if (!m) continue;
+      const to = m[1].toLowerCase();
+      ev.push({ key: "attend|" + to + "|" + m[2] + "|" + hour, to, type: "attend", title: "🤝 " + (NAME[f.joueur] || f.joueur) + " attend ta moitié de voie", body: m[2] + " : améliore ta moitié pour qu'elle passe au même niveau que la sienne." });
     }
-  }
-  return new Response(JSON.stringify({ sent }), { headers: CORS });
+
+    // état de la caisse, contrat national, gare
+    const res = await db("rails_reserve?select=id,qte&or=(id.eq.caisse,id.eq.gare,id.like.k*)");
+    const R: Record<string, number> = {};
+    for (const x of res || []) R[x.id] = +x.qte;
+    const KP = 6 * 3600e3, P = Math.floor(nowMs / KP), left = (P + 1) * KP - nowMs;
+    if (left > 0 && left <= 2 * 3600e3) {
+      const h = Math.imul(P, 2654435761) >>> 0;
+      for (const g of [["charbon", "acier"][h & 1], ["bois", "cereales"][(h >> 1) & 1], ["chimie", "carburant"][(h >> 2) & 1]]) {
+        const got = R["k" + P + ":" + g] || 0;
+        if (got < 1500) ev.push({ key: "contrat|" + P + "|" + g, to: GOWN[g], type: "contrat", title: "🏆 Contrat national en danger", body: "Il manque " + fmt(1500 - got) + " t de " + GOOD[g] + " à Paris, fin dans " + dur(left / 1000) + "." });
+      }
+    }
+    const gare = R.gare || 0, caisse = R.caisse || 0, gareCost = 20000 * 2.5 ** gare;
+    const all = await db("rails_voies?select=id,fin&id=like.rch*");
+    const running = (all || []).some((x: { fin: string }) => Date.parse(x.fin) > nowMs);
+    const doneR = new Set((all || []).map((x: { id: string }) => x.id.slice(4)));
+    const cheapest = Math.min(...Object.entries(RCH).filter(([id]) => !doneR.has(id)).map(([, v]) => v[1]));
+    const can = caisse >= gareCost ? "agrandir la gare de Paris (niveau " + (gare + 1) + ")" : !running && caisse >= cheapest ? "lancer une recherche" : "";
+    if (can) for (const p of ["nath", "nico", "lulu"]) ev.push({ key: "caisse|" + p + "|" + gare + "|" + day, to: p, type: "caisse", title: "🏦 La caisse est pleine", body: "Avec " + fmt(caisse) + " €, vous pouvez " + can + "." });
+
+    // pannes et lignes en attente, d'après l'état envoyé par chaque jeu
+    const pl = await db("rails_joueurs?select=id,notifs,alertes");
+    const pref: Record<string, Record<string, boolean>> = {};
+    for (const p of pl || []) {
+      pref[p.id] = p.notifs || {};
+      const a = p.alertes || {};
+      if (a.pannes > 0) ev.push({ key: "panne|" + p.id + "|" + hour, to: p.id, type: "panne", title: "🔧 Loco en panne", body: a.pannes + " loco" + (a.pannes > 1 ? "s sont" : " est") + " en panne : ses lignes sont arrêtées jusqu'à la révision." });
+      if (a.attente > 0) ev.push({ key: "attente|" + p.id + "|" + hour, to: p.id, type: "attente", title: "⏸ Lignes en attente", body: a.attente + " ligne" + (a.attente > 1 ? "s attendent" : " attend") + " une place : un tronçon est plein." });
+    }
+    const wants = (e: Ev) => { const v = pref[e.to]?.[e.type]; return v === undefined ? DEF[e.type] : !!v; };
+    const cand = ev.filter(wants);
+    if (!cand.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
+
+    // chaque clé n'est envoyée qu'une fois : on n'envoie que ce que la base vient vraiment d'enregistrer
+    const done = await db("rails_push_envoye?select=id&id=in." + encodeURIComponent("(" + cand.map((e) => '"' + e.key.replace(/"/g, "") + '"').join(",") + ")"));
+    const seen = new Set((done || []).map((d: { id: string }) => d.id));
+    const todo = cand.filter((e) => !seen.has(e.key));
+    if (!todo.length) return new Response(JSON.stringify({ sent: 0 }), { headers: CORS });
+    const fresh = await db("rails_push_envoye?on_conflict=id&select=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: todo.map((e) => ({ id: e.key })) });
+    const ok = new Set((fresh || []).map((d: { id: string }) => d.id));
+
+    // une notification par joueur et par type (plusieurs événements sont regroupés)
+    const groups: Record<string, Ev[]> = {};
+    for (const e of todo.filter((x) => ok.has(x.key))) (groups[e.to + "|" + e.type] ||= []).push(e);
+    const subs = await db("rails_push?select=*");
+    let sent = 0;
+    for (const g of Object.values(groups)) {
+      const title = g.length > 1 ? g[0].title + " (" + g.length + ")" : g[0].title;
+      const body = g.length > 1 ? g.map((e) => e.body).join("\n") : g[0].body;
+      for (const s of (subs || []).filter((x: { joueur: string }) => x.joueur === g[0].to)) {
+        try {
+          const r = await sendPush(s.sub, JSON.stringify({ title, body, url: "./rails/" }), k.pub, k.priv, "https://nathanbbd.github.io/rucher/rails/");
+          if (r.status === 404 || r.status === 410) await db("rails_push?endpoint=eq." + encodeURIComponent(s.endpoint), { method: "DELETE", prefer: "return=minimal" });
+          else if (r.status < 300) sent++;
+        } catch (_) { /* on réessaiera au prochain événement */ }
+      }
+    }
+    return new Response(JSON.stringify({ sent }), { headers: CORS });
   } catch (err) {
     return new Response(JSON.stringify({ erreur: String((err as Error)?.message || err) }), { status: 500, headers: CORS });
   }
