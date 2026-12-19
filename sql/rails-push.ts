@@ -1,9 +1,52 @@
 // Rails 33 · notifications sur le téléphone (Edge Function Supabase « rails-push »)
 // Appelée chaque minute par pg_cron : envoie une notification quand un chantier ou une recherche se termine.
 // Appelée avec ?pub=1 par le jeu : renvoie la clé publique pour s'abonner.
-// Les clés VAPID sont créées toutes seules au premier appel et rangées dans rails_push_cle (inaccessible au jeu).
-import webpush from "npm:web-push@3.6.7";
+// Aucune bibliothèque : chiffrement et signature avec WebCrypto. Les clés VAPID sont créées toutes seules au premier appel et rangées dans rails_push_cle (inaccessible au jeu).
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+// ---- Web Push sans dépendance (WebCrypto) : VAPID (RFC 8292) + chiffrement aes128gcm (RFC 8291)
+const enc = new TextEncoder();
+const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
+const cat = (...a: Uint8Array[]) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, len: number) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+async function newVapid() {
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const pub = b64u(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
+  const priv = JSON.stringify(await crypto.subtle.exportKey("jwk", kp.privateKey));
+  return { pub, priv };
+}
+async function vapidAuth(endpoint: string, pub: string, priv: string, subject: string) {
+  const key = await crypto.subtle.importKey("jwk", JSON.parse(priv), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: subject })));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(head + "." + body)));
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${pub}`;
+}
+async function encrypt(p256dh: string, auth: string, payload: string) {
+  const ua = unb64u(p256dh), secret = unb64u(auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(secret, shared, cat(enc.encode("WebPush: info\0"), ua, as), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(enc.encode(payload), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  return cat(salt, rs, new Uint8Array([as.length]), as, ct);
+}
+async function sendPush(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string, pub: string, priv: string, subject: string) {
+  const body = await encrypt(sub.keys.p256dh, sub.keys.auth, payload);
+  return fetch(sub.endpoint, { method: "POST", body, headers: {
+    "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "normal",
+    Authorization: await vapidAuth(sub.endpoint, pub, priv, subject) } });
+}
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Content-Type": "application/json" };
@@ -16,9 +59,11 @@ const RCH: Record<string, string> = { sig: "Signalisation automatique", wag: "Wa
 
 async function keys() {
   let { data } = await sb.from("rails_push_cle").select("*").eq("id", 1).maybeSingle();
-  if (!data) {
-    const k = webpush.generateVAPIDKeys();
-    await sb.from("rails_push_cle").upsert({ id: 1, pub: k.publicKey, priv: k.privateKey }, { onConflict: "id", ignoreDuplicates: true });
+  let ok = false;
+  try { ok = !!data && !!JSON.parse(data.priv).d; } catch (_) { ok = false; }
+  if (!ok) {
+    const k = await newVapid();
+    await sb.from("rails_push_cle").upsert({ id: 1, pub: k.pub, priv: k.priv }, { onConflict: "id" });
     ({ data } = await sb.from("rails_push_cle").select("*").eq("id", 1).single());
   }
   return data!;
@@ -26,9 +71,10 @@ async function keys() {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
   const k = await keys();
   if (new URL(req.url).searchParams.get("pub")) return new Response(JSON.stringify({ pub: k.pub }), { headers: CORS });
-  webpush.setVapidDetails("https://nathanbbd.github.io/rucher/rails/", k.pub, k.priv);
+  const SUBJ = "https://nathanbbd.github.io/rucher/rails/";
 
   // chantiers et recherches terminés dans les 15 dernières minutes
   const now = new Date(), since = new Date(now.getTime() - 15 * 60e3);
@@ -64,13 +110,14 @@ Deno.serve(async (req) => {
   for (const e of todo) {
     for (const s of (subs || []).filter((x) => e.to.includes(x.joueur))) {
       try {
-        await webpush.sendNotification(s.sub, JSON.stringify({ title: e.title, body: e.body, url: "./rails/" }));
-        sent++;
-      } catch (err) {
-        const c = (err as { statusCode?: number }).statusCode;
-        if (c === 404 || c === 410) await sb.from("rails_push").delete().eq("endpoint", s.endpoint);
-      }
+        const r = await sendPush(s.sub, JSON.stringify({ title: e.title, body: e.body, url: "./rails/" }), k.pub, k.priv, SUBJ);
+        if (r.status === 404 || r.status === 410) await sb.from("rails_push").delete().eq("endpoint", s.endpoint);
+        else if (r.status < 300) sent++;
+      } catch (_) { /* on réessaiera au prochain chantier */ }
     }
   }
   return new Response(JSON.stringify({ sent }), { headers: CORS });
+  } catch (err) {
+    return new Response(JSON.stringify({ erreur: String((err as Error)?.message || err) }), { status: 500, headers: CORS });
+  }
 });
