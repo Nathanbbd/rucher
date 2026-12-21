@@ -80,7 +80,7 @@ const LV = ["", "voie unique", "voie double", "voie électrifiée", "grande vite
 const INC = [["❄️", "Neige", "trains ralentis pendant 1 h"], ["🌳", "Arbre sur la voie", "voie coupée 30 min"], ["🔥", "Incendie de talus", "voie coupée 45 min"], ["✊", "Grève", "voie coupée 1 h"]];
 const GOOD: Record<string, string> = { charbon: "charbon", acier: "acier", bois: "bois", cereales: "céréales", chimie: "chimie", carburant: "carburant" };
 const GOWN: Record<string, string> = { charbon: "nath", acier: "nath", bois: "nico", cereales: "nico", chimie: "lulu", carburant: "lulu" };
-const RCH: Record<string, [string, number]> = { sig: ["Signalisation automatique", 375000], wag: ["Wagons longs", 300000], load: ["Quais de chargement rapide", 250000], eco: ["Chaudières économes", 200000],
+const RCH: Record<string, [string, number]> = { voy: ["Ouverture du trafic voyageurs", 30000], dup: ["TGV Duplex", 400000], sig: ["Signalisation automatique", 375000], wag: ["Wagons longs", 300000], load: ["Quais de chargement rapide", 250000], eco: ["Chaudières économes", 200000],
   "l-se": ["LGV Sud-Est", 300000], "l-med": ["LGV Méditerranée", 250000], "l-est": ["LGV Est", 300000], "l-nord": ["LGV Nord", 225000], "l-atl": ["LGV Atlantique", 300000], "l-bre": ["LGV Bretagne", 225000],
   "c-rou": ["Ville de Rouen", 500000], "c-tro": ["Ville de Troyes", 500000], "c-val": ["Ville de Valence", 500000] };
 const DEF: Record<string, boolean> = { ncontrat: true, cprog: true, chantier: true, recherche: true, incident: true, attend: true, contrat: true, panne: false, attente: false, caisse: false };
